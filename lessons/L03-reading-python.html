@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L03: AI-এর লেখা Python পড়তে শেখা</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* Page-only. picker--code: picker labels are lines of code, each panel opens under its label. trace-code: marks the lines that run for the checked case. */
+.picker--code { gap: 2px; }
+.picker--code > label { display: block; min-height: 0; padding: 0.3rem 0.6rem; border-width: 0 0 0 4px; border-radius: 3px; font-size: 0.82rem; font-weight: 400; text-align: left; }
+.picker--code > label code { display: block; white-space: pre-wrap; }
+.picker--code > .picker-panel { order: 0; margin: 0 0 0.5rem; }
+.trace-code { grid-column: 1 / -1; order: 50; min-width: 0; counter-reset: ln; white-space: pre-wrap; }
+.ln { display: block; padding: 0 0.4rem 0 2.2rem; text-indent: -1.8rem; transition: opacity 0.25s, background-color 0.25s; }
+.ln::before { counter-increment: ln; content: counter(ln, bengali); display: inline-block; width: 1.8rem; text-indent: 0; color: var(--ink-soft); }
+#tx-ok:checked ~ .trace-code .ln:not(.r-ok), #tx-auth:checked ~ .trace-code .ln:not(.r-auth), #tx-rate:checked ~ .trace-code .ln:not(.r-rate), #tx-net:checked ~ .trace-code .ln:not(.r-net) { opacity: 0.4; }
+#tx-ok:checked ~ .trace-code .r-ok, #tx-auth:checked ~ .trace-code .r-auth, #tx-rate:checked ~ .trace-code .r-rate, #tx-net:checked ~ .trace-code .r-net { background: color-mix(in srgb, var(--next) 16%, transparent); box-shadow: inset 4px 0 0 var(--next); }
+#tx-auth:checked ~ .trace-code .fail::after, #tx-rate:checked ~ .trace-code .fail::after, #tx-net:checked ~ .trace-code .fail::after { content: "  ✗ এখানে error"; color: var(--bad); font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>AI-এর লেখা Python পড়তে শেখা</h1>
+<p class="lesson-meta"><span>L03</span><span class="chip">ধারণা</span><span>সপ্তাহ ১</span><span>পড়া ২০–৩০ মিনিট, lab ১০–১৫ মিনিট</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<p><strong>Python আগে থেকেই পড়তে পারলে এই ধাপ বাদ দিন।</strong> নিশ্চিত না হলে নিচের এক মিনিটের পরীক্ষাটা করে ঠিক করুন।</p>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>AI-এর লেখা Python পড়ে বোঝা: import, function, type hint, list ও dict, class, <code>try/except</code>, <code>async/await</code>। সাথে diff পড়া, আর Claude-কে দিয়ে code ভালোভাবে ব্যাখ্যা করানো।</dd>
+<dt>কেন দরকার</dt><dd>এই course-এর সব lab-এর code Claude লিখবে, Python-এ। আপনার কাজ যাচাই করা। পড়তে না পারলে যাচাই হয় না, শুধু বিশ্বাস করা হয়।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ দাম বা stock বদলায় এমন script চালুর আগে diff পড়ে দেখা হয় ঠিক কোন লাইন বদলাল। Bank-এর software-এ সাধারণত নিয়ম থাকে: একজন মানুষ পড়ে অনুমোদন না দিলে code চালু হয় না, AI লিখলেও।</dd>
+<dt>সময়</dt><dd>পড়া ২০–৩০ মিনিট, lab ১০–১৫ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>তিন-চারটা ছোট API call, L02-এর script দিয়েই। খরচ L02-এর lab-এর মতোই সামান্য। নিজের আসল হিসাব usage থেকে বের করবেন।</dd>
+</dl>
+<figure class="visual">
+<p class="visual-title">এই ধাপ কি আপনার লাগবে? এক মিনিটের পরীক্ষা</p>
+<pre class="codeblock"><code>async def describe(product: dict[str, str]) -&gt; str:
+    question = "বর্ণনা লেখো: " + product["name"]
+    try:
+        response = await client.messages.create(
+            model=MODEL, max_tokens=1024,
+            messages=[{"role": "user", "content": question}])
+    except anthropic.RateLimitError:
+        return "পরে চেষ্টা করুন"
+    return response.stop_reason</code></pre>
+<details class="ask"><summary><code>product["name"]</code>-এ বন্ধনী, কিন্তু <code>response.stop_reason</code>-এ dot। কেন?</summary><p><code>product</code> একটা dict, তাই নাম (key) দিয়ে বন্ধনীতে পড়া হয়। <code>response</code> একটা object, তাই তার ভেতরের জিনিস dot দিয়ে পড়া হয়।</p></details>
+<details class="ask"><summary><code>await</code> শব্দটা মুছে দিলে কী হবে?</summary><p><code>response</code>-এ উত্তর থাকবে না, থাকবে এখনো শেষ না হওয়া একটা কাজ। তাই শেষ লাইনে <code>response.stop_reason</code> পড়তে গিয়ে error হবে।</p></details>
+<details class="ask"><summary>Internet না থাকলে এই function কী ফেরত দেবে?</summary><p>কিছুই না। <code>except</code> শুধু <code>RateLimitError</code> ধরে। অন্য error function থেকে বেরিয়ে উপরে উঠে যায়, আর কেউ না ধরলে program থেমে যায়।</p></details>
+<details class="ask"><summary>Function যদি লেখার বদলে একটা সংখ্যা ফেরত দেয়, Python কি <code>-&gt; str</code> দেখে থামিয়ে দেবে?</summary><p>না। <code>-&gt; str</code> একটা type hint: পাঠক আর editor-এর জন্য লেখা তথ্য। চালানোর সময় Python এটা জোর করে মানায় না।</p></details>
+<figcaption>চারটাই নিজে পারলে সোজা <a href="L04-claude-code-method-1.html">L04-এ চলে যান</a>। একটাতেও আটকালে পড়ে ফেলুন: নিচে এই code-এর প্রতিটা অংশ আছে।</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের দুই ধাপ থেকে তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L02: API key কোন ফাইলে থাকে, আর সেটা git-এ ওঠে না কেন?</summary><p><code>.env</code> ফাইলে। ফাইলটা git-ignored, তাই commit হয় না। Key কখনো code-এ লেখা হয় না, print-ও করা হয় না।</p></details>
+<details class="ask"><summary>L02: Response-এ তিনটা অংশ দেখেছিলেন: content, usage আর stop reason। কোনটা কী বলে?</summary><p>Content: model-এর উত্তর। Usage: কত token গেল আর কত এল, মানে খরচের হিসাব। Stop reason: model কেন থামল।</p></details>
+<details class="ask"><summary>L01: Return-এর নিয়ম গত মাসে বদলেছে, chatbot এখনো পুরনো নিয়ম বলছে। AI solution-এর কোন অংশ লাগবে?</summary><p>RAG। সমস্যাটা তথ্যের, তাই নতুন নিয়ম খুঁজে model-এর হাতে দিতে হয়। Fine-tuning নয়, কারণ নিয়ম আবার বদলাবে।</p></details>
+</section>
+
+<section>
+<h2>একটা LLM script লাইন ধরে পড়া</h2>
+<p>আপনি software বানান, তাই function, loop আর variable-এর মতো ধারণাগুলো চেনা। নতুন শুধু Python-এর চেহারা। এখানে লক্ষ্য পড়তে পারা, লিখতে পারা নয়। তুলনাগুলো JavaScript থেকে দেওয়া; lab-এ Claude আপনার নিজের ভাষা থেকে তুলনা দেবে।</p>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>নিচের script-টা L02-এর lab-এ তৈরি <code>first_call.py</code>-এর মূল অংশ, ছোট করে লেখা। এতে ২০টার বেশি লাইন। আপনার ধারণায় কয়টা জায়গা থেকে সত্যিই Claude-এর কাছে request যায়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কয়টা জায়গা?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>একটাই: <code>client.messages.create(...)</code>। বাকি সব লাইন তার আগের প্রস্তুতি আর পরের ছাপানো। অচেনা script হাতে পেলে আগে এই লাইনটা খুঁজুন। বাকিটা একে ঘিরে সাজানো।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>অচেনা ভাষায় লেখা রান্নার recipe পড়ার মতো। রান্না আপনি জানেন, শুধু ভাষাটা নতুন। উপকরণের তালিকা (import), ধাপগুলো (function) আর পরিবেশন (print) চিনে নিলে বাকিটা আন্দাজ করা যায়। ওই ভাষায় নিজে recipe লিখতে হয় না।</p></div>
+<figure class="visual">
+<p class="visual-title">L02-এর <code>first_call.py</code>-এর মূল অংশ। যেকোনো অংশে click করুন।</p>
+<div class="picker picker--code" style="--picker-cols: 1">
+<input type="radio" name="ln" id="c-imp"><label for="c-imp"><code>import anthropic</code><code>from dotenv import load_dotenv</code><code>load_dotenv()</code><code>MODEL = "..."</code><code>QUESTION = "এই পণ্যের দুই লাইনের বর্ণনা লেখো: স্টিলের পানির বোতল, ৭৫০ মিলি, ১২ ঘণ্টা ঠান্ডা রাখে।"</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>import</code> অন্যের লেখা code এই ফাইলে আনে। প্রথম লাইন পুরো <code>anthropic</code> library আনে, তাই পরে <code>anthropic.Anthropic</code> লিখে ডাকতে হয়। দ্বিতীয় লাইন <code>dotenv</code> থেকে শুধু একটা function আনে। <code>load_dotenv()</code> সেই function-কে ডাকা: <code>.env</code> ফাইলের API key এই program-এর নাগালে এনে দেয়। <code>MODEL</code> আর <code>QUESTION</code> দুটো variable। নাম পুরোটা বড় হাতের অক্ষরে লেখা মানে রীতি অনুযায়ী এগুলো constant: একবার ঠিক করা, পরে বদলানো হয় না। আপনার script-এ <code>...</code>-এর জায়গায় একটা model-এর ID আছে।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এর <code>import</code>, PHP-র <code>use</code>।</p><p><strong>না থাকলে:</strong> import ছাড়া <code>NameError</code> (Python বলবে এই নাম সে চেনে না)। <code>load_dotenv()</code> ছাড়া client key খুঁজে পাবে না, যদি key শুধু <code>.env</code>-এ থাকে।</p></div>
+<input type="radio" name="ln" id="c-def"><label for="c-def"><code>def ask(question: str) -&gt; anthropic.types.Message:</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>def</code> দিয়ে function শুরু। <code>question: str</code> মানে question একটা লেখা (string) হওয়ার কথা। <code>-&gt;</code>-এর পরে লেখা থাকে function কী ফেরত দেয়; এখানে SDK-র (Anthropic-এর দেওয়া library) <code>Message</code> object। এই দুই টীকার নাম type hint।</p><p><strong>চেনা ভাষায়:</strong> TypeScript-এর <code>function ask(question: string): Message</code>। পার্থক্য: Python চালানোর সময় type hint জোর করে মানায় না। এটা পাঠক আর editor-এর জন্য লেখা তথ্য।</p><p><strong>পড়ার কৌশল:</strong> নাম আর type hint পড়লেই বোঝা যায় কী ঢোকে আর কী বেরোয়, ভেতরটা না পড়েও।</p></div>
+<input type="radio" name="ln" id="c-client"><label for="c-client"><code>    client = anthropic.Anthropic()</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>Anthropic</code> একটা class, মানে ছাঁচ। শেষে <code>()</code> দিলে সেই ছাঁচ থেকে একটা object তৈরি হয়, যার নাম রাখা হল <code>client</code>। API-র সাথে কথা বলার সব কাজ সে জানে। Key সে নিজেই program-এর পরিবেশ থেকে পড়ে নেয়, তাই code-এ কোথাও key লেখা নেই।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এর <code>new Anthropic()</code>। Python-এ <code>new</code> লাগে না।</p></div>
+<input type="radio" name="ln" id="c-call" checked><label for="c-call"><code>    response = client.messages.create(</code><code>        model=MODEL,</code><code>        max_tokens=1024,</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> পুরো script-এর আসল কাজ এখানে। Claude-এর কাছে request যায়, উত্তর না আসা পর্যন্ত program এখানেই অপেক্ষা করে, আর খরচও হয় এখানে। Dot ধরে পড়ুন: <code>client</code>-এর ভেতরের <code>messages</code>, তার <code>create</code> function। <code>model=MODEL</code> মানে নাম ধরে argument দেওয়া, তাই ক্রম জরুরি নয়। <code>max_tokens</code> উত্তরের সর্বোচ্চ দৈর্ঘ্য।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এ এখানে একটা object দিতেন: <code>create({ model, max_tokens })</code>।</p></div>
+<input type="radio" name="ln" id="c-msg"><label for="c-msg"><code>        messages=[{"role": "user", "content": question}],</code><code>    )</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>[ ]</code> মানে list, <code>{ }</code> মানে dict। এখানে list-এ একটাই বার্তা, আর বার্তাটা একটা dict: কে বলছে (<code>"role"</code>) আর কী বলছে (<code>"content"</code>)। আলাদা লাইনের <code>)</code> উপরের <code>create(</code>-কে বন্ধ করছে। পরের অংশে list আর dict আলাদা করে দেখবেন।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এর array-র ভেতরে object। দেখতে হুবহু JSON।</p></div>
+<input type="radio" name="ln" id="c-ret"><label for="c-ret"><code>    return response</code><code>def main() -&gt; None:</code><code>    response = ask(QUESTION)</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>return</code> function-এর ফল ফেরত দেয়। নিচে <code>main</code> নামে আরেকটা function <code>ask</code>-কে উপরের <code>QUESTION</code> দিয়ে ডাকছে আর ফেরত আসা ফলটা <code>response</code> নামে রাখছে। <code>-&gt; None</code> মানে <code>main</code> নিজে কিছু ফেরত দেয় না, শুধু কাজ করে।</p><p><strong>না থাকলে:</strong> <code>return</code> ছাড়া <code>ask</code> ফেরত দিত <code>None</code> (Python-এর "কিছু না", JavaScript-এর <code>null</code>-এর মতো)। তখন নিচে <code>response.content</code> পড়তে গিয়ে error হতো।</p></div>
+<input type="radio" name="ln" id="c-for"><label for="c-for"><code>    for block in response.content:</code><code>        if block.type == "text":</code><code>            print(block.text)</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>response.content</code> একটা list, কারণ উত্তর একাধিক block-এ আসতে পারে। <code>for</code> প্রতিটা block ধরে ঘোরে। <code>if</code> দেখে block-টা লেখা (<code>"text"</code>) কি না, হলে তবেই ছাপে। <code>==</code> মানে "সমান কি না"।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এর <code>for (const block of response.content)</code>।</p></div>
+<input type="radio" name="ln" id="c-print"><label for="c-print"><code>    usage = response.usage</code><code>    print("input tokens:", usage.input_tokens)</code><code>    print("output tokens:", usage.output_tokens)</code><code>    print("stop reason:", response.stop_reason)</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> Dot ধরে object-এর ভেতরে যাওয়া: <code>response</code>-এর <code>usage</code>, তার <code>input_tokens</code>। প্রথম লাইন <code>response.usage</code>-কে একটা ছোট নাম দিচ্ছে, যাতে বারবার পুরোটা লিখতে না হয়। L02-এ দেখা response-এর বাকি দুই অংশ এখানে ছাপা হচ্ছে: usage আর stop reason। <code>print</code>-এ কমা দিয়ে একাধিক জিনিস দিলে পাশাপাশি ছাপে।</p><p><strong>চেনা ভাষায়:</strong> <code>console.log("input tokens:", usage.input_tokens)</code>।</p></div>
+<input type="radio" name="ln" id="c-guard"><label for="c-guard"><code>if __name__ == "__main__":</code><code>    main()</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> "এই ফাইলটা সরাসরি চালানো হলে তবেই <code>main()</code> চালাও।" অন্য ফাইল একে import করলে কিছু চলে না। প্রায় সব Python script-এর শেষে এই দুই লাইন থাকে। দেখে থামার দরকার নেই।</p></div>
+</div>
+<figcaption>ডান দিকে সরানো লাইনগুলো (indent) উপরের <code>def</code>, <code>for</code> বা <code>if</code>-এর ভেতরে। Python-এ <code>{ }</code> নেই, indent-ই সীমানা। আর script শুরু হয় একদম নিচ থেকে: শেষ লাইন <code>main</code>-কে ডাকে, <code>main</code> ডাকে <code>ask</code>-কে। আপনার আসল ফাইলে এর সাথে আরও আছে: <code>--max-tokens</code> আর <code>--bad-key</code>, error ধরা, খরচের ছক, আর response ফাইলে লেখা।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন Claude Code এই script-এ একটা function যোগ করল, যার প্রথম লাইন <code>def estimate_cost(input_tokens: int, output_tokens: int) -&gt; float:</code>। ভেতরটা না পড়েই তিনটা কথা জানেন: দুটো পূর্ণ সংখ্যা ঢোকে, একটা দশমিক সংখ্যা বেরোয়, আর নাম বলছে এটা খরচের হিসাব। এবার ঠিক প্রশ্নটা করা যায়: token-এর দামটা কোথা থেকে এল?</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা ফাইল খুলে আগে তিনটা জিনিস খুঁজুন: কোন লাইন বাইরের কিছু ডাকে (API, database, ফাইল), কোন function কী নেয় আর কী দেয়, আর শেষে কী ছাপা বা save হয়। বাকি লাইনগুলো এই তিনটাকে জোড়া লাগায়।</p></div>
+</section>
+
+<section>
+<h2>List, dict আর class: data কোন বাক্সে আছে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>দুটো লাইনই একটা order-এর মোট দাম পড়ছে: <code>order["total"]</code> আর <code>order.total</code>। একটায় বন্ধনী, অন্যটায় dot কেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="পার্থক্যটা কোথায়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p><code>order</code> একটা dict হলে বন্ধনী, class থেকে বানানো object হলে dot। JavaScript-এ দুটো প্রায় একই জিনিস। Python-এ আলাদা: একটার জায়গায় অন্যটা লিখলে error হয়।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>গুদামের তিন রকম জায়গা। List হলো নম্বর দেওয়া তাক: ০ নম্বর ঘরে কী আছে? Dict হলো নাম লেখা drawer: "দাম" লেখা drawer-এ কী আছে? আর object হলো কারখানায় তৈরি একটা যন্ত্র, যার নিজের তথ্য আর নিজের বোতাম (function) আছে।</p></div>
+<figure class="visual">
+<p class="visual-title">তিন রকম বাক্স। একটা বেছে দেখুন ভেতরে কী থাকে আর কীভাবে পড়া হয়।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="box" id="b-list" checked><label for="b-list">List</label>
+<div class="picker-panel"><p><code>products = ["শাড়ি", "পাঞ্জাবি", "ওড়না"]</code></p><p class="tokens"><span class="tok">[0] "শাড়ি"</span><span class="tok">[1] "পাঞ্জাবি"</span><span class="tok">[2] "ওড়না"</span></p><p><strong>পড়া হয়:</strong> <code>products[0]</code> দেয় "শাড়ি"। গোনা শুরু শূন্য থেকে। ক্রম আছে, তাই <code>for</code> দিয়ে ঘোরা যায়।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এর array। <strong>LLM script-এ:</strong> <code>messages</code> আর <code>response.content</code>।</p></div>
+<input type="radio" name="box" id="b-dict"><label for="b-dict">Dict</label>
+<div class="picker-panel"><p><code>message = {"role": "user", "content": "শাড়ির বর্ণনা লেখো"}</code></p><dl class="annotated"><dt>"role"</dt><dd>"user"</dd><dt>"content"</dt><dd>"শাড়ির বর্ণনা লেখো"</dd></dl><p><strong>পড়া হয়:</strong> <code>message["role"]</code> দেয় "user"। বাঁ দিকে নাম (key), ডান দিকে মান (value)।</p><p><strong>চেনা ভাষায়:</strong> JavaScript-এর object, PHP-র associative array, JSON। <strong>LLM script-এ:</strong> প্রতিটা বার্তা, আর JSON থেকে পড়া যেকোনো data।</p></div>
+<input type="radio" name="box" id="b-class"><label for="b-class">Class ও object</label>
+<div class="picker-panel"><p>Class একটা ছাঁচ। সেই ছাঁচে বানানো জিনিসটা object।</p>
+<pre class="codeblock"><code>class Product:
+    def __init__(self, name: str, price: int) -&gt; None:
+        self.name = name
+        self.price = price
+saree = Product("সুতি শাড়ি", 1850)</code></pre>
+<p><strong>পড়া হয়:</strong> <code>saree.price</code> দেয় 1850। <code>__init__</code> চলে object তৈরির মুহূর্তে (JavaScript-এর <code>constructor</code>)। <code>self</code> মানে এই object নিজে (JavaScript-এর <code>this</code>)। পড়ার জন্য এটুকুই যথেষ্ট।</p><p><strong>LLM script-এ:</strong> <code>client</code> আর <code>response</code> দুটোই object। তাদের class লেখা আছে SDK-র ভেতরে, তাই আপনার ফাইলে <code>class</code> শব্দটা না-ও থাকতে পারে।</p></div>
+</div>
+<figcaption>চেনার উপায় বন্ধনী: <code>[ ]</code> list, <code>{ }</code> dict। নামের পরে <code>()</code> আর পরে dot দিয়ে পড়া মানে object।</figcaption>
+</figure>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>নিয়মটা সহজ: আপনি যা বানিয়ে পাঠান তা list আর dict, তাই বন্ধনী। SDK যা ফেরত দেয় তা object, তাই dot। Claude-এর লেখা code-এ <code>response["usage"]</code> দেখলে জিজ্ঞেস করুন: এটা dict নাকি object? চালিয়ে দেখলেই ধরা পড়ে।</p></div>
+</section>
+
+<section>
+<h2>try/except: API call ব্যর্থ হলে কী হয়</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Script চলার মাঝখানে internet চলে গেল। <code>client.messages.create(...)</code> লাইনে কী হবে? আর তার পরের লাইনগুলোর?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="পরের লাইনগুলো কি চলবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>ওই লাইনে একটা error তৈরি হয় (Python-এ একে exception বলে)। কেউ না ধরলে program ওখানেই থামে, terminal-এ traceback ছাপে (কোন লাইন থেকে কোন লাইনে গিয়ে error হল তার তালিকা), আর পরের কোনো লাইন চলে না। <code>try/except</code> সেই error ধরার জাল।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Courier পণ্য দিতে গিয়ে দরজা বন্ধ পেল। নিয়ম লেখা না থাকলে তার কাজ ওখানেই আটকে যায়। নিয়ম থাকলে সে জানে: বাড়িতে কেউ না থাকলে পাশের দোকানে রেখে এসো, ঠিকানা ভুল হলে office-এ ফেরত আনো। <code>try</code> হলো চেষ্টা। প্রতিটা <code>except</code> একটা করে "এমন হলে এটা করো"।</p></div>
+<figure class="visual">
+<p class="visual-title">একই আট লাইন, চার রকম দিন। একটা বেছে দেখুন কোন লাইনগুলো চলে।</p>
+<div class="picker" style="--picker-cols: 4">
+<input type="radio" name="tx" id="tx-ok" checked><label for="tx-ok">Call সফল</label>
+<div class="picker-panel"><p><code>try</code>-এর ভেতরের সব লাইন চলে। কোনো <code>except</code> ছোঁয়া হয় না।</p><div class="out"><p class="out-label">Terminal-এ</p><p>থামার কারণ: end_turn<br>পরের কাজ শুরু</p></div></div>
+<input type="radio" name="tx" id="tx-auth"><label for="tx-auth">Key ভুল</label>
+<div class="picker-panel"><p>লাইন ২-এ API key মানল না, তৈরি হল <code>AuthenticationError</code>। লাইন ৩ আর চলে না। Python নিচে নেমে error-এর নাম মেলায়, প্রথম <code>except</code>-এ মিল পায়, তার ভেতরটা চালায়। তারপর program এগিয়ে যায়।</p><div class="out"><p class="out-label">Terminal-এ</p><p>API key ঠিক নেই, .env দেখুন<br>পরের কাজ শুরু</p></div></div>
+<input type="radio" name="tx" id="tx-rate"><label for="tx-rate">অনেক বেশি request</label>
+<div class="picker-panel"><p>অল্প সময়ে কত request করা যায় তার একটা সীমা আছে (rate limit)। পার হলে API না বলে দেয়। SDK নিজে থেকে আবার চেষ্টা করে; তাতেও না হলে <code>RateLimitError</code> আপনার code-এ পৌঁছায়, আর দ্বিতীয় <code>except</code> সেটা ধরে।</p><div class="out"><p class="out-label">Terminal-এ</p><p>এখন চাপ বেশি, একটু পরে চেষ্টা করুন<br>পরের কাজ শুরু</p></div></div>
+<input type="radio" name="tx" id="tx-net"><label for="tx-net">Internet নেই</label>
+<div class="picker-panel"><p>এই error-এর নাম <code>APIConnectionError</code>, আর তার জন্য কোনো <code>except</code> লেখা নেই। তাই কেউ ধরে না: program লাইন ২-এই থামে, traceback ছাপে, আর লাইন ৮ কখনো চলে না। <code>except</code> শুধু নাম মিললে ধরে।</p><div class="out"><p class="out-label">Terminal-এ</p><p>Traceback (most recent call last):<br>  ...<br>anthropic.APIConnectionError: ...</p></div></div>
+<pre class="codeblock trace-code"><span class="ln r-ok r-auth r-rate r-net">try:</span
+><span class="ln fail r-ok r-auth r-rate r-net">    response = client.messages.create(...)</span
+><span class="ln r-ok">    print("থামার কারণ:", response.stop_reason)</span
+><span class="ln r-auth">except anthropic.AuthenticationError:</span
+><span class="ln r-auth">    print("API key ঠিক নেই, .env দেখুন")</span
+><span class="ln r-rate">except anthropic.RateLimitError:</span
+><span class="ln r-rate">    print("এখন চাপ বেশি, একটু পরে চেষ্টা করুন")</span
+><span class="ln r-ok r-auth r-rate">print("পরের কাজ শুরু")</span></pre>
+</div>
+<figcaption>গাঢ় দাগ দেওয়া লাইনগুলো চলে, ফিকে লাইনগুলো বাদ পড়ে। Error হলে <code>try</code>-এর বাকি লাইন সব সময় বাদ পড়ে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন রাতে ৫০০টা পণ্যের বর্ণনা বানানোর script চলছে, আর ২১৩ নম্বর পণ্যে একটা error হল। <code>try/except</code> না থাকলে script ওখানেই শেষ: সকালে দেখবেন ২৮৮টা বাকি। ভালোভাবে লেখা থাকলে ওই পণ্যের নাম আর error-টা একটা তালিকায় ওঠে, আর script পরের পণ্যে যায়।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI-এর লেখা code-এ <code>except Exception:</code>-এর নিচে শুধু <code>pass</code> দেখলে থামুন। এতে সব error চুপচাপ হারিয়ে যায়: script সফল দেখায়, অথচ কাজ হয়নি। যেকোনো <code>try/except</code> দেখে Claude-কে দুটো প্রশ্ন করুন: কোন error এখানে ধরা হচ্ছে না? আর ধরা পড়লে আমি সেটা কোথায় দেখতে পাব?</p></div>
+</section>
+
+<section>
+<h2>async/await: অপেক্ষার সময় কাজে লাগানো</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>তিনটা পণ্যের বর্ণনা লাগবে, তাই তিনটা API call। ধরুন প্রতিটায় ২ সেকেন্ড লাগে। তিনটা শেষ হতে সবচেয়ে কম কত সেকেন্ড লাগতে পারে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কত সেকেন্ড?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>প্রায় ২ সেকেন্ড, যদি তিনটা একসাথে পাঠানো হয়। API call-এর প্রায় পুরো সময়টাই উত্তরের অপেক্ষা; আপনার computer তখন বসে থাকে। <code>async/await</code> সেই বসে থাকার সময়ে অন্য call শুরু করতে দেয়।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>রেস্তোরাঁয় তিন টেবিলের order। এক এক করে মানে: প্রথম টেবিলের খাবার তৈরি না হওয়া পর্যন্ত waiter রান্নাঘরের সামনে দাঁড়িয়ে থাকে, তারপর দ্বিতীয় টেবিলে যায়। একসাথে মানে: তিন টেবিলের order রান্নাঘরে দিয়ে আসে, যেটা তৈরি হয় সেটা পৌঁছে দেয়। রান্নার সময় কমেনি, কমেছে দাঁড়িয়ে থাকা।</p></div>
+<figure class="visual" id="aw">
+<p class="visual-title">তিনটা পণ্য, তিনটা call। প্রতিটা ঘর ১ সেকেন্ড।</p>
+<p class="track-label">এক এক করে (সাধারণ code): মোট ৬ সেকেন্ড</p>
+<div class="track" id="aw-seq" style="--cols: 6" role="img" aria-label="তিনটা call পরপর: ০ থেকে ২, ২ থেকে ৪ আর ৪ থেকে ৬ সেকেন্ড"><span class="bar" style="--from: 1; --span: 2" data-start="0" data-end="2">শাড়ি</span><span class="bar" style="--from: 3; --span: 2" data-start="2" data-end="4">পাঞ্জাবি</span><span class="bar" style="--from: 5; --span: 2" data-start="4" data-end="6">ওড়না</span></div>
+<p class="track-label">একসাথে (<code>async</code> code): মোট ২ সেকেন্ড</p>
+<div class="track" id="aw-par" style="--cols: 6" role="img" aria-label="তিনটা call একসাথে: সবগুলো ০ থেকে ২ সেকেন্ড"><span class="bar" style="--from: 1; --span: 2" data-start="0" data-end="2">শাড়ি</span><span class="bar" style="--from: 1; --span: 2" data-start="0" data-end="2">পাঞ্জাবি</span><span class="bar" style="--from: 1; --span: 2" data-start="0" data-end="2">ওড়না</span></div>
+<div class="btn-row"><button class="btn" type="button" id="aw-run">চালিয়ে দেখুন</button><span id="aw-clock" aria-live="polite">বোতাম চাপলে ঘড়ি চলবে।</span></div>
+<p class="track-label">Code-এ এই চিহ্নগুলো দেখে চিনবেন</p>
+<dl class="annotated">
+<dt>client = anthropic.AsyncAnthropic()</dt><dd>Client-এর async রূপ। নামে <code>Async</code> দেখে চিনবেন।</dd>
+<dt>async def describe(product: str) -&gt; str:</dt><dd>এই function-এর ভেতরে অপেক্ষার জায়গা আছে।</dd>
+<dt>response = await client.messages.create(...)</dt><dd>এখানে উত্তরের অপেক্ষা। ততক্ষণ অন্য call এগোতে পারে।</dd>
+<dt>results = await asyncio.gather(describe("শাড়ি"), describe("পাঞ্জাবি"), describe("ওড়না"))</dt><dd>তিনটা একসাথে শুরু হয়, সব শেষ হলে ফলের list আসে। JavaScript-এর <code>Promise.all</code>।</dd>
+<dt>asyncio.run(main())</dt><dd>Async code চালু করার দরজা। Script-এর একদম শেষে থাকে।</dd>
+</dl>
+<p class="sim-note">প্রতি call-এ ২ সেকেন্ড ধরা হয়েছে শুধু বোঝানোর জন্য; এটা মাপা সংখ্যা নয়। আসল সময় model আর উত্তরের দৈর্ঘ্যের উপর নির্ভর করে।</p>
+<figcaption>বোতাম চাপার পর: বেগুনি মানে call চলছে, সবুজ মানে শেষ, ফিকে মানে এখনো শুরু হয়নি। ২ সেকেন্ডের মাথায় নিচের সারি শেষ, উপরের সারিতে তখনো দুটো বাকি।</figcaption>
+</figure>
+<script>
+(function () {
+  var run = document.getElementById("aw-run"), clock = document.getElementById("aw-clock"), timer = null;
+  var bars = Array.prototype.slice.call(document.querySelectorAll("#aw .bar"));
+  var digits = ["০", "১", "২", "৩", "৪", "৫", "৬"];
+  function doneIn(trackId, t) { return bars.filter(function (bar) { return bar.parentNode.id === trackId && t >= Number(bar.dataset.end); }).length; }
+  function paint(t) {
+    bars.forEach(function (bar) {
+      var start = Number(bar.dataset.start), end = Number(bar.dataset.end);
+      bar.className = "bar" + (t >= end ? " bar--done" : t >= start ? " bar--accent" : "");
+      bar.style.opacity = t < start ? "0.3" : "";
+    });
+    clock.textContent = "সময়: " + digits[t] + " সেকেন্ড। এক এক করে শেষ " + digits[doneIn("aw-seq", t)] + "টা, একসাথে শেষ " + digits[doneIn("aw-par", t)] + "টা।";
+  }
+  run.addEventListener("click", function () {
+    var t = 0;
+    clearInterval(timer);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(6); return; }
+    paint(t);
+    timer = setInterval(function () { t += 1; paint(t); if (t >= 6) clearInterval(timer); }, 700);
+  });
+})();
+</script>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Code-এ <code>async</code> দেখলে Claude-কে তিনটা প্রশ্ন করুন: কোন কাজগুলো একসাথে চলছে? একসাথে সর্বোচ্চ কতগুলো? একটা ব্যর্থ হলে বাকিগুলোর কী হয়? আর মনে রাখুন, একসাথে পাঠালে সময় বাঁচে, খরচ নয়: তিনটা call-এর token তিনটা call-এরই থাকে। খুব বেশি call একসাথে গেলে উপরের <code>RateLimitError</code>-এ ধাক্কা লাগে।</p></div>
+</section>
+
+<section>
+<h2>Diff পড়া: চালানোর আগেই বলা কী বদলাবে</h2>
+<p>Diff হলো একটা ফাইলের আগের আর পরের রূপের পার্থক্য, লাইন ধরে। Git ব্যবহার করেন, তাই diff আগেও দেখেছেন। এখানে নতুন অভ্যাস একটাই: diff পড়ে চালানোর আগেই বলা, আচরণে কী বদলাবে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দোকানের হিসাবের খাতায় কেউ কলম চালিয়েছে। আপনি পুরো খাতা আবার পড়েন না। কাটা দাগ আর নতুন লেখা লাইনগুলো দেখেন, আর ভাবেন মোট অঙ্কে কী বদলাল।</p></div>
+<figure class="visual">
+<p class="visual-title">উপরের script-এ Claude এই বদল করেছে। চালানোর আগে পড়ুন।</p>
+<pre class="codeblock diff"><span class="ctx">--- a/lab/L02-first-call/first_call.py</span><span class="ctx">+++ b/lab/L02-first-call/first_call.py</span
+><span class="ctx">@@ -10,7 +10,7 @@ def ask(question: str) -&gt; anthropic.types.Message:</span><span class="ctx">     client = anthropic.Anthropic()</span><span class="ctx">     response = client.messages.create(</span><span class="ctx">         model=MODEL,</span
+><span class="del">-        max_tokens=1024,</span><span class="add">+        max_tokens=30,</span
+><span class="ctx">         messages=[{"role": "user", "content": question}],</span><span class="ctx">     )</span><span class="ctx">     return response</span
+><span class="ctx">@@ -25,6 +25,7 @@ def main() -&gt; None:</span><span class="ctx">     print("input tokens:", usage.input_tokens)</span><span class="ctx">     print("output tokens:", usage.output_tokens)</span><span class="ctx">     print("stop reason:", response.stop_reason)</span
+><span class="add">+    print("মোট token:", usage.input_tokens + usage.output_tokens)</span
+><span class="ctx"> </span><span class="ctx"> </span><span class="ctx"> if __name__ == "__main__":</span></pre>
+<dl class="annotated">
+<dt>--- a/...   +++ b/...</dt><dd>কোন ফাইল। <code>a</code> আগের রূপ, <code>b</code> পরের।</dd>
+<dt>@@ -10,7 +10,7 @@ def ask(...</dt><dd>ফাইলের কোন জায়গা। সংখ্যাগুলো শুধু ঠিকানা; কাজের জিনিস পাশের function-এর নাম।</dd>
+<dt>(শুরুতে কোনো চিহ্ন নেই)</dt><dd>বদলায়নি। আশপাশ চেনানোর জন্য দেখানো।</dd>
+<dt>- ...</dt><dd>এই লাইন আগে ছিল, এখন নেই।</dd>
+<dt>+ ...</dt><dd>এই লাইন নতুন। পরপর <code>-</code> আর <code>+</code> মানে একটা লাইন বদলেছে।</dd>
+</dl>
+<p class="visual-title">এই diff চালালে output-এ কী বদলাবে? একটা বেছে নিন।</p>
+<div class="picker" style="--picker-cols: 1">
+<input type="radio" name="dq" id="dq-a"><label for="dq-a">কিছুই বদলাবে না, এটা শুধু code গোছানো।</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ না।</span> নিচের বদলটা শুধু ছাপানো, কিন্তু উপরেরটা call-এর ভেতরে: <code>max_tokens</code> ১০২৪ থেকে ৩০ হয়েছে। Call-এর ভেতরের লাইন বদলানো মানে model-এর কাছে পাঠানো request-টাই বদলে যাওয়া।</p></div>
+<input type="radio" name="dq" id="dq-b"><label for="dq-b">উত্তর ছোট হবে বা মাঝপথে কাটবে, আর শেষে একটা নতুন লাইন ছাপা হবে।</label>
+<div class="picker-panel"><p><span class="verdict--good">✓ ঠিক।</span> <code>max_tokens</code> উত্তরের সীমা, আর ৩০ token মানে অল্প কয়েকটা শব্দ। উত্তর তাতে না আঁটলে model মাঝপথে থামতে বাধ্য, আর stop reason <code>end_turn</code> থেকে হয়ে যায় <code>max_tokens</code>। সাথে <code>+</code> দেওয়া নতুন <code>print</code> লাইনটা শেষে মোট token ছাপবে।</p></div>
+<input type="radio" name="dq" id="dq-c"><label for="dq-c"><span>Input token কমবে, কারণ <code>max_tokens</code> কমেছে।</span></label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ না।</span> <code>max_tokens</code> শুধু উত্তরের (output) সীমা। প্রশ্নটা diff-এ ছোঁয়া হয়নি, তাই input token আগের মতোই থাকবে। কমবে output token।</p></div>
+</div>
+<details class="reveal"><summary>আগে আর পরের output দেখুন</summary><div class="compare">
+<div><p class="compare-head">আগে</p><div class="out"><p>১২ ঘণ্টা পর্যন্ত পানি ঠান্ডা রাখে এমন ৭৫০ মিলি স্টিলের বোতল। অফিস, জিম বা ভ্রমণে নেওয়ার মতো মজবুত আর হালকা।<br>input tokens: 58<br>output tokens: 96<br>stop reason: end_turn</p></div></div>
+<div><p class="compare-head compare-head--accent">পরে</p><div class="out"><p>১২ ঘণ্টা পর্যন্ত পানি ঠান্ডা রাখে এমন<br>input tokens: 58<br>output tokens: 30<br>stop reason: max_tokens<br>মোট token: 88</p></div></div>
+</div></details>
+<p class="sim-note">এই দুই output বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়; লেখা আর সংখ্যা L02-এর উদাহরণ থেকে নেওয়া। আসল লেখা আর সংখ্যা lab-এ নিজের চোখে দেখবেন।</p>
+<figcaption>দুটো বদল, দুই রকম ফল: একটা call-এর ভেতরে (আচরণ বদলায়), একটা শুধু ছাপানোয় (output-এ একটা লাইন বাড়ে)।</figcaption>
+</figure>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code প্রতিটা বদলের diff দেখায়, আর <code>git diff</code> দিয়ে আপনি নিজেও দেখতে পারেন। পড়ার ক্রম: আগে কোন কোন ফাইল (যে ফাইল ছোঁয়ার কথা ছিল না, সেটা কি বদলেছে?), তারপর <code>-</code> লাইন (কী হারালাম?), শেষে <code>+</code> লাইন (কী এল?)। বড় diff-এ সব লাইন সমান নয়: যে লাইন বাইরের কিছু ডাকে, টাকা খরচ করে বা data মোছে, সময় দিন সেখানে।</p></div>
+</section>
+
+<section>
+<h2>Claude-কে দিয়ে code ব্যাখ্যা করানো</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আপনি Claude-কে লিখলেন: "এই code-টা বুঝিয়ে দাও।" উত্তরটা কাজে লাগানোর পথে কী কী সমস্যা হতে পারে? দুটো লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="দুটো সমস্যা">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>এক, মোটা দাগের সারাংশ আসে: কোন লাইন কী করে আর কোনটা জরুরি তা বোঝা যায় না। দুই, নিশ্চিত কথা আর অনুমান একই সুরে লেখা থাকে, তাই কোনটা যাচাই করা দরকার তা ধরা যায় না। নিচের তিন প্রশ্ন এই দুটোই মেটায়।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>পুরনো মোটরসাইকেল কিনতে গেলে বিক্রেতা বলে "সব ঠিক আছে"। আপনি সেখানে থামেন না। একটা একটা অংশ ধরে জিজ্ঞেস করেন, জানতে চান কোনটা সে নিজে পরীক্ষা করে দেখেনি, তারপর নিজে একবার চালিয়ে দেখেন। Code-এর ব্যাখ্যা চাওয়াও তাই।</p></div>
+<figure class="visual">
+<p class="visual-title">তিন রকম প্রশ্ন। একটা বেছে দেখুন কী লিখবেন আর কেন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="askc" id="q-line" checked><label for="q-line">লাইন ধরে বোঝাও</label>
+<div class="picker-panel"><p><strong>যা লিখবেন:</strong> "এই ফাইলটা লাইন ধরে ব্যাখ্যা করো। প্রতিটা লাইন বা ব্লকের জন্য বলো কী করে আর কেন দরকার। আমি JavaScript জানি, তুলনা সেখান থেকে দাও।"</p><p><strong>কেন কাজ করে:</strong> সারাংশ চাইলে সারাংশ পান। লাইন ধরে চাইলে কোনো লাইন এড়িয়ে যাওয়া যায় না, আর আপনার না-বোঝা লাইনটা চোখে পড়ে।</p></div>
+<input type="radio" name="askc" id="q-break"><label for="q-break">এটা বাদ দিলে কী ভাঙবে</label>
+<div class="picker-panel"><p><strong>যা লিখবেন:</strong> "<code>load_dotenv()</code> লাইনটা মুছে দিলে ঠিক কী হবে? কোন লাইনে, কোন error?"</p><p><strong>কেন কাজ করে:</strong> লাইনটা সত্যিই কী কাজ করে তা বেরিয়ে আসে। আর উত্তরটা একটা যাচাই করার মতো দাবি: লাইনটা সরিয়ে নিজে চালিয়ে মিলিয়ে নিতে পারেন।</p></div>
+<input type="radio" name="askc" id="q-sure"><label for="q-sure">কোথায় নিশ্চিত নও</label>
+<div class="picker-panel"><p><strong>যা লিখবেন:</strong> "ব্যাখ্যার কোন অংশ তুমি code পড়ে নিশ্চিত, আর কোনটা অনুমান? অনুমানগুলো আলাদা করে লেখো, আর বলো আমি কীভাবে যাচাই করব।"</p><p><strong>কেন কাজ করে:</strong> Claude ভুল কথাও আত্মবিশ্বাস নিয়ে বলতে পারে। এই প্রশ্নে নিশ্চিত আর অনুমান আলাদা হয়, আর আপনি জানেন কোনটা চালিয়ে দেখতে হবে।</p></div>
+</div>
+<ol class="flow"><li class="flow-mine">প্রশ্ন করা<span class="flow-who">আপনি</span></li><li>ব্যাখ্যা<span class="flow-who">Claude</span></li><li class="flow-mine">একটা দাবি চালিয়ে দেখা<span class="flow-who">আপনি</span></li><li class="flow-mine">না মিললে আবার প্রশ্ন<span class="flow-who">আপনি</span></li></ol>
+<figcaption>ব্যাখ্যা একটা দাবি। চালিয়ে দেখা প্রমাণ।</figcaption>
+</figure>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>অচেনা লাইনে আটকালে নিজে খুঁজে সময় নষ্ট করার দরকার নেই, Claude-কেই জিজ্ঞেস করুন। তবে প্রতিবার অন্তত একটা দাবি নিজে চালিয়ে মিলিয়ে নিন। Lab-এ ঠিক এটাই করবেন, আর পুরো পদ্ধতি আসছে L04-এ।</p></div>
+</section>
+
+<section>
+<h2>Lab: নিজের script পড়া, তারপর diff পড়ে অনুমান</h2>
+<p>L02-এ Claude Code আপনার জন্য <code>lab/L02-first-call/first_call.py</code> লিখেছিল। এবার সেই ফাইলটাই পড়বেন: আগে ব্যাখ্যা নেবেন, তারপর একটা ছোট বদল চাইবেন, আর চালানোর আগে diff পড়ে অনুমান করবেন। সময় ১০–১৫ মিনিট। খরচ: তিন-চারটা ছোট API call। নতুন কোনো ফাইল হবে না, বদলাবে শুধু ওই এক ফাইল। Command চলবে PowerShell-এ, repo-র মূল folder থেকে।</p>
+<ol class="steps">
+<li><strong>প্রস্তুতি আর প্রথম অনুমান।</strong> <code>git status</code> চালিয়ে দেখুন <code>first_call.py</code> commit করা আছে। না থাকলে আগে commit করুন, নইলে পরে <code>git diff</code> কিছু দেখাবে না। তারপর ফাইল না খুলে লিখুন: এতে কয়টা function আছে বলে মনে হয়, আর <code>try/except</code> আছে কি?
+<input class="predict-input" type="text" aria-label="Lab-এর প্রথম অনুমান" placeholder="কয়টা function? try/except আছে?"></li>
+<li><strong>ব্যাখ্যার brief Claude Code-এ দিন।</strong> বন্ধনীর জায়গায় নিজের চেনা ভাষার নাম লিখুন। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">lab/L02-first-call/first_call.py ফাইলটা আমাকে পড়তে শেখাও। এই ধাপে কোনো ফাইল বদলাবে না, কিছু চালাবে না।
+- ফাইলটা লাইন ধরে ব্যাখ্যা করো, একটা table-এ: লাইন বা ব্লক, কী করে, এটা না থাকলে কী ভাঙত।
+- আমি [নিজের চেনা ভাষা] জানি, Python আমার কাছে নতুন। তুলনা ওই ভাষা থেকে দাও।
+- এগুলো ফাইলের কোথায় আছে দেখাও: import, function, type hint, list, dict, class থেকে বানানো object, try/except, async/await। যেটা এই ফাইলে নেই সেটায় "নেই" লেখো, বানিয়ে দেখিও না।
+- শেষে দুই ভাগে লেখো: কোন কথাগুলো তুমি code পড়ে নিশ্চিত, আর কোনগুলো অনুমান (যেমন চালালে ঠিক কী ছাপবে)।
+- এমন একটা লাইন বেছে দাও যেটা বাদ দিলে script ভাঙবে, আর বলো ঠিক কোন error আসবে। আমি নিজে চালিয়ে মিলিয়ে দেখব।
+- .env বা API key পড়বে না, ছাপাবে না।
+- শেষ মানে: আমার হাতে table, নিশ্চিত আর অনুমানের দুই তালিকা, আর যাচাই করার মতো একটা দাবি আছে; কোনো ফাইল বদলায়নি।</pre></li>
+<li><strong>ব্যাখ্যা পড়ুন।</strong> প্রথম অনুমান মিলল? উপরের script-এর সাথে আপনার script কোথায় আলাদা, দুটো পার্থক্য খুঁজে বের করুন।</li>
+<li><strong>বদলের brief দিন।</strong>
+<pre class="brief">এবার lab/L02-first-call/first_call.py-তে দুটো ছোট বদল করো, কিন্তু এখনই চালাবে না।
+- বদল ১: প্রশ্নে "দুই লাইনের" জায়গায় "চার লাইনের" করো। প্রশ্নের বাকিটা একই থাকবে।
+- বদল ২: usage ছাপার পরে একটা নতুন লাইন, যেখানে input আর output token-এর যোগফল ছাপা হবে।
+- আর কোনো লাইন, ফাইল বা model ছোঁবে না।
+- বদলের পর শুধু diff দেখাও, কোনো ব্যাখ্যা ছাড়া। আমি আগে নিজে পড়ে অনুমান করব।
+- আমি "চালাও" বললে তবেই uv run দিয়ে চালাবে আর পুরো output দেখাবে। Output-এর কোনো সংখ্যা বানিয়ে লিখবে না। শেষে বলবে আমি নিজে PowerShell-এ কোন command দিয়ে চালাব।
+- শেষ মানে: diff-এ শুধু এই দুই বদল আছে, আর চালানোর আগে তুমি আমার "চালাও"-এর জন্য থেমেছ।</pre></li>
+<li><strong>Diff পড়ে অনুমান লিখুন, তারপর "চালাও" বলুন।</strong> কয়টা <code>-</code> আর কয়টা <code>+</code> লাইন? Output-এ কোন লাইন নতুন আসবে? উত্তর লম্বা হবে, নাকি ছোট? Input token অনেক বদলাবে, নাকি প্রায় একই থাকবে? চালানোর পর প্রতিটা অনুমান output-এর সাথে মিলিয়ে দেখুন।
+<input class="predict-input" type="text" aria-label="Diff পড়ে অনুমান" placeholder="চালালে কী বদলাবে?"></li>
+<li><strong>একটা জিনিস বদলান।</strong> Claude-কে বলুন: "উত্তরের সীমা (<code>max_tokens</code>-এর default মান) ১০২৪ থেকে ৩০ করো, diff দেখাও, তারপর চালাও।" L02-তে এই সীমা বসিয়েছিলেন <code>--max-tokens 30</code> লিখে; এবার দেখুন একই বদল diff-এ কেমন দেখায়। উপরের diff-এর খেলার অনুমান এবার আসল model-এ মেলান: stop reason কী এল, output token কত? কিছু model লেখার আগে ভাবতেও token খরচ করে (L12-এর বিষয়), তাই উত্তর খুব ছোট বা ফাঁকাও আসতে পারে। যা দেখলেন লিখে রাখুন।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong>
+<ul>
+<li>নিজে <code>git diff</code> চালান। Claude যে diff দেখিয়েছিল তার সাথে মেলে? অন্য কোনো ফাইল বদলেছে?</li>
+<li>Claude যে লাইন বাদ দিলে ভাঙবে বলেছিল, তার শুরুতে <code>#</code> বসান (Python-এ এতে লাইনটা comment হয়ে যায়), তারপর নিজে চালান। Claude যে error বলেছিল সেটাই এল? দেখে <code>#</code> তুলে দিন।</li>
+<li>শেষে <code>max_tokens</code> আগের মানে ফিরিয়ে আনতে বলুন, <code>git diff</code>-এ মিলিয়ে নিন, তারপর commit করুন।</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> ব্যাখ্যার table হাতে আছে, দুটো diff-ই চালানোর আগে পড়ে অনুমান লিখেছেন আর পরে মিলিয়েছেন, আর Claude-এর অন্তত একটা দাবি নিজে চালিয়ে যাচাই করেছেন।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "AI-এর লেখা Python পড়তে শেখা" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। পারলে প্রতিটায় lab/L02-first-call/first_call.py থেকে একটা আসল লাইন দেখিয়ে প্রশ্ন করো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. অচেনা Python script হাতে পেলে আগে কী কী খুঁজব, আর function-এর প্রথম লাইন (নাম, type hint) থেকে কী জানা যায়।
+২. list, dict আর class থেকে বানানো object-এর পার্থক্য; কোনটায় বন্ধনী আর কোনটায় dot।
+৩. try/except-এ error হলে কোন লাইন চলে আর কোনটা বাদ পড়ে; কোনো except না মিললে কী হয়।
+৪. async/await কী বাঁচায় আর কী বাঁচায় না।
+৫. Diff-এর -, + আর চিহ্ন-ছাড়া লাইনের মানে; চালানোর আগে diff থেকে কী অনুমান করব; আর তোমাকে দিয়ে code ব্যাখ্যা করানোর তিন রকম প্রশ্ন।
+
+যাচাইয়ের মূল কথা:
+- আগে খুঁজব: কোন লাইন বাইরের কিছু ডাকে (API, database, ফাইল), কোন function কী নেয় আর কী দেয়, শেষে কী ছাপা বা save হয়। Type hint পাঠকের জন্য তথ্য; Python চালানোর সময় তা জোর করে মানায় না।
+- list: ক্রম ধরে, x[0]। dict: নাম ধরে, x["key"]। Object: class থেকে বানানো, x.name। আমি যা পাঠাই (messages) তা list আর dict; SDK যা ফেরত দেয় (response) তা object।
+- try-এর ভেতরে error হলে বাকি লাইন বাদ পড়ে, নাম মেলা except চলে, তারপর program এগোয়। কোনো except না মিললে program থামে আর traceback দেখায়। except Exception: pass সব error লুকিয়ে ফেলে।
+- async/await অপেক্ষার সময়ে অন্য call চলতে দেয়, তাই মোট সময় কমে। Token বা খরচ কমে না; বেশি call একসাথে গেলে rate limit-এ লাগে।
+- Diff: - মানে গেল, + মানে এল, চিহ্ন ছাড়া মানে একই। আগে দেখব কোন ফাইল, তারপর call-এর ভেতরের লাইন বদলেছে নাকি শুধু ছাপানো। তিন প্রশ্ন: লাইন ধরে বোঝাও; এই লাইন বাদ দিলে কী ভাঙবে; কোথায় তুমি নিশ্চিত নও। ব্যাখ্যা একটা দাবি, চালিয়ে দেখা প্রমাণ।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary><code>def total(prices: list[int]) -&gt; int:</code> লাইনটা পড়ে, ভেতরটা না দেখে কী কী বলা যায়?</summary><p>Function-এর নাম <code>total</code>, নেয় পূর্ণ সংখ্যার একটা list, দেয় একটা পূর্ণ সংখ্যা। তবে type hint লেখকের দাবি, প্রমাণ নয়: Python চালানোর সময় এটা জোর করে মানায় না।</p></details></li>
+<li><details class="ask"><summary>Claude-এর লেখা code-এ আছে <code>response["usage"]</code>। সন্দেহ হবে কেন?</summary><p>SDK-র response একটা object, dict নয়। ঠিক রূপ <code>response.usage</code>। চালিয়ে দেখলেই error ধরা পড়বে।</p></details></li>
+<li><details class="ask"><summary>একটা diff-এ শুধু <code>+</code> লাইন, আর সবগুলোই <code>print(...)</code>। আচরণ নিয়ে কী বলা যায়?</summary><p>কোনো লাইন মোছা বা বদলানো হয়নি, call একই আছে। তাই model-এর কাছে যা যায় তা একই; শুধু terminal-এ বাড়তি লেখা আসবে।</p></details></li>
+<li><details class="ask"><summary>Script-এ আছে <code>except Exception:</code> আর তার নিচে শুধু <code>pass</code>। সমস্যা কী?</summary><p>সব error ধরা পড়ে আর চুপচাপ হারিয়ে যায়। Script সফল দেখায়, কিন্তু কাজ হয়েছে কি না জানার উপায় থাকে না।</p></details></li>
+<li><details class="ask"><summary>১০০টা পণ্যের বর্ণনা <code>async</code> দিয়ে একসাথে বানালে খরচ কতটা কমবে?</summary><p>কমবে না। Token একই থাকে, কমে শুধু অপেক্ষার সময়। আর একসাথে বেশি call পাঠালে rate limit-এ লাগতে পারে।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়। AI-এর লেখা code পড়তে গিয়ে আটকালে খুলে দেখবেন।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>Code-এ যা দেখলেন</th><th>মানে</th><th>যা করবেন</th></tr></thead>
+<tbody>
+<tr><th><code>import x</code></th><td>বাইরের code আনা</td><td>অচেনা library হলে জিজ্ঞেস করুন এটা কী কাজে লাগছে</td></tr>
+<tr><th><code>def f(a: str) -&gt; int:</code></th><td>Function; type hint বলছে নেয় লেখা, দেয় সংখ্যা</td><td>নাম আর type পড়ে কাজ আন্দাজ করুন; hint প্রমাণ নয়</td></tr>
+<tr><th><code>x[0]</code> আর <code>x["k"]</code></th><td><code>[ ]</code> list: ক্রম ধরে রাখা। <code>{ }</code> dict: নাম ধরে রাখা</td><td>বন্ধনী দেখে চিনুন; JSON-এর মতো পড়ুন</td></tr>
+<tr><th><code>Thing()</code>, <code>x.name</code>, <code>self</code></th><td>Class থেকে বানানো object</td><td>SDK-র response-এ dot, বন্ধনী নয়</td></tr>
+<tr><th><code>try:</code> আর <code>except Name:</code></th><td>Error ধরার জাল; নাম মিললে তবেই ধরে</td><td>জিজ্ঞেস করুন: কোন error ধরা হচ্ছে না? <code>pass</code> থাকলে বদলাতে বলুন</td></tr>
+<tr><th><code>async</code>, <code>await</code>, <code>gather</code></th><td>অপেক্ষার সময়ে অন্য কাজ; সময় বাঁচে, খরচ নয়</td><td>জিজ্ঞেস করুন: কতগুলো একসাথে? একটা ব্যর্থ হলে?</td></tr>
+<tr><th><code>if __name__ == ...</code></th><td>ফাইল সরাসরি চালালে শুরু এখান থেকে</td><td>এখান থেকে উপরের দিকে পড়ুন</td></tr>
+<tr><th>Diff-এ <code>-</code> আর <code>+</code></th><td>গেল আর এল; চিহ্ন ছাড়া মানে একই</td><td>আগে ফাইলের নাম, তারপর <code>-</code>, তারপর <code>+</code>; চালানোর আগে অনুমান লিখুন</td></tr>
+<tr><th>অচেনা লাইন</th><td>আটকে গেছেন</td><td>তিন প্রশ্ন: লাইন ধরে বোঝাও; বাদ দিলে কী ভাঙবে; কোথায় নিশ্চিত নও</td></tr>
+</tbody></table></div>
+<p>আর প্রতিবার একটা দাবি নিজে চালিয়ে দেখুন: <strong>ব্যাখ্যা দাবি, চালানো প্রমাণ।</strong></p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপ থেকে একটা post বানাতে পারেন। Post লেখার পুরো পদ্ধতি আসছে L05-এ; আপাতত এটুকু:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> lab-এর একটা diff আর তার নিচে চালানোর আগে-পরের output-এর screenshot। ছবিতে API key বা <code>.env</code>-এর কিছু যেন না থাকে।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> diff পড়ে আপনার অনুমান কোথায় মিলল আর কোথায় মেলেনি। নিজের আসল ফল লিখুন, যেমন <code>max_tokens</code> ৩০ করার পর stop reason কী এল।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "AI আমার code লেখে। আজ অনুশীলন করলাম সেই code চালানোর আগে diff পড়ে বলে দেওয়া, output-এ কী বদলাবে।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "AI writes my code. Today I practised reading its diff and predicting what would change before running it."</li>
+</ul>
+<p>যা বানিয়েছেন আর শিখেছেন, শুধু তা-ই লিখুন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L04, Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review।</strong> এগোনোর আগে দেখে নিন: lab-এ দুটো diff-ই অনুমান করে মিলিয়েছেন, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="L04-claude-code-method-1.html">L04 শুরু করুন</a> · <a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

@@ -28,7 +28,7 @@ export default {
   lessons: [
     { id: "L01", phase: 0, week: 1, depth: "concept", status: "written", file: "lessons/L01-big-picture.html", title: "বড় ছবি: AI engineer আসলে কী করে" },
     { id: "L02", phase: 0, week: 1, depth: "deep", status: "written", file: "lessons/L02-first-api-call-1.html", title: "কাজের পরিবেশ ও প্রথম API call" },
-    { id: "L03", phase: 0, week: 1, depth: "concept", status: "pending", file: "", title: "AI-এর লেখা Python পড়তে শেখা" },
+    { id: "L03", phase: 0, week: 1, depth: "concept", status: "written", file: "lessons/L03-reading-python.html", title: "AI-এর লেখা Python পড়তে শেখা" },
     { id: "L04", phase: 0, week: 1, depth: "deep", status: "pending", file: "", title: "Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review" },
     { id: "L05", phase: 0, week: 1, depth: "deep", status: "pending", file: "", title: "শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি" },
 
