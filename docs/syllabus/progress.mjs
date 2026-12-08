@@ -38,7 +38,7 @@ export default {
     { id: "L09", phase: 1, week: 2, depth: "concept", status: "written", file: "lessons/L09-attention.html", title: "Attention ও Transformer, অঙ্ক ছাড়া" },
     { id: "L10", phase: 1, week: 3, depth: "deep", status: "written", file: "lessons/L10-context-window-1.html", title: "Context window ও model-এর স্মৃতি" },
     { id: "L11", phase: 1, week: 3, depth: "deep", status: "written", file: "lessons/L11-sampling-1.html", title: "Sampling: temperature ও top-p" },
-    { id: "L12", phase: 1, week: 3, depth: "deep", status: "pending", file: "", title: "Hallucination ও model-এর সীমা" },
+    { id: "L12", phase: 1, week: 3, depth: "deep", status: "written", file: "lessons/L12-hallucination-1.html", title: "Hallucination ও model-এর সীমা" },
     { id: "L13", phase: 1, week: 3, depth: "concept", status: "pending", file: "", title: "Model বাছাই: কোনটা কখন" },
 
     { id: "L14", phase: 2, week: 4, depth: "deep", status: "pending", file: "", title: "Messages API-র গঠন" },

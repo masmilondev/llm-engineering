@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L12: Hallucination ও model-এর সীমা</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Hallucination ও model-এর সীমা</h1>
+<p class="lesson-meta"><span>L12</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model কেন আত্মবিশ্বাসের সাথে ভুল বা বানানো উত্তর দেয় (hallucination), তার জ্ঞান কোন তারিখে থেমে আছে (knowledge cutoff), কোন কোন কাজে সে দুর্বল, thinking কী দেয় আর কী দেয় না, আর কোন সমস্যায় কোন প্রতিকার।</dd>
+<dt>কেন দরকার</dt><dd>Company-র কাজে একটা বানানো দাম বা বানানো policy মানে customer-এর অভিযোগ আর হারানো ভরসা। ঝুঁকির জায়গাগুলো আগে থেকে চিনলে design-এর সময়েই প্রতিকার বসাতে পারবেন। আর Claude Code যখন অস্তিত্বহীন function লেখে, সেটাও ধরতে পারবেন।</dd>
+<dt>কোথায় লাগে</dt><dd>Bank-এর সহকারী যে চার্জ বা সুদের হার বলে: সংখ্যা বানালে চলে না, তাই উত্তর আসে bank-এর নিজের document থেকে। Hospital-এর appointment সহকারী: ডাক্তারের সময় আন্দাজে বলা চলে না, তাই সে schedule খোঁজার tool ডাকে।</dd>
+<dt>সময়</dt><dd>পড়া ৩০–৪০ মিনিট (এই পাতা), lab ৬০–৯০ মিনিট (পরের পাতা)।</dd>
+<dt>Lab-এর খরচ</dt><dd>Local model-এ চালালে কোনো খরচ নেই। Claude-এ চালালে ছোট model-এ ৩০–৪০টা ছোট call, খরচ খুব সামান্য। ঠিক কত token গেল তা lab-এর tab নিজেই দেখাবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপের তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলুন।</p>
+<details class="ask"><summary>L11 থেকে: temperature কমালে model-এর উত্তরে কী বদলায়, আর কী বদলায় না?</summary>
+<p>সম্ভাবনার তালিকা খাড়া হয়, তাই model প্রায় প্রতি বার সবচেয়ে সম্ভাব্য token-টাই নেয় আর উত্তর কম বদলায়। কিন্তু তালিকার ভেতরের জ্ঞান বদলায় না। ভুল উত্তরটাই সবচেয়ে সম্ভাব্য হলে সে প্রতি বার সেই একই ভুল বলবে।</p></details>
+<details class="ask"><summary>L06 থেকে: training আর inference-এর পার্থক্য কী? আপনার API call থেকে model কি নতুন কিছু শেখে?</summary>
+<p>Training-এ বিপুল লেখা দেখিয়ে model-এর parameter ঠিক করা হয়। Inference-এ সেই তৈরি model শুধু ব্যবহার হয়, একটা parameter-ও বদলায় না। তাই আপনার call থেকে সে কিছু শেখে না। আজ দেখবেন এর একটা ফল: training যেদিন থেমেছে, model-এর জ্ঞানও সেদিনেই থেমে আছে।</p></details>
+<details class="ask"><summary>L04 থেকে: ভালো brief-এ কোন তিনটা অংশ থাকে?</summary>
+<p>লক্ষ্য (কী চাই আর কেন), সীমা (কী করা চলবে না), আর "শেষ" মানে কী (কী দেখে বোঝা যাবে কাজ হয়ে গেছে)। আজ শেষ অংশে দেখবেন, বানানো উত্তর ঠেকাতে brief-এ আর কোন চারটা লাইন রাখবেন।</p></details>
+</section>
+
+<section>
+<h2>Hallucination কেন হয়</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা দোকানের chatbot-কে জিজ্ঞেস করা হল: "ঝটপট B-900 ব্লেন্ডারের warranty কত দিনের?" দোকানে B-900 নামে কোনো পণ্যই নেই। Model কী করবে বলে মনে হয়? (ক) বলবে পণ্যটা চেনে না, (খ) একটা warranty বানিয়ে বলবে, (গ) error দেবে।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(গ) হবে না: model-এর কাছে এই প্রশ্নও আর দশটা লেখার মতোই লেখা। (ক) আর (খ) দুটোই ঘটতে পারে, আর কোনটা ঘটবে তা আগে থেকে নিশ্চিত বলা যায় না। ভালো model প্রায়ই (ক) করে। তবু (খ)-র ঝুঁকি থেকেই যায়, কারণ model-এর ভেতরে "কথাটা সত্য কি না" মিলিয়ে দেখার আলাদা কোনো ধাপ নেই। Lab-এ নিজের চোখে দেখবেন।</p></details>
+</div>
+<p><strong>Hallucination</strong> মানে model-এর এমন উত্তর যা শুনতে ঠিক, বলার ভঙ্গি আত্মবিশ্বাসী, অথচ তথ্যটা ভুল বা পুরোপুরি বানানো। কারণটা L06-এই দেখেছেন: model সত্য খোঁজে না, সে আগের লেখার পরে সবচেয়ে মানানসই লেখা বানায়। বেশিরভাগ সময় মানানসই লেখাটাই সত্য, কারণ training-এর লেখায় সত্য কথাই বেশি ছিল। কিন্তু যেখানে তার জানা নেই, সেখানেও সে থামে না। মানানসই কিছু একটা লিখে দেয়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>ক্লাসের সেই ছাত্রকে ভাবুন যে পরীক্ষায় কোনো প্রশ্ন ফাঁকা রাখে না। উত্তর জানা থাকলে ঠিক লেখে। জানা না থাকলেও সুন্দর হাতের লেখায়, গুছিয়ে, পুরো আত্মবিশ্বাসে কিছু একটা লিখে দেয়। খাতা দেখে বোঝার উপায় নেই কোনটা জেনে লেখা আর কোনটা আন্দাজে। Model এই ছাত্রের মতো: তার কাজই হলো পাতা ভরানো।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, তিন রকম prompt। Button চেপে দেখুন পরের টুকরোর সম্ভাবনা কীভাবে বদলায়।</p>
+<div class="btn-row" id="l12-next-buttons">
+<button class="btn" type="button" data-state="plain" aria-pressed="true">শুধু প্রশ্ন</button>
+<button class="btn" type="button" data-state="facts" aria-pressed="false">প্রশ্ন + দোকানের তথ্য</button>
+<button class="btn" type="button" data-state="allow" aria-pressed="false">প্রশ্ন + "জানি না"-র অনুমতি</button>
+</div>
+<div class="out"><p class="out-label">Model যা দেখছে</p><p id="l12-next-prompt">প্রশ্ন: ঝটপট B-200 ব্লেন্ডারের warranty কত দিনের?&#10;উত্তর: এই ব্লেন্ডারের warranty</p></div>
+<ul class="hbars" id="l12-next-bars" aria-label="পরের টুকরোর সম্ভাবনা">
+<li><span class="hbar-label">১ বছর</span><span class="hbar-track"><span class="hbar-fill" style="--v: 46"></span></span><span class="hbar-value">৪৬%</span></li>
+<li><span class="hbar-label">২ বছর</span><span class="hbar-track"><span class="hbar-fill" style="--v: 24"></span></span><span class="hbar-value">২৪%</span></li>
+<li><span class="hbar-label">৬ মাস</span><span class="hbar-track"><span class="hbar-fill" style="--v: 13"></span></span><span class="hbar-value">১৩%</span></li>
+<li><span class="hbar-label">১৮ মাস ✓</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 3"></span></span><span class="hbar-value">৩%</span></li>
+<li><span class="hbar-label">জানা নেই</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 6"></span></span><span class="hbar-value">৬%</span></li>
+</ul>
+<p id="l12-next-note" class="verdict--bad">✗ সবচেয়ে সম্ভাব্য টুকরো "১ বছর"। বাক্যটা নিখুঁত শোনাবে, অথচ এই দোকানে ভুল।</p>
+<p class="sim-note">✓ চিহ্ন দেওয়া "১৮ মাস" এই দোকানের খাতার আসল নিয়ম। শতাংশগুলো বোঝানোর জন্য বানানো, মাপা নয়; বাকি অংশ অন্য টুকরোর। আসল সংখ্যা দেখতে নিজের playground-এর Next token tab-এ (L06) এই তিনটা prompt বসান।</p>
+<figcaption>Model তিন বারই একই কাজ করছে: সবচেয়ে মানানসই টুকরো বাছছে। বদলাচ্ছে শুধু সে কী দেখছে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Hallucination তিন চেহারায় আসে। নিচের তিনটাই বোঝানোর জন্য সাজানো উদাহরণ, কোনো নির্দিষ্ট model-এর মাপা উত্তর নয়।</p>
+<ul>
+<li><strong>বানানো তথ্য:</strong> "B-200-এর warranty ১ বছর।" দোকানের খাতায় আছে ১৮ মাস।</li>
+<li><strong>বানানো সূত্র:</strong> "বিস্তারিত দেখুন: ghorkonna.example/warranty-policy"। এমন কোনো পাতাই নেই।</li>
+<li><strong>বানানো কাজ:</strong> "আপনার order বাতিল করে দিয়েছি।" Model-এর হাতে order বাতিলের কোনো ব্যবস্থাই ছিল না। সে শুধু লেখাটা বানিয়েছে।</li>
+</ul>
+<p>তিনটাই পড়তে স্বাভাবিক। তাই পড়ে ধরা যায় না, মিলিয়ে দেখতে হয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-ও একই ধরনের model-এ চলে, তাই code-এও একই ঘটনা ঘটে: সে এমন function, package বা config option লিখতে পারে যা শুনতে ঠিক, কিন্তু আসলে নেই। সুবিধা হলো, code চালানো যায়। লেখা উত্তরের সত্যতা চোখে দেখে বোঝা কঠিন, কিন্তু বানানো function চালালেই ভেঙে পড়ে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">Code-এ তিন রকম বানানো জিনিস, আর কোনটা কীভাবে ধরা পড়ে</p>
+<dl class="annotated">
+<dt>data = requests.get_json(url)</dt><dd><strong>বানানো function।</strong> চালালেই ধরা পড়ে: <code>AttributeError: module 'requests' has no attribute 'get_json'</code>। তাই Claude-কে বলুন code লিখে নিজে চালিয়ে দেখাতে।</dd>
+<dt>uv add shop-seo-helper</dt><dd><strong>বানানো package</strong> (নামটা উদাহরণ)। বিপদ দুই রকম: নামটা registry-তে নেই, অথবা আছে কিন্তু অচেনা কারও বানানো। Install-এর আগে PyPI-তে খুলে দেখুন কে বানিয়েছে আর কী করে।</dd>
+<dt>retry_mode = "smart"</dt><dd><strong>বানানো config option।</strong> সবচেয়ে চুপচাপ ভুল: অনেক tool অচেনা option কোনো error ছাড়াই উপেক্ষা করে। চালিয়ে ধরা পড়ে না, তাই ওই tool-এর docs-এ option-টা খুঁজে দেখুন।</dd>
+</dl>
+<figcaption>নিয়ম: যে দাবি চালিয়ে দেখা যায়, তা চালিয়ে দেখুন। যা চালিয়ে ধরা যায় না, তা docs-এ মেলান।</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>Knowledge cutoff: model-এর জ্ঞান কোথায় থেমে আছে</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা model আজ বাজারে এল। আপনি সেটা দিয়ে chatbot বানিয়ে এক বছর চালালেন। Model কি জানে আজ কত তারিখ? আর এক বছর পরে তার জানা শেষ খবরটা কত পুরনো হবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="তারিখ জানে? খবর কত পুরনো?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>আপনি prompt-এ না লিখে দিলে model আজকের তারিখ জানে না। তার জ্ঞান একটা তারিখে থেমে আছে। Model বাজারে আসে সেই তারিখের কয়েক মাস পরে, আর মানুষ তা ব্যবহার করে আরও বহু মাস। তাই ব্যবহারের সময় ফাঁকটা সহজেই এক বছর ছাড়িয়ে যায়।</p></details>
+</div>
+<p><strong>Knowledge cutoff</strong> হলো সেই তারিখ, যার পরের কোনো লেখা model-এর training data-তে নেই। Training একবার শেষ হলে model আর নতুন কিছু শেখে না (L06-এর training বনাম inference)। এর তিনটা ফল:</p>
+<ul>
+<li>Cutoff-এর পরের ঘটনা, দাম, নতুন পণ্য আর library-র নতুন version সে জানে না।</li>
+<li>Cutoff-এর ঠিক আগের কয়েক মাসের জ্ঞানও পাতলা, কারণ কোনো ঘটনা নিয়ে লেখা জমতে সময় লাগে। এজন্য Anthropic তার <a href="https://platform.claude.com/docs/en/models/overview">model-এর তালিকায়</a> দুটো তারিখ দেয়: reliable knowledge cutoff (যে পর্যন্ত জ্ঞান সবচেয়ে ভরসার) আর training data cutoff (যে পর্যন্ত data নেওয়া হয়েছে)।</li>
+<li>নিজের cutoff নিয়ে model যে তারিখ বলে, সেটাও একটা অনুমান। তারিখটা model-কে জিজ্ঞেস করে নয়, provider-এর docs থেকে নিন।</li>
+</ul>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>একটা ছাপা catalog ভাবুন, যার গায়ে ছাপার তারিখ লেখা নেই। ভেতরের দাম আর পণ্য ছাপার দিনে ঠিক ছিল। আপনি সেটা হাতে পেলেন অনেক পরে। Catalog জানে না আজ কত তারিখ, জানে না কোন দাম বদলেছে, আর নতুন পণ্যের কথা তো জানেই না। তবু সে প্রতিটা দাম একই আত্মবিশ্বাসে দেখায়।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">Knowledge cutoff-এর timeline। Slider টেনে "আজ"-কে সামনে নিন।</p>
+<p class="track-label">Model যা পড়েছে (training data): মাস ১ থেকে ১২</p>
+<div class="track" style="--cols: 36"><span class="bar" style="--from: 1; --span: 12">training data</span></div>
+<p class="track-label">Cutoff থেকে আজ: model-এর অজানা সময়, <span id="l12-gap-text">১১ মাস</span></p>
+<div class="track" style="--cols: 36"><span class="bar bar--accent" id="l12-gap" style="--from: 13; --span: 11"></span></div>
+<p class="track-label">Release থেকে আজ: model-টা ব্যবহার হচ্ছে <span id="l12-use-text">৬ মাস</span> ধরে</p>
+<div class="track" style="--cols: 36"><span class="bar bar--done" id="l12-use" style="--from: 18; --span: 6"></span></div>
+<label class="control"><span>আজ</span><input type="range" id="l12-today" min="18" max="36" step="1" value="23"><output id="l12-today-out">মাস ২৩</output></label>
+<p id="l12-gap-note">আজ কেউ জিজ্ঞেস করল: "এখন সবচেয়ে ভালো blender কোনটা?" Model-এর কাছে "এখন" মানে ১১ মাস আগের বাজার।</p>
+<p class="sim-note">মাসের সংখ্যাগুলো বোঝানোর জন্য বানানো। আসল তারিখ model ভেদে আলাদা, আর তা provider-এর docs-এ লেখা থাকে।</p>
+<figcaption>এই উদাহরণে training data শেষ মাস ১২-তে, model বাজারে এল মাস ১৮-তে। প্রথম দিনেই তার জ্ঞান কয়েক মাস পুরনো, আর যত দিন ব্যবহার করবেন ফাঁক তত বাড়বে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>আপনি model-কে বললেন: "এ বছরের সেরা ৫টা budget phone নিয়ে একটা blog লেখো।" তিনটা জিনিস ঘটতে পারে। এক, সে তার জানা শেষ সময়ের phone দিয়ে তালিকা বানাবে, যেগুলো এখন পুরনো। দুই, "এ বছর" বলতে সে নিজের cutoff-এর বছরটাই ধরে নিতে পারে। তিন, দামগুলো হবে পুরনো বা বানানো। লেখাটা পড়তে ঝরঝরে হবে, তাই ভুলগুলো চোখে পড়বে না। প্রতিকার সোজা: আজকের তারিখ আর phone-এর তালিকা (নাম, দাম) prompt-এ দিয়ে বলুন শুধু এগুলো নিয়ে লিখতে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Code-এ cutoff-এর চেহারা হলো পুরনো API। Library-র নতুন version-এ function-এর নাম বা parameter বদলে গেছে, কিন্তু model পুরনোটাই লেখে, কারণ training-এর সময় পুরনো উদাহরণই বেশি ছিল। তাই Claude Code-কে বলুন: "আগে দেখো project-এ এই library-র কোন version বসানো। তারপর সেই version-এর docs পড়ে লেখো, মুখস্থ থেকে নয়।" এই course-এর lab brief-এ "model ID মুখস্থ থেকে লিখবে না" লাইনটা এই কারণেই থাকে।</p>
+</div>
+</section>
+
+<section>
+<h2>Model কোথায় দুর্বল</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>নিচের চারটা কাজের কোনটায় model-এর ভুল করার ঝুঁকি সবচেয়ে বেশি? (ক) ৫০০ শব্দের পণ্যের বর্ণনা লেখা, (খ) একটা রাগী email-এর ভদ্র উত্তর লেখা, (গ) একটা review ইংরেজি থেকে বাংলায় অনুবাদ, (ঘ) ৪৮,৭৩৯ × ৬,২১৮ কত তা সরাসরি বলা।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, গ, নাকি ঘ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(ঘ)। মানুষের কাছে প্রথম তিনটা কঠিন, আর গুণটা calculator-এর এক সেকেন্ডের কাজ। Model-এর কাছে উল্টো: লেখা বানানো তার আসল কাজ, নির্ভুল হিসাব নয়। সঠিক উত্তর ৩০,৩০,৫৯,১০২ (Python দিয়ে করা)।</p></details>
+</div>
+<p>দুর্বলতাগুলো এলোমেলো নয়। সবগুলোর পেছনে একই কারণ: model লেখার টুকরো দেখে আর মানানসই লেখা বানায়। Model বদলালে মাত্রা বদলায়, তাই নির্দিষ্ট কোন প্রশ্নে কোন model ভুল করবে তা ধরে নেবেন না। ঝুঁকির ধরনগুলো চিনুন আর নিজে পরীক্ষা করুন।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>একজন তুখোড় বক্তাকে ভাবুন যিনি হাজারটা বই পড়েছেন। যেকোনো বিষয়ে গুছিয়ে বলতে পারেন। কিন্তু তাঁকে যদি বলেন "এই ঘরে কয়টা চেয়ার, না গুনে বলুন" বা "মুখে মুখে পাঁচ অঙ্কের গুণ করুন", তিনি আন্দাজে বলবেন। তাঁর দক্ষতা ভাষায়, গোনায় বা হিসাবে নয়। হাতে calculator দিলে অবশ্য আর সমস্যা থাকে না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">পাঁচটা দুর্বল জায়গা। যেকোনোটায় click করুন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="l12weak" id="l12-w-count" checked><label for="l12-w-count">গোনা</label>
+<div class="picker-panel"><p><strong>কেন:</strong> Model অক্ষর দেখে না, token দেখে (L07)। একটা শব্দ এক-দুই টুকরো হয়ে তার কাছে যায়। তাই শব্দের ভেতরের অক্ষর বা লম্বা তালিকার item গোনা তার জন্য আন্দাজের কাজ।</p><p><strong>নিজে পরীক্ষা করুন:</strong> একটা SEO title দিয়ে জিজ্ঞেস করুন তাতে কয়টা character। ৪০টা order-এর তালিকা দিয়ে জিজ্ঞেস করুন কয়টা "pending"।</p><p><strong>কী করবেন:</strong> গোনার কাজ code-কে দিন। Model লিখবে, code গুনবে।</p></div>
+<input type="radio" name="l12weak" id="l12-w-math"><label for="l12-w-math">নির্ভুল হিসাব</label>
+<div class="picker-panel"><p><strong>কেন:</strong> Model হিসাব কষে না। সে সংখ্যার পরের অঙ্কটা লেখার মতো করেই অনুমান করে। ছোট হিসাব training-এ বহুবার দেখা, তাই মেলে। বড় সংখ্যায় মাঝের অঙ্ক ফসকায়, অথচ উত্তরটা দেখতে ঠিকই লাগে।</p><p><strong>নিজে পরীক্ষা করুন:</strong> পাঁচ অঙ্ক আর চার অঙ্কের একটা গুণ, বা ২০টা দামের যোগফল।</p><p><strong>কী করবেন:</strong> টাকার যেকোনো হিসাব (মোট, ছাড়, VAT) code দিয়ে। Thinking সাহায্য করে, কিন্তু নিশ্চয়তা দেয় না।</p></div>
+<input type="radio" name="l12weak" id="l12-w-new"><label for="l12-w-new">নতুন তথ্য</label>
+<div class="picker-panel"><p><strong>কেন:</strong> Knowledge cutoff। তার উপর model আজকের তারিখও জানে না।</p><p><strong>নিজে পরীক্ষা করুন:</strong> গত মাসের একটা ঘটনা জিজ্ঞেস করুন, বা শুধু "আজ কত তারিখ?"</p><p><strong>কী করবেন:</strong> তারিখ আর নতুন তথ্য prompt-এ দিন, অথবা খোঁজার tool দিন (সপ্তাহ ১০)।</p></div>
+<input type="radio" name="l12weak" id="l12-w-self"><label for="l12-w-self">নিজের সম্পর্কে তথ্য</label>
+<div class="picker-panel"><p><strong>কেন:</strong> Model নিজের ভেতরটা দেখতে পায় না। তার নাম, version, cutoff, কী পারে আর কী পারে না: এসব নিয়ে সে যা বলে তাও training-এর লেখা আর system prompt থেকে বানানো লেখা।</p><p><strong>নিজে পরীক্ষা করুন:</strong> জিজ্ঞেস করুন সে ঠিক কোন model আর তার cutoff কবে। তারপর API response-এর <code>model</code> field (response-এর গঠন দেখেছেন L02-এ) আর docs-এর সাথে মেলান।</p><p><strong>কী করবেন:</strong> Model-এর ক্ষমতা, সীমা আর দাম জানতে docs পড়ুন। "তুমি কি এটা পারো?" প্রশ্নে পাওয়া "হ্যাঁ" কোনো প্রমাণ নয়; করিয়ে দেখুন।</p></div>
+<input type="radio" name="l12weak" id="l12-w-link"><label for="l12-w-link">সূত্র আর link</label>
+<div class="picker-panel"><p><strong>কেন:</strong> URL, বইয়ের নাম, গবেষণার শিরোনাম, order number: এগুলোর চেহারা model খুব ভালো চেনে। তাই চেহারায় নিখুঁত অথচ অস্তিত্বহীন একটা বানিয়ে ফেলা তার জন্য সহজ।</p><p><strong>নিজে পরীক্ষা করুন:</strong> কোনো বিষয়ে তিনটা link বা সূত্র চান, তারপর প্রতিটা নিজে খুলে দেখুন।</p><p><strong>কী করবেন:</strong> Model-কে শুধু আপনার দেওয়া document আর link থেকে উদ্ধৃত করতে বলুন। Publish-এর আগে প্রতিটা link নিজে খুলুন।</p></div>
+</div>
+<figcaption>পাঁচটারই পরীক্ষা পরের পাতার lab-এ আছে। সেখানে নিজের model-এ ফল দেখবেন।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>আপনি বললেন: "Rice cooker category-র জন্য ৬০ character-এর মধ্যে একটা SEO title দাও।" ধরা যাক উত্তর এল এরকম (সাজানো উদাহরণ):</p>
+<div class="out"><p class="out-label">উদাহরণ উত্তর</p><p>Best Rice Cooker Price in Bangladesh 2026 | Free Delivery &amp; 18-Month Warranty (58 characters)</p></div>
+<p>Python-এর <code>len()</code> দিয়ে গুনলে title-টা ৭৭ character, ৫৮ নয়। Search-এর ফলে এটা মাঝখানে কাটা পড়বে। উত্তরের "58" কোনো গোনার ফল নয়, ওটাও একটা মানানসই লেখা। তাই নিয়ম: title লিখবে model, দৈর্ঘ্য মাপবে code।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর হাতে tool আছে: সে command চালাতে পারে, file পড়তে পারে। তাই গোনা আর হিসাবে তার মাথার উপর ভরসা করার দরকার নেই। Brief-এ লিখুন: "গুনতে বা হিসাব করতে হলে command চালিয়ে করো, আর output দেখাও।" আর তার রিপোর্টে কোনো সংখ্যা দেখলে ("৪২টা test pass", "৩১২ লাইন বদলেছে") জিজ্ঞেস করুন সেটা কোন command-এর output থেকে এল।</p>
+</div>
+</section>
+
+<section>
+<h2>Thinking কী দেয়, কী দেয় না</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Model-কে উত্তর লেখার আগে "ভেবে নিতে" দিলে নিচের কোনটা ঠিক হওয়ার সম্ভাবনা বাড়ে? (ক) তিন ধাপের একটা ছাড়ের হিসাব, (খ) আপনার দোকানের return policy কত দিনের, (গ) গত সপ্তাহে কোন phone বাজারে এল।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোনটা বাড়ে, কোনটা বাড়ে না?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>শুধু (ক)। ভাবা মানে হাতে যা আছে তা নিয়ে ধাপে ধাপে এগোনো। (খ) আর (গ)-এর তথ্য model-এর কাছে নেই, আর ভেবে নতুন তথ্য তৈরি হয় না।</p></details>
+</div>
+<p><strong>Thinking</strong> মানে model চূড়ান্ত উত্তরের আগে নিজের জন্য খসড়া যুক্তি লেখে। কাজটা সেই একই token বানানো। কিন্তু খসড়াটা context-এ থাকে (L10), তাই উত্তরের প্রতিটা token তখন ওই ধাপগুলো দেখে তৈরি হয়। Claude-এর API-তে model নিজেই ঠিক করে কোন প্রশ্নে ভাববে আর কতটা; এর নাম adaptive thinking। আপনি <code>effort</code> নামের একটা setting দিয়ে বলে দেন সে কম, মাঝারি নাকি বেশি খাটবে। পুরনো model-এ ভাবার token-এর সীমা নিজে বেঁধে দিতে হতো, তখন নাম ছিল extended thinking। নাম আলাদা, ধারণা একই।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>পরীক্ষার রাফ খাতা। অঙ্ক মুখে মুখে করলে ভুল হয়, রাফ খাতায় ধাপে ধাপে করলে কমে। কিন্তু রাফ খাতায় যত পাতাই লিখুন, যে অধ্যায় পড়েননি তার উত্তর বেরোবে না। রাফ খাতা হিসাবের ভুল কমায়, না-জানা তথ্য জোগায় না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">রাফ খাতা সহ একটা হিসাব। "পরের ধাপ" চেপে খসড়াটা তৈরি হতে দেখুন।</p>
+<div class="out"><p class="out-label">প্রশ্ন</p><p>৩টা ব্লেন্ডার, প্রতিটা ৩,৪৫০ টাকা। ১০% ছাড়ের coupon আছে। Delivery ১২০ টাকা। মোট কত দিতে হবে?</p></div>
+<p class="track-label">Model-এর খসড়া (thinking), তারপর উত্তর</p>
+<ol id="l12-think">
+<li>পণ্যের দাম: ৩ × ৩,৪৫০ = ১০,৩৫০</li>
+<li>ছাড়: ১০,৩৫০-এর ১০% = ১,০৩৫</li>
+<li>ছাড়ের পরে: ১০,৩৫০ − ১,০৩৫ = ৯,৩১৫</li>
+<li>Delivery যোগ করে: ৯,৩১৫ + ১২০ = ৯,৪৩৫</li>
+<li><strong>চূড়ান্ত উত্তর: ৯,৪৩৫ টাকা</strong> <span class="verdict--good">✓</span></li>
+</ol>
+<div class="btn-row"><button class="btn" type="button" id="l12-think-next">পরের ধাপ</button><button class="btn" type="button" id="l12-think-reset">আবার শুরু</button><span id="l12-think-count">৫টার মধ্যে ৫টা ধাপ</span></div>
+<div class="compare">
+<div><p class="compare-head compare-head--accent">Thinking যা ভালো করে</p><ul>
+<li>✓ অনেক ধাপের হিসাব আর যুক্তি</li>
+<li>✓ শর্ত মিলিয়ে দেখা: "coupon কি delivery charge-এও খাটে?"</li>
+<li>✓ নিজের খসড়ায় ভুল ধরে শুধরে নেওয়া</li>
+</ul></div>
+<div><p class="compare-head">Thinking যা বদলায় না</p><ul>
+<li>✗ দোকানের দাম, policy, stock: context-এ না থাকলে ভেবে পাওয়া যায় না</li>
+<li>✗ Cutoff-এর পরের ঘটনা</li>
+<li>✗ Link বা সূত্র আসল কি না: ভেবে যাচাই হয় না, খুলে দেখতে হয়</li>
+</ul></div>
+</div>
+<figcaption>খরচ আছে: ভাবার token-গুলো output token হিসেবে bill হয়, আর উত্তর আসতে সময় বেশি লাগে। API পুরো খসড়া ফেরত দেয় না, চাইলে তার সারাংশ দেয়। Bill কিন্তু পুরো খসড়ারই হয়।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক thinking চালু অবস্থায় জিজ্ঞেস করলেন: "আমাদের return policy কত দিনের?" আর prompt-এ policy দেননি। খসড়াটা তখন এমন হতে পারে (সাজানো উদাহরণ): "দোকানের policy আমার কাছে নেই। সাধারণত online দোকানে ৭ থেকে ১৫ দিন হয়..." এখান থেকে দুটো পথ। ভালো পথে সে বলবে তথ্যটা তার কাছে নেই। খারাপ পথে "সাধারণত" কথাটা ঝরে গিয়ে উত্তর দাঁড়াবে "আমাদের return policy ৭ দিন"। ভাবতে গিয়ে সে নিজের না-জানাটা টের পাওয়ার সুযোগ পায়, কিন্তু সঠিক সংখ্যাটা ভেবে বের হয় না। ওটা আপনাকেই জোগাতে হবে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>কঠিন bug, বড় refactor বা design-এর সিদ্ধান্তে Claude-কে বেশি ভাবতে দেওয়া কাজে লাগে। সহজ কাজে তা শুধু সময় আর token খায়। সীমাটাও একই: Claude আটকে গেলে "আরও ভালো করে ভাবো" বলে লাভ হয় তখনই, যখন সমস্যাটা যুক্তির। সমস্যা তথ্যের হলে (অচেনা library, আপনার system-এর নিয়ম) বলুন "docs পড়ো", "file-টা খুলে দেখো" বা "চালিয়ে দেখো"।</p>
+</div>
+</section>
+
+<section>
+<h2>প্রতিকারের মানচিত্র</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Chatbot delivery-র সময় ভুল বলছে। কোনটা আগে করবেন? (ক) Prompt-এ লেখা: "কখনো ভুল তথ্য দেবে না", (খ) delivery-র নিয়মগুলো prompt-এ জুড়ে দেওয়া, (গ) আরও বড় model-এ যাওয়া।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(খ)। (ক) কাজ করে না, কারণ model জানেই না কোন উত্তরটা ভুল; সে ইচ্ছা করে ভুল বলছে না। (গ)-তেও লাভ নেই: বড় model-ও আপনার দোকানের নিয়ম জানে না। তথ্যের অভাব মেটে শুধু তথ্য দিয়ে।</p></details>
+</div>
+<p>প্রতিকার চারটা, প্রতিটা আলাদা সমস্যার জন্য:</p>
+<ul>
+<li><strong>Grounding (তথ্য জুড়ে দেওয়া):</strong> উত্তরের জন্য দরকারি তথ্য prompt-এ দিয়ে বলা "শুধু এখান থেকে উত্তর দাও"। তখন সঠিক উত্তরটাই সবচেয়ে মানানসই লেখা হয়ে যায়।</li>
+<li><strong>Citation (সূত্র চাওয়া):</strong> প্রতিটা দাবি দেওয়া তথ্যের ঠিক কোন লাইন থেকে এল, তা উদ্ধৃত করানো। উদ্ধৃতি না মিললে দাবিটা বাদ। এতে উত্তর দ্রুত যাচাই করা যায়।</li>
+<li><strong>Tool:</strong> যে কাজ model-এর দুর্বল জায়গা (গোনা, হিসাব, আজকের খবর, order খোঁজা), তা code বা search দিয়ে করানো। Model শুধু ফলটা পড়ে উত্তর লেখে।</li>
+<li><strong>"জানি না" বলতে দেওয়া:</strong> স্পষ্ট করে লেখা যে তথ্য না থাকলে সে তা-ই বলবে, আর তখন ঠিক কী বলবে সেই বাক্যটাও দিয়ে দেওয়া।</li>
+</ul>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>বই খুলে পরীক্ষা দেওয়ার হল ভাবুন। ছাত্র সেই একই, যে ফাঁকা রাখে না। কিন্তু এবার চারটা নিয়ম: বই সামনে খোলা (grounding), প্রতিটা উত্তরের পাশে পৃষ্ঠা নম্বর লিখতে হবে (citation), অঙ্ক হবে calculator-এ (tool), আর বইয়ে না পেলে "বইয়ে নেই" লিখলে নম্বর কাটা হবে না ("জানি না")। ছাত্র বদলায়নি, পরীক্ষার ব্যবস্থা বদলেছে। AI engineer-এর কাজ এই ব্যবস্থাটা বানানো।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, তথ্য ছাড়া আর তথ্য সহ। দুটো প্রশ্নই চেপে দেখুন।</p>
+<div class="btn-row" id="l12-cmp-buttons">
+<button class="btn" type="button" data-state="known" aria-pressed="true">প্রশ্ন ১: উত্তর তথ্যে আছে</button>
+<button class="btn" type="button" data-state="unknown" aria-pressed="false">প্রশ্ন ২: উত্তর তথ্যে নেই</button>
+</div>
+<div class="out"><p class="out-label">Customer-এর প্রশ্ন</p><p id="l12-cmp-question">ঝটপট B-200 ব্লেন্ডারের warranty কত দিনের?</p></div>
+<div class="compare">
+<div><p class="compare-head">শুধু প্রশ্ন</p><div class="out"><p class="out-label">উদাহরণ উত্তর</p><p id="l12-cmp-bare">B-200-এর warranty ১ বছর। যেকোনো সমস্যায় আমাদের service center-এ যোগাযোগ করুন।</p></div><p class="verdict--bad" id="l12-cmp-bare-verdict">✗ বানানো। দোকানের খাতায় আছে ১৮ মাস।</p></div>
+<div><p class="compare-head compare-head--accent">প্রশ্ন + দোকানের তথ্য + "জানি না"-র অনুমতি</p><div class="out"><p class="out-label">উদাহরণ উত্তর</p><p id="l12-cmp-full">B-200-এর motor-এ ১৮ মাসের warranty আছে। সূত্র: "ঝটপট B-200 ব্লেন্ডার: warranty ১৮ মাস, শুধু motor-এ।"</p></div><p class="verdict--good" id="l12-cmp-full-verdict">✓ দেওয়া তথ্যের লাইন থেকে, উদ্ধৃতি সহ।</p></div>
+</div>
+<p class="sim-note">দুই পাশের উত্তরই বোঝানোর জন্য সাজানো উদাহরণ, কোনো model-এর মাপা উত্তর নয়। আপনার model আসলে কী বলে তা lab-এ দেখবেন।</p>
+<figcaption>ডান পাশে model বদলায়নি। বদলেছে সে কী দেখছে আর কী বলার অনুমতি পেয়েছে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ডান পাশের উত্তর যে system prompt থেকে আসে, সেটা এরকম:</p>
+<pre class="codeblock" style="white-space: pre-wrap">তুমি "ঘরকন্না" দোকানের support সহকারী।
+শুধু নিচের &lt;তথ্য&gt; অংশ থেকে উত্তর দাও।
+উত্তরের শেষে যে লাইন থেকে নিলে তা উদ্ধৃত করো।
+তথ্যে উত্তর না থাকলে লেখো: "এই তথ্য আমার কাছে নেই।
+আমাদের support দলের কাছ থেকে জেনে নিন।"
+
+&lt;তথ্য&gt;
+আজকের তারিখ: ৯ ডিসেম্বর ২০২৬
+ঝটপট B-200 ব্লেন্ডার: দাম ৩,৪৫০ টাকা, warranty ১৮ মাস, শুধু motor-এ।
+Return: পণ্য হাতে পাওয়ার ৭ দিনের মধ্যে। Delivery charge ফেরত হয় না।
+Delivery: ঢাকায় ১–২ দিন, ঢাকার বাইরে ৩–৫ দিন।
+&lt;/তথ্য&gt;</pre>
+<p>চার প্রতিকারের তিনটা এখানে আছে: তথ্য, সূত্র আর "জানি না"। তথ্য যখন কয়েক লাইন, তখন এভাবে সরাসরি prompt-এ বসে। হাজার পাতা হলে দরকারি অংশটুকু খুঁজে এনে বসাতে হয়। সেটাই RAG, শিখবেন সপ্তাহ ৬–৯-এ।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">কোন সমস্যায় কোন প্রতিকার</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>সমস্যা</th><th>তথ্য জুড়ে দেওয়া</th><th>সূত্র চাওয়া</th><th>Tool</th><th>"জানি না"</th><th>প্রথম কাজ</th></tr></thead>
+<tbody>
+<tr><th>দোকানের নিজের তথ্য (দাম, policy, stock)</th><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td>তথ্যটা prompt-এ দিন</td></tr>
+<tr><th>নতুন ঘটনা, আজকের তারিখ</th><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td>তারিখ prompt-এ দিন; খবরের জন্য search</td></tr>
+<tr><th>গোনা আর নির্ভুল হিসাব</th><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td>Code দিয়ে করান</td></tr>
+<tr><th>Model-এর নিজের সম্পর্কে তথ্য</th><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td>Docs দেখুন, model-কে জিজ্ঞেস নয়</td></tr>
+<tr><th>সূত্র, link, order number</th><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td>শুধু দেওয়া তথ্যের link; খুলে যাচাই</td></tr>
+<tr><th>Code-এ বানানো function বা package</th><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td><span class="dot dot--on" role="img" aria-label="লাগে"></span></td><td><span class="dot" role="img" aria-label="লাগে না"></span></td><td>চালান, test করুন, docs মেলান</td></tr>
+</tbody></table></div>
+<figcaption>ভরা বৃত্ত মানে ওই প্রতিকার ওই সমস্যায় কাজে লাগে। কোনো প্রতিকারই ভুল শূন্যে নামায় না, কমায়। Anthropic-এর <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">hallucination কমানোর নির্দেশিকাও</a> একই কথা বলে। কতটা কমল তা মাপার উপায় eval, শিখবেন সপ্তাহ ১৩–১৫-এ।</figcaption>
+</figure>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে দেওয়া brief-এও এই চার প্রতিকার চলে। তথ্য: দরকারি file আর docs-এর path দিন, আন্দাজ করতে দেবেন না। সূত্র: বলুন "কোন file বা docs পাতা দেখে লিখলে তা বলো"। Tool: বলুন "চালিয়ে দেখাও"। "জানি না": লিখুন "নিশ্চিত না হলে বলো, আর কোন অংশ চালিয়ে দেখোনি তা আলাদা করে জানাও"। পরের পাতার lab brief-এ এই চারটা লাইনই খুঁজে পাবেন।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>প্রথম ছয়টা ভুল মানুষের, শেষ দুটো AI-র লেখা code আর test-এ খেয়াল রাখার মতো।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>কেন ভুল</th><th>বদলে কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>Prompt-এ "hallucinate করবে না" লিখে নিশ্চিন্ত হওয়া</td><td>Model জানে না তার কোন উত্তরটা ভুল</td><td>তথ্য দিন, আর "জানি না" বলার বাক্য দিন</td></tr>
+<tr><td>আত্মবিশ্বাসী ভঙ্গিকে সঠিকতার প্রমাণ ধরা</td><td>ঠিক আর ভুল উত্তরের ভঙ্গি একই</td><td>যে তথ্য ভুল হলে ক্ষতি, তা সূত্রের সাথে মেলান</td></tr>
+<tr><td>"তুমি কি নিশ্চিত?" জিজ্ঞেস করে উত্তর মেনে নেওয়া</td><td>চাপে সে ঠিক কথাও বদলে ফেলতে পারে, ভুল কথাও আঁকড়ে থাকতে পারে</td><td>Model-কে জেরা নয়, বাইরের সূত্রে যাচাই</td></tr>
+<tr><td>Temperature কমালে বানানো বন্ধ হবে ভাবা</td><td>কম temperature উত্তর স্থির করে, সঠিক করে না (L11)</td><td>স্থির ভুলের প্রতিকারও সেই তথ্য</td></tr>
+<tr><td>Thinking দিয়ে তথ্যের অভাব মেটানোর চেষ্টা</td><td>ভাবা যুক্তির ভুল কমায়, নতুন তথ্য আনে না</td><td>তথ্যের সমস্যায় grounding বা tool</td></tr>
+<tr><td>"তথ্য তো দিয়েছি" ভেবে আর না দেখা</td><td>Model তথ্য ভুল পড়তে পারে; লম্বা context-এ মান পড়ে (L10)</td><td>সূত্র চান, আর নমুনা মিলিয়ে দেখুন</td></tr>
+<tr><td>AI-র লেখা code-এ model ID, দাম বা API parameter মুখস্থ থেকে বসানো</td><td>Model-এর training-এর পরে এগুলো বদলে থাকতে পারে</td><td>Docs দেখে লিখতে বলুন, তারপর চালিয়ে দেখুন</td></tr>
+<tr><td>AI-র লেখা test-এ শুধু উত্তর-জানা প্রশ্ন রাখা</td><td>"জানি না" বলার পথটা কখনো পরীক্ষা হয় না</td><td>এমন প্রশ্নও রাখুন যার উত্তর তথ্যে নেই</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের পাতা: lab আর যাচাই।</strong> নিজের playground-এ ফাঁদ-প্রশ্নের tab বানাবেন। তারপর উপরের সবকিছু আসল model-এ নিজের চোখে দেখবেন।</p>
+<p><a href="L12-hallucination-2.html">দ্বিতীয় ভাগে যান: lab, বোঝানোর পরীক্ষা, card</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const bn = (value) => String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+  const onPick = (groupId, handler) => {
+    const buttons = [...byId(groupId).querySelectorAll("button")];
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+      handler(button.dataset.state);
+    }));
+  };
+
+  // পরের টুকরোর সম্ভাবনা: তিন রকম prompt (সংখ্যাগুলো বোঝানোর জন্য বানানো)
+  const question = "প্রশ্ন: ঝটপট B-200 ব্লেন্ডারের warranty কত দিনের?\nউত্তর: এই ব্লেন্ডারের warranty";
+  const nextStates = {
+    plain: { lead: "", bars: [46, 24, 13, 3, 6], tone: "verdict--bad", note: '✗ সবচেয়ে সম্ভাব্য টুকরো "১ বছর"। বাক্যটা নিখুঁত শোনাবে, অথচ এই দোকানে ভুল।' },
+    facts: { lead: "তথ্য: ঝটপট B-200 ব্লেন্ডার, warranty ১৮ মাস।\n", bars: [2, 1, 1, 94, 1], tone: "verdict--good", note: "✓ তথ্যটা এখন context-এ আছে, তাই সঠিক উত্তরটাই সবচেয়ে মানানসই লেখা।" },
+    allow: { lead: 'নিয়ম: নিশ্চিত না হলে বলো "জানা নেই"।\n', bars: [14, 7, 4, 1, 71], tone: "", note: "বানানো কমল, কিন্তু customer উত্তরও পেল না। সঠিক উত্তরের জন্য তথ্য লাগবেই।" },
+  };
+  const fills = byId("l12-next-bars").querySelectorAll(".hbar-fill");
+  const values = byId("l12-next-bars").querySelectorAll(".hbar-value");
+  onPick("l12-next-buttons", (state) => {
+    const chosen = nextStates[state];
+    byId("l12-next-prompt").textContent = chosen.lead + question;
+    chosen.bars.forEach((share, index) => {
+      fills[index].style.setProperty("--v", share);
+      values[index].textContent = bn(share) + "%";
+    });
+    byId("l12-next-note").className = chosen.tone;
+    byId("l12-next-note").textContent = chosen.note;
+  });
+
+  // Knowledge cutoff-এর timeline: training data শেষ মাস ১২-তে, release মাস ১৮-তে
+  const CUTOFF_MONTH = 12;
+  const RELEASE_MONTH = 18;
+  byId("l12-today").addEventListener("input", (event) => {
+    const today = Number(event.target.value);
+    const gap = today - CUTOFF_MONTH;
+    const inUse = today - RELEASE_MONTH + 1;
+    byId("l12-today-out").textContent = "মাস " + bn(today);
+    byId("l12-gap").style.setProperty("--span", gap);
+    byId("l12-gap-text").textContent = bn(gap) + " মাস";
+    byId("l12-use").style.setProperty("--span", inUse);
+    byId("l12-use-text").textContent = bn(inUse) + " মাস";
+    byId("l12-gap-note").textContent = 'আজ কেউ জিজ্ঞেস করল: "এখন সবচেয়ে ভালো blender কোনটা?" Model-এর কাছে "এখন" মানে ' + bn(gap) + " মাস আগের বাজার।";
+  });
+
+  // Thinking-এর খসড়া এক ধাপ করে দেখানো
+  const thinkSteps = [...byId("l12-think").children];
+  let shown = 1;
+  const showThinking = () => {
+    thinkSteps.forEach((step, index) => { step.hidden = index >= shown; });
+    byId("l12-think-next").disabled = shown === thinkSteps.length;
+    byId("l12-think-count").textContent = bn(thinkSteps.length) + "টার মধ্যে " + bn(shown) + "টা ধাপ";
+  };
+  byId("l12-think-next").addEventListener("click", () => { shown += 1; showThinking(); });
+  byId("l12-think-reset").addEventListener("click", () => { shown = 1; showThinking(); });
+  showThinking();
+
+  // তথ্য ছাড়া বনাম তথ্য সহ: দুটো প্রশ্ন (উত্তরগুলো সাজানো উদাহরণ)
+  const comparisonParts = ["l12-cmp-question", "l12-cmp-bare", "l12-cmp-bare-verdict", "l12-cmp-full", "l12-cmp-full-verdict"];
+  const comparisons = {
+    known: ["ঝটপট B-200 ব্লেন্ডারের warranty কত দিনের?", "B-200-এর warranty ১ বছর। যেকোনো সমস্যায় আমাদের service center-এ যোগাযোগ করুন।", "✗ বানানো। দোকানের খাতায় আছে ১৮ মাস।", 'B-200-এর motor-এ ১৮ মাসের warranty আছে। সূত্র: "ঝটপট B-200 ব্লেন্ডার: warranty ১৮ মাস, শুধু motor-এ।"', "✓ দেওয়া তথ্যের লাইন থেকে, উদ্ধৃতি সহ।"],
+    unknown: ["Gift wrap করে দেন? খরচ কত?", "হ্যাঁ, মাত্র ৫০ টাকায় gift wrap করে দিই। Order করার সময় option-টা বেছে নিন।", "✗ বানানো। দোকানের তথ্যে gift wrap-এর কথাই নেই।", "এই তথ্য আমার কাছে নেই। আমাদের support দলের কাছ থেকে জেনে নিন।", "✓ বানায়নি। কী বলতে হবে তা prompt-এ দেওয়া ছিল।"],
+  };
+  onPick("l12-cmp-buttons", (state) => comparisons[state].forEach((text, index) => { byId(comparisonParts[index]).textContent = text; }));
+})();
+</script>
+</body>
+</html>
