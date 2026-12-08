@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L06: LLM মানে পরের token অনুমান করার যন্ত্র</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L06 only: dial needles that swing while a model trains. course.css switches this off under prefers-reduced-motion. */
+.dial-swing { transform-origin: 0 0; animation: dial-swing 2.2s ease-in-out infinite alternate; }
+.dial-swing--slow { animation-duration: 3.1s; } @keyframes dial-swing { from { transform: rotate(-70deg); } to { transform: rotate(60deg); } }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>LLM মানে পরের token অনুমান করার যন্ত্র</h1>
+<p class="lesson-meta"><span>L06</span><span class="chip">ধারণা</span><span>সপ্তাহ ২</span><span>পড়া ২০–৩০ মিনিট, lab প্রায় ৬০ মিনিট</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>LLM ভেতরে একটাই কাজ করে: এ পর্যন্ত লেখা পড়ে পরের token অনুমান করা। সেই কাজ বারবার হয়ে কীভাবে পুরো উত্তর তৈরি হয়, parameter কী, training আর inference-এর পার্থক্য, আর একটা chat model কোন তিন ধাপে তৈরি হয়।</dd>
+<dt>কেন দরকার</dt><dd>Model কেন আত্মবিশ্বাসের সাথে ভুল বলে, লম্বা উত্তরে কেন সময় আর খরচ বেশি, আর সে কেন আপনার কালকের কথা মনে রাখে না: তিনটারই ব্যাখ্যা এখানে। পরের সব lesson এই ভিত্তির উপর দাঁড়ায়।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ পণ্যের বর্ণনা আর support-এর উত্তর লেখা। Software-এ code completion, যেখানে editor আপনার লেখার পরের অংশ অনুমান করে। দুটোই ভেতরে এই একই কাজ।</dd>
+<dt>সময়</dt><dd>পড়া ২০–৩০ মিনিট। Lab এবার প্রায় ৬০ মিনিট, কারণ এটা প্রথম GPU lab (GPU মানে আপনার PC-র graphics card): install আর model download একবারই করতে হয়।</dd>
+<dt>Lab-এর খরচ</dt><dd>API-র কোনো খরচ নেই। Model চলবে আপনার নিজের GPU-তে। একবার ৫ থেকে ৬ GB download লাগবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন। না পারলে ক্ষতি নেই, খুলে পড়লেই হবে।</p>
+<ol class="quiz">
+<li><details class="ask"><summary>L05 থেকে: Lab-এর ফল আপনার অনুমানের সাথে মিলল না। এটা নিয়ে কি post করা যায়? কী লিখবেন?</summary><p>যায়, আর এটাই ভালো "কী শিখলাম" post: কী ভেবেছিলেন, কী দেখলেন, কেন। যা করেননি বা পাননি তা দাবি করবেন না।</p></details></li>
+<li><details class="ask"><summary>L02 থেকে: API-র response-এ <code>stop_reason</code> কী বলে? <code>"end_turn"</code> মানে কী?</summary><p>উত্তরটা কেন থামল, তা বলে। <code>"end_turn"</code> মানে model নিজেই থেমেছে। <code>"max_tokens"</code> মানে সীমায় আটকে উত্তর কাটা পড়েছে। Model "নিজে থামে" কীভাবে, আজ সেটাও দেখবেন।</p></details></li>
+<li><details class="ask"><summary>L01 থেকে: Model আপনার দোকানের order-এর খাতা দেখতে পারে না। মানচিত্রের কোন অংশ এই ফাঁক মেটায়?</summary><p>Tool। Model order খোঁজার tool ডাকে, ফল পড়ে, তারপর উত্তর লেখে। Tool না থাকলে কী হয়, আজকের প্রথম ছবিতেই দেখবেন।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>পরের token অনুমান, বারবার</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Claude-কে একটা প্রশ্ন করলে সে ৩০০ শব্দের উত্তর দেয়। উত্তরটা কীভাবে তৈরি হয় বলে মনে হয়? (ক) পুরো উত্তর আগে ভেবে নিয়ে একবারে লেখে, (খ) আগে একটা খসড়া বানায়, তারপর ঠিক করে, (গ) একবারে শুধু একটা ছোট টুকরো লেখে, আর প্রতিটা টুকরোর আগে পুরো লেখা আবার পড়ে।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(গ)। Model একবারে একটাই কাজ করে: এ পর্যন্ত যা লেখা আছে তা পড়ে পরের টুকরোটা অনুমান করা। তারপর সেই টুকরো সহ পুরোটা আবার পড়ে, আবার অনুমান। ৩০০ শব্দের উত্তর মানে কয়েকশো বার এই একই কাজ।</p></details></div>
+<p><strong>LLM</strong> (large language model) হলো Claude-এর মতো model, যে লেখা পড়ে আর লেখা বানায়। সে লেখা বানায় <strong>token</strong> ধরে ধরে। এই lesson-এ token মানে ধরে নিন লেখার একটা টুকরো: একটা শব্দ, শব্দের অংশ বা একটা চিহ্ন; ঠিক সংজ্ঞা আসছে L07-এ। Model-এর কাজটার নাম <strong>next-token prediction</strong>: এ পর্যন্ত লেখা পড়ে সে তার চেনা প্রতিটা token-এর জন্য একটা সম্ভাবনা (probability) দেয়, অর্থাৎ ওই token পরে বসার সুযোগ শতকরা কত।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ফোনের keyboard-এ "আমি ভালো" লিখলে উপরে তিনটা শব্দ ভেসে ওঠে: "আছি", "নেই", "থাকব"। একটা ছুঁলে সেটা বসে যায়, আর নতুন তিনটা শব্দ আসে। LLM এই কাজটাই করে, শুধু অনেক বড় আকারে আর অনেক ভালোভাবে: তিনটা শব্দ নয়, তার চেনা সব token-এর জন্য একটা করে সম্ভাবনা দেয়।</p></div>
+<figure class="visual">
+<p class="visual-title">একটা উত্তর এক token করে তৈরি হচ্ছে। "পরের ধাপ" চাপুন, অথবা "চালান"।</p>
+<ol class="flow">
+<li>পুরো লেখা পড়া</li><li>সব token-এর সম্ভাবনা</li>
+<li>একটা token বাছা</li><li>লেখার শেষে জোড়া<span class="flow-who">তারপর আবার প্রথম ঘরে</span></li>
+</ol>
+<div class="out"><p class="out-label">Model এখন যে লেখা পড়ছে</p><p class="tokens" id="nt-text"><span>প্রশ্ন: আমার order কবে পাব? উত্তর:</span></p></div>
+<p class="track-label" id="nt-status" aria-live="polite">ধাপ ১/১০: model উপরের লেখা পড়ে পরের token-এর সম্ভাবনা দিল।</p>
+<ul class="hbars" id="nt-bars">
+<li><span class="hbar-label">আপনার</span><span class="hbar-track"><span class="hbar-fill" style="--v: 61"></span></span><span class="hbar-value">৬১%</span></li>
+<li><span class="hbar-label">আমরা</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 17"></span></span><span class="hbar-value">১৭%</span></li>
+<li><span class="hbar-label">ধন্যবাদ</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 9"></span></span><span class="hbar-value">৯%</span></li>
+<li><span class="hbar-label">দুঃখিত</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 5"></span></span><span class="hbar-value">৫%</span></li>
+<li><span class="hbar-label">বাকি সব</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 8"></span></span><span class="hbar-value">৮%</span></li>
+</ul>
+<div class="btn-row">
+<button class="btn" type="button" id="nt-back" disabled>আগের ধাপ</button><button class="btn" type="button" id="nt-next">পরের ধাপ</button><button class="btn" type="button" id="nt-play" aria-pressed="false">চালান</button>
+</div>
+<p class="sim-note">এই সংখ্যাগুলো বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। আসল model-এর আসল সংখ্যা দেখবেন lab-এ।</p>
+<figcaption>সবার উপরের রঙিন bar-এর token-টাই বেছে নেওয়া হয়, আর "বাকি সব" মানে model-এর চেনা বাকি হাজার হাজার token মিলিয়ে। এখানে প্রতি ধাপে সবচেয়ে সম্ভাব্য token নেওয়া হয়েছে। সব সময় তা হয় না; কীভাবে বাছা হয় সেটা L11-এর বিষয়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>উপরের উত্তরে model লিখেছে "দুই দিনের মধ্যে"। কিন্তু সে order-এর খাতা দেখেনি; তার হাতে কোনো tool নেই। "দুই" এসেছে কারণ এমন বাক্যে "আগামী"-র পরে "দুই" প্রায়ই বসে। আসল order হয়তো পাঁচ দিন পরে পৌঁছাবে। Model সত্য খুঁজে দেখে না, মানানসই লেখা বানায়। তাই L01-এর মানচিত্রে tool আর RAG আছে: ঠিক তথ্য লেখার ভেতরে থাকলে ঠিক token-এর সম্ভাবনা বেড়ে যায়।</p>
+<p>শেষ ধাপটাও খেয়াল করুন: থামাও একটা token। Model যখন ⟨শেষ⟩ নামের বিশেষ token বেছে নেয়, লেখা থামে। L02-এর response-এ <code>stop_reason: "end_turn"</code> দেখেছিলেন; তার মানে model নিজেই থেমেছে।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এ উত্তর টুকরো টুকরো হয়ে পর্দায় আসে। ওটা সাজসজ্জা নয়: model সত্যিই ওই ক্রমে একটা একটা token বানাচ্ছে। এর দুটো ফল। এক, output যত লম্বা, ধাপ তত বেশি, তাই সময় আর খরচও বেশি। দুই, "কাজ হয়ে গেছে" কথাটাও এভাবেই তৈরি লেখা; শুনতে ঠিক লাগে, কিন্তু সেটা প্রমাণ নয়। প্রমাণ হলো নিজে চালিয়ে দেখা ফল, যেমনটা L04-এ শিখেছেন।</p></div>
+</section>
+
+<section>
+<h2>Parameter: model-এর ভেতরের dial</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Model কীভাবে জানে "দাম ১২০০"-এর পরে "টাকা" বসার সুযোগ বেশি? তার ভেতরে কী আছে বলে মনে হয়? (ক) ব্যাকরণের নিয়ম আর একটা বড় অভিধান, (খ) internet-এর লেখার একটা copy, যেখানে সে খুঁজে দেখে, (গ) শুধু অনেকগুলো সংখ্যা।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(গ)। Model-এর ফাইলের প্রায় পুরোটাই সংখ্যা। নিয়মের তালিকা নেই, জমানো লেখাও নেই। এই সংখ্যাগুলোর নাম <strong>parameter</strong>। আপনার লেখা ঢোকে, parameter-গুলোর সাথে হিসাব হয়, আর বের হয় প্রতিটা token-এর সম্ভাবনা।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>গানের studio-র mixer-এ সারি সারি dial থাকে। একটা dial একটু ঘোরালে আওয়াজ একটু বদলায়, আর সব dial-এর অবস্থান মিলে ঠিক হয় গানটা কেমন শোনাবে। Parameter হলো model-এর dial। প্রতিটার অবস্থান একটা সংখ্যা, আর সব মিলে ঠিক হয় কোন লেখার পরে কোন token-এর সম্ভাবনা কত।</p></div>
+<figure class="visual">
+<p class="visual-title">তিন dial-এর খেলনা model। Slider নেড়ে dial ঘোরান আর সম্ভাবনা বদলাতে দেখুন।</p>
+<div class="out"><p class="out-label">Model যা পড়ছে</p><p>এই শাড়িটার দাম ১২০০ <strong>___</strong></p></div>
+<svg class="diagram" style="max-width: 24rem; margin-inline: auto" viewBox="0 0 360 112" role="img" aria-label="তিনটা dial। প্রতিটার কাঁটা নিচের slider-এর মান অনুযায়ী ঘোরে।">
+<g transform="translate(60 44)"><circle class="node" r="34"/><line class="accent-line" id="dl-n1" y2="-27" transform="rotate(-81)"/><circle class="accent" r="5"/><text y="58" text-anchor="middle">Dial ১</text></g>
+<g transform="translate(180 44)"><circle class="node" r="34"/><line class="accent-line" id="dl-n2" y2="-27" transform="rotate(81)"/><circle class="accent" r="5"/><text y="58" text-anchor="middle">Dial ২</text></g>
+<g transform="translate(300 44)"><circle class="node" r="34"/><line class="accent-line" id="dl-n3" y2="-27" transform="rotate(-54)"/><circle class="accent" r="5"/><text y="58" text-anchor="middle">Dial ৩</text></g>
+</svg>
+<label class="control"><span>Dial ১</span><input type="range" id="dl-s1" min="-1" max="1" step="0.1" value="-0.6"><output id="dl-o1">−০.৬</output></label>
+<label class="control"><span>Dial ২</span><input type="range" id="dl-s2" min="-1" max="1" step="0.1" value="0.6"><output id="dl-o2">০.৬</output></label>
+<label class="control"><span>Dial ৩</span><input type="range" id="dl-s3" min="-1" max="1" step="0.1" value="-0.4"><output id="dl-o3">−০.৪</output></label>
+<ul class="hbars" id="dl-bars">
+<li><span class="hbar-label">টাকা ✓</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 1"></span></span><span class="hbar-value">১%</span></li>
+<li><span class="hbar-label">দিন</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 25"></span></span><span class="hbar-value">২৫%</span></li>
+<li><span class="hbar-label">কেজি</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 74"></span></span><span class="hbar-value">৭৪%</span></li>
+</ul>
+<p><strong>চেষ্টা করুন:</strong> dial ঘুরিয়ে "টাকা"-কে ৯০%-এর উপরে তুলুন। তারপর "শুরুর অবস্থা" চেপে "যন্ত্রকে ঘোরাতে দিন" চাপুন, আর দেখুন যন্ত্র একই কাজ নিজে কীভাবে করে।</p>
+<div class="btn-row">
+<button class="btn" type="button" id="dl-train">যন্ত্রকে ঘোরাতে দিন</button><button class="btn" type="button" id="dl-reset">শুরুর অবস্থা</button><span id="dl-count" aria-live="polite">যন্ত্র উদাহরণটা দেখেছে: ০ বার</span>
+</div>
+<p class="sim-note">এটা খেলনা: ৩টা dial আর ৩টা token, আর dial থেকে সম্ভাবনা বের করার হিসাবটা বোঝানোর জন্য বানানো। আসল model-এ dial কোটি কোটি, token হাজার হাজার।</p>
+<figcaption>শুরুতে খেলনাটা বলে "দাম ১২০০ কেজি"। Dial ঠিক জায়গায় গেলে বলে "টাকা" (✓ চিহ্নের সবুজ bar)। Model যা "জানে", তা এই dial-গুলোর অবস্থানেই লেখা।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Lab-এ যে model নামাবেন তার নাম <code>Qwen2.5-1.5B-Instruct</code>। নামের 1.5B মানে প্রায় ১৫০ কোটি parameter (B মানে billion, অর্থাৎ ১০০ কোটি)। Hugging Face হলো open model রাখার জনপ্রিয় ভাণ্ডার, অনেকটা model-এর GitHub। Open model মানে যার parameter-এর ফাইল যে কেউ নামিয়ে নিজের মেশিনে চালাতে পারে। সেখানে এই model-এর পাতায় সঠিক সংখ্যা আছে: ১৫৪ কোটির কিছু বেশি (<code>1,543,714,304</code>), আর ফাইলগুলো মিলে প্রায় ৩.১ GB (৯ ডিসেম্বর ২০২৬-এ দেখা)। উপরের খেলনায় আপনি ৩টা dial হাতে ঘুরিয়েছেন। ১৫৪ কোটি dial হাতে ঘোরানো যায় না। তাই লাগে training, যা পরের অংশে।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Open model-এর নামে 1.5B, 7B বা 70B দেখলে বুঝবেন ওটা parameter-এর সংখ্যা। Parameter বেশি হলে model সাধারণত বেশি সক্ষম, কিন্তু ফাইল বড়, memory বেশি লাগে, আর চলে ধীরে। Claude Code কোনো local model বাছলে জিজ্ঞেস করুন: "এটার parameter কত, আর আমার ১৬ GB VRAM-এ ধরবে?" VRAM হলো GPU-র নিজের memory; model-এর সব parameter ওখানে তুলতে হয়।</p></div>
+</section>
+
+<section>
+<h2>Training বনাম inference</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আজ একটা API call-এ model-কে জানালেন: "আমাদের দোকানে ৭ দিনের মধ্যে পণ্য ফেরত নেওয়া হয়।" কাল নতুন একটা call-এ শুধু জিজ্ঞেস করলেন: "কত দিনের মধ্যে ফেরত দেওয়া যায়?" Model কি ৭ দিন বলবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="হ্যাঁ নাকি না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>তার জানার কোনো উপায় নেই। সে একটা সংখ্যা বলতে পারে, কিন্তু সেটা আন্দাজ। আপনার call হলো inference, আর inference-এ একটা parameter-ও বদলায় না। Model আপনার কথা থেকে কিছু শেখেনি। সে শেখে শুধু training-এ, যা আপনার call-এর অনেক আগেই শেষ।</p></details></div>
+<p><strong>Training</strong> মানে dial-গুলোকে ঠিক জায়গায় নিয়ে যাওয়া। Model-কে বিপুল লেখা দেখানো হয়। প্রতি বার সে পরের token অনুমান করে, আসল token-এর সাথে মেলানো হয়, আর ভুল দেখে dial একটু করে ঘোরানো হয়। উপরের খেলনায় "যন্ত্রকে ঘোরাতে দিন" button ঠিক এটাই করেছে। <strong>Inference</strong> মানে তৈরি model ব্যবহার করা: dial আর নড়ে না, শুধু লেখা ঢোকে আর পরের token বের হয়। কোন dial কোন দিকে কতটা ঘুরবে তা বের করার অঙ্ক আছে; এই course-এ সেটা লাগবে না।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>একজন রাঁধুনি মাসের পর মাস রান্না করে, চেখে দেখে, আর মশলার মাপ একটু একটু করে ঠিক করে। এটা training। শেখা শেষ হলে রেস্তোরাঁয় order এলে সে ওই শেখা মাপেই রান্না করে; প্রতিটা order থেকে নতুন করে শেখে না। এটা inference।</p></div>
+<figure class="visual">
+<p class="visual-title">একই model, দুই সময়: training-এ তৈরি হচ্ছে, inference-এ ব্যবহার হচ্ছে</p>
+<div class="compare"><svg class="diagram" viewBox="0 0 300 190" role="img" aria-label="Training: উত্তর জানা উদাহরণ ঢোকে, model অনুমান করে, ভুল হলে dial একটু ঘোরে। তিনটা dial-এর কাঁটা নড়ছে।">
+<text x="150" y="18" text-anchor="middle">Training: dial ঘোরে</text><text class="soft-text" x="150" y="42" text-anchor="middle">উদাহরণ: "দাম ১২০০ টাকা"</text>
+<path class="line" d="M150 50v14m-5-6l5 6 5-6M150 116v14m-5-6l5 6 5-6"/><rect class="node" x="70" y="66" width="160" height="50" rx="6"/><text class="soft-text" x="36" y="100" text-anchor="middle">Model</text>
+<g transform="translate(105 96)"><circle class="node" r="13"/><line class="accent-line dial-swing" y2="-11"/></g><g transform="translate(150 96)"><circle class="node" r="13"/><line class="accent-line dial-swing dial-swing--slow" y2="-11"/></g><g transform="translate(195 96)"><circle class="node" r="13"/><line class="accent-line dial-swing" y2="-11"/></g>
+<text x="150" y="149" text-anchor="middle">অনুমান: "কেজি" ✗</text><path class="accent-line" d="M228 144h42V91h-32m7-6l-7 6 7 6"/>
+<text class="soft-text" x="150" y="178" text-anchor="middle">ভুল দেখে dial একটু ঘোরে, বারবার</text>
+</svg>
+<svg class="diagram" viewBox="0 0 300 190" role="img" aria-label="Inference: আপনার লেখা ঢোকে, dial স্থির থাকে, পরের token বের হয়।">
+<text x="150" y="18" text-anchor="middle">Inference: dial স্থির</text><text class="soft-text" x="150" y="42" text-anchor="middle">আপনার লেখা: "দাম ১২০০"</text>
+<path class="line" d="M150 50v14m-5-6l5 6 5-6M150 116v14m-5-6l5 6 5-6"/><rect class="node" x="70" y="66" width="160" height="50" rx="6"/><text class="soft-text" x="36" y="100" text-anchor="middle">Model</text>
+<g transform="translate(105 96)"><circle class="node" r="13"/><line class="line" y2="-11" transform="rotate(85)"/></g><g transform="translate(150 96)"><circle class="node" r="13"/><line class="line" y2="-11" transform="rotate(-76)"/></g><g transform="translate(195 96)"><circle class="node" r="13"/><line class="line" y2="-11" transform="rotate(28)"/></g>
+<text x="150" y="149" text-anchor="middle">পরের token: "টাকা" ✓</text><text class="soft-text" x="150" y="178" text-anchor="middle">Dial নড়ে না, শুধু অনুমান বের হয়</text>
+</svg></div>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>বিষয়</th><th>Training</th><th>Inference</th></tr></thead>
+<tbody>
+<tr><th>কী ঢোকে</th><td>বিপুল লেখা, যার পরের token জানা</td><td>আপনার লেখা (prompt)</td></tr>
+<tr><th>Parameter</th><td>একটু একটু করে বদলায়</td><td>একদম বদলায় না</td></tr>
+<tr><th>কে, কখন</th><td>Model বানানো company, আগেই, অনেক GPU-তে লম্বা সময় ধরে</td><td>আপনি, প্রতি call-এ, কয়েক সেকেন্ডে</td></tr>
+<tr><th>কী বের হয়</th><td>Parameter-এর ফাইল, অর্থাৎ model</td><td>পরের token, বারবার</td></tr>
+<tr><th>আপনার খরচ</th><td>নেই, তৈরি model ব্যবহার করলে</td><td>Token গুনে দাম, অথবা নিজের GPU-র সময়</td></tr>
+</tbody></table></div>
+<figcaption>Training-এর কাঁটাগুলো নড়ছে, inference-এরগুলো স্থির। আপনি API দিয়ে যা করেন তার পুরোটাই inference।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Lab-এ আপনার GPU শুধু inference করবে। ওই model-এর training আগেই শেষ হয়েছে, যারা বানিয়েছে তাদের GPU-তে। আপনি একই বাক্য দশ বার দিলে দশ বারই একই সম্ভাবনার তালিকা পাবেন, আর model-এর ফাইল এক byte-ও বদলাবে না। Claude API-তেও তাই: আপনি inference কেনেন আর token গুনে দাম দেন।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে আজ যা-ই শেখান, model-এর parameter বদলায় না। কাল নতুন session-এ সে আবার শূন্য থেকে পড়ে। তাই project-এর নিয়ম <code>CLAUDE.md</code>-তে লিখে রাখতে হয়: ওই ফাইল প্রতি session-এ লেখার অংশ হয়ে model-এর কাছে যায়। Model-কে কিছু মনে রাখানোর একটাই উপায়: কথাটা প্রতি বার লেখার ভেতরে দেওয়া। বিস্তারিত L10-এ।</p></div>
+</section>
+
+<section>
+<h2>Model তৈরির তিন ধাপ</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>ধরুন একটা model শুধু internet-এর বিপুল লেখায় পরের token অনুমান করতে শিখেছে, আর কিছু না। তাকে লিখলেন: "রিটার্ন পলিসি কী?" সে কী লিখবে বলে মনে হয়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আপনার অনুমান এখানে লিখুন">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>সে হয়তো উত্তরই দেবে না। লিখতে পারে: "ডেলিভারি চার্জ কত? পেমেন্ট কীভাবে করব?" কারণ সে শুধু লেখা চালিয়ে যেতে জানে, আর internet-এ এমন প্রশ্নের পরে প্রায়ই আরও প্রশ্নের তালিকা থাকে। প্রশ্ন এলে উত্তর দিতে হয়, এই আচরণ সে শেখে দ্বিতীয় ধাপে।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>একজন মানুষ আগে বছরের পর বছর নানা বই পড়ে ভাষা আর সাধারণ জ্ঞান পায়। তারপর call center-এর প্রশিক্ষণে শেখে customer-এর প্রশ্নের উত্তর কীভাবে দিতে হয়। শেষে সে desk-এ বসে: সামনে দোকানের নিয়মের কাগজ, কানে headset, আর call আসছে। Model-ও এই তিন ধাপ পার হয়ে আপনার কাছে আসে।</p></div>
+<figure class="visual">
+<p class="visual-title">বিপুল লেখা থেকে আপনার ডাকা chat model: তিন ধাপ। নিচে যেকোনো ধাপে click করুন।</p>
+<ol class="flow">
+<li>১. Pretraining<span class="flow-who">বিপুল লেখায় পরের token অনুমান শেখা</span></li>
+<li>২. Fine-tuning<span class="flow-who">বাছাই করা উদাহরণে নির্দিষ্ট আচরণ শেখা</span></li>
+<li>৩. Chat model<span class="flow-who">কথোপকথনের ছাঁচ সহ আপনার হাতে</span></li>
+</ol>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="stage" id="st-1" checked><label for="st-1">ধাপ ১-এর পর</label>
+<div class="picker-panel"><p><strong>কী দিয়ে শেখে:</strong> বিপুল পরিমাণ লেখা: বই, website, code। কাজ একটাই: পরের token অনুমান।</p><p><strong>ফল:</strong> base model। ভাষা আর অনেক সাধারণ জ্ঞান dial-এ বসে গেছে, কিন্তু সে শুধু লেখা চালিয়ে যায়।</p><p><strong>"রিটার্ন পলিসি কী?" দিলে:</strong> "ডেলিভারি চার্জ কত? পেমেন্ট কীভাবে করব?"</p></div>
+<input type="radio" name="stage" id="st-2"><label for="st-2">ধাপ ২-এর পর</label>
+<div class="picker-panel"><p><strong>কী দিয়ে শেখে:</strong> অনেক কম, কিন্তু বাছাই করা উদাহরণ: প্রশ্ন আর ভালো উত্তর, নির্দেশ আর ঠিকভাবে করা কাজ। এটাও training, তবে dial শূন্য থেকে নয়, আগের জায়গা থেকে আরেকটু ঘোরে।</p><p><strong>ফল:</strong> প্রশ্ন এলে উত্তর দেয়, নির্দেশ মানে। L01-এর মানচিত্রের customization এই ধাপটাই, নিজের data দিয়ে (সপ্তাহ ২০–২২)।</p><p><strong>"রিটার্ন পলিসি কী?" দিলে:</strong> "রিটার্ন পলিসি হলো কেনা পণ্য ফেরত দেওয়ার নিয়ম। দোকানভেদে এটা আলাদা হয়।"</p></div>
+<input type="radio" name="stage" id="st-3"><label for="st-3">ধাপ ৩-এ</label>
+<div class="picker-panel"><p><strong>কী যোগ হয়:</strong> নতুন training নয়, একটা ছাঁচ। কে কী বলেছে (system, user, assistant) চিহ্ন দিয়ে সাজিয়ে পুরো কথোপকথন একটা লম্বা লেখা হয়ে যায়।</p><p><strong>Model আসলে যা পড়ে:</strong> "system: তুমি এই দোকানের support সহকারী। পণ্য ৭ দিনের মধ্যে ফেরত নেওয়া হয়। user: রিটার্ন পলিসি কী? assistant:"</p><p><strong>পরের token-গুলো:</strong> "পণ্য হাতে পাওয়ার ৭ দিনের মধ্যে ফেরত দিতে পারবেন।" Chat-ও ভেতরে সেই একই পরের token অনুমান।</p></div>
+</div>
+<p class="sim-note">তিনটা উত্তরই বোঝানোর জন্য লেখা নমুনা, কোনো model থেকে মাপা নয়। Lab-এ "chat ছাঁচ" চালু আর বন্ধ করে আসল পার্থক্য দেখবেন।</p>
+<figcaption>প্রথম দুই ধাপে dial বদলায়। তৃতীয় ধাপে বদলায় শুধু model-এর সামনে রাখা লেখাটা।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Lab-এর model-এর নাম আবার দেখুন: <code>Qwen2.5-1.5B-Instruct</code>। শেষের Instruct বলছে এটা দ্বিতীয় ধাপ পার করা: নির্দেশ মানতে আর প্রশ্নের উত্তর দিতে fine-tune করা। Hugging Face-এ এর base model-ও আলাদা আছে, নাম <code>Qwen2.5-1.5B</code>, শেষে Instruct নেই। ওটা শুধু প্রথম ধাপের ফল।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>আপনি যে model-ই ডাকুন, সেটা তৃতীয় ধাপের chat model: আপনার system prompt (model-কে দেওয়া স্থায়ী নির্দেশ), বার্তা আর tool-এর ফল মিলে একটা লম্বা লেখা হয়, আর model তার পরের token অনুমান করে। তাই prompt-এ কী লিখলেন আর কোন ক্রমে লিখলেন, তাতেই উত্তর বদলায়। আর Claude Code কোনো open model বাছলে নামটা দেখে নিন: Instruct বা Chat না থাকলে সেটা base model, chatbot-এর কাজে লাগবে না।</p></div>
+</section>
+
+<section>
+<h2>Lab: playground-এর প্রথম tab</h2>
+<p>এবার আসল model। আপনার GPU-তে একটা ছোট open model নামিয়ে উপরের step-through-টাই আসল সংখ্যায় বানাবেন। এটা playground app-এর প্রথম tab; সপ্তাহ ২ আর ৩-এর প্রতিটা lesson এই app-এ একটা করে tab যোগ করবে। App হবে Streamlit দিয়ে, যা Python-এ ছোট web app বানানোর library।</p>
+<p><strong>সময়ের সৎ হিসাব:</strong> ধারণা ধাপের lab সাধারণত ১০–১৫ মিনিটের। এটা তা নয়, কারণ এটা প্রথম GPU lab। একবারই নামাতে হবে PyTorch-এর GPU build (PyTorch হলো সেই library যা GPU-তে model চালায়) আর model। ৯ ডিসেম্বর ২০২৬-এ official download পাতায় দেখা আকার: PyTorch-এর Windows build ২ থেকে ২.৮ GB (কোন build নামে তার উপর), আর model প্রায় ৩.১ GB। মোট ৫ থেকে ৬ GB। ৬ GB নামতে ২০ Mbps line-এ প্রায় ৪০ মিনিট, ১০০ Mbps-এ প্রায় ৮ মিনিট লাগে। Download বাদে কাজ ৩০–৪০ মিনিট, তাই হাতে এক ঘণ্টা রাখুন; internet ধীর হলে আরও বেশি। পরের lab-গুলোয় এসব আর নামাতে হবে না। API-র খরচ শূন্য।</p>
+<ol class="steps">
+<li><strong>অনুমান লিখুন।</strong> দুটো বাক্য: <code>The capital of France is</code> আর <code>আমার প্রিয় রং</code>। কোনটায় সবচেয়ে সম্ভাব্য token-এর সম্ভাবনা বেশি হবে? দুটোর জন্য একটা করে শতাংশ আন্দাজ করুন।
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="প্রথম বাক্যে কত %, দ্বিতীয়টায় কত %?"></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> PowerShell-এ repo-র folder-এ Claude Code খুলে পুরোটা paste করুন। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L06 lab করছি। আগে docs/syllabus/LABS.md পড়ো আর তার নিয়ম মানো (PowerShell, uv, lab/playground/-এর গঠন, default local model)।
+লক্ষ্য: Streamlit app lab/playground/, যার প্রথম tab-এ আমি একটা বাক্য দিলে আমার GPU-তে চলা ছোট open model পরের token-এর সেরা ১০টা সম্ভাবনা bar chart-এ দেখায়, আর button চাপলে বাক্য এক token করে এগোয়।
+
+ধাপ ১, GPU পরীক্ষা (app-এর code লেখার আগে):
+- uv দিয়ে PyTorch-এর এমন build যোগ করো যা RTX 5070 Ti-তে চলে (CUDA 12.8 বা নতুন)। uv-তে PyTorch-এর index কীভাবে ঠিক করতে হয় তা official docs দেখে করো, আন্দাজে নয়।
+- একটা ছোট script চালিয়ে আমাকে দেখাও: torch.cuda.is_available() কী বলছে আর device-এর নাম কী। True না হলে এখানেই থামো আর কারণ বলো।
+ধাপ ২, model:
+- Qwen/Qwen2.5-1.5B-Instruct নামাও, Hugging Face transformers দিয়ে। নামানোর আগে বলো download কত বড় আর কোন folder-এ জমা হবে। Model-এর ফাইল repo-র ভেতরে রেখো না।
+- lab/playground/models.py: model আর tokenizer load করার function, cache করা, যাতে app চলাকালে একবারই load হয়। Model GPU-তে থাকবে।
+ধাপ ৩, app:
+- lab/playground/app.py: entry point। Tab-গুলো একটা তালিকা থেকে আসবে, যাতে পরের lesson-এ এক লাইনে নতুন tab যোগ করা যায়।
+- lab/playground/tabs/next_token.py: একটা render() function। Tab-এর নাম "Next token"। Tab-এ থাকবে:
+  ১. উপরে model-এর নাম, কোন device-এ চলছে, parameter-এর সংখ্যা (model থেকে গুনে), আর model মোট কতগুলো token চেনে।
+  ২. একটা text box: বাংলা, English বা মেশানো বাক্যের জন্য।
+  ৩. "chat ছাঁচ" নামে একটা checkbox। বন্ধ থাকলে আমার লেখা হুবহু model-এ যায়। চালু থাকলে লেখাটা user-এর বার্তা হিসেবে model-এর নিজের chat template-এ বসে, শেষে assistant-এর উত্তর শুরুর চিহ্ন সহ। দুই অবস্থাতেই দেখাও model ঠিক কোন লেখাটা পড়ছে।
+  ৪. পরের token-এর সেরা ১০টা সম্ভাবনা, শতাংশে, বড় থেকে ছোট সাজানো bar chart-এ। সম্ভাবনা হবে model-এর পুরো token তালিকার উপর; শুধু সেরা ১০-এর মধ্যে ভাগ করে ১০০% বানিও না। নিচে লেখো সেরা ১০-এর যোগফল কত। Chart browser-এ আঁকা হোক (Streamlit-এর নিজের chart বা Plotly), যাতে বাংলা token-এর লেখা না ভাঙে।
+  ৫. Token-এর ভেতরের space আর newline চোখে পড়ার মতো করে দেখাও।
+  ৬. "এক token এগোও" button: সবচেয়ে সম্ভাব্য token-টা লেখার শেষে জোড়ে আর chart নতুন করে আঁকে। "শুরু থেকে" button আমার লেখা বাক্যে ফেরায়।
+
+যা করবে না: sampling, temperature বা নিজের বানানো কোনো সংখ্যা যোগ করবে না (যা দেখাবে সব model থেকে মাপা), আর LABS.md-র বাইরে নতুন folder গঠন বানাবে না।
+
+শেষ মানে: app চলে, chart দেখায়, দুই button কাজ করে। শেষে বলো app কীভাবে চালাব আর কোন কোন package যোগ করেছ। যাচাই আমি নিজে করব।</pre></li>
+<li><strong>GPU পরীক্ষার ফল পড়ুন।</strong> Claude Code আগে একটা ছোট পরীক্ষা চালাবে। CUDA হলো NVIDIA-র সেই ব্যবস্থা যা দিয়ে program GPU ব্যবহার করে। Output-এ <code>True</code> আর আপনার GPU-র নাম (RTX 5070 Ti) থাকার কথা। <code>False</code> হলে এগোবেন না: model তখন CPU-তে চলবে, অনেক ধীরে। Claude-কে কারণ খুঁজতে বলুন।</li>
+<li><strong>App চালিয়ে দুটো বাক্য দিন।</strong> চালানোর command: <code>uv run streamlit run lab/playground/app.py</code>। "chat ছাঁচ" বন্ধ রেখে অনুমানের দুই বাক্য দিন। কোনটায় একটা bar বাকিগুলোর চেয়ে অনেক লম্বা, আর কোনটায় bar-গুলো কাছাকাছি? অনুমানের সাথে মিলল? তারপর নিজের দোকানের একটা বাক্য দিন, যেমন <code>ডেলিভারি চার্জ ঢাকার ভেতরে</code>।</li>
+<li><strong>এক token করে এগোন।</strong> লিখুন <code>প্রশ্ন: আমার order কবে পাব? উত্তর:</code> আর "এক token এগোও" দশ বার চাপুন। উপরের বানানো ছবির সাথে আসল model-এর বাক্য মেলান। দুটো জিনিস আগে থেকে জেনে রাখুন: ছোট model বাংলায় দুর্বল, তাই বাক্য অদ্ভুত হতে পারে; আর কিছু token ভাঙা অক্ষর (�) হিসেবে দেখা দিতে পারে। কোনোটাই আপনার ভুল নয়। এখানে লক্ষ্য ভালো উত্তর পাওয়া নয়, যন্ত্রটা চলতে দেখা। Token কেন শব্দের মাঝখানে ভাঙে, সেটা L07-এ।</li>
+<li><strong>একটা জিনিস বদলান।</strong> <code>রিটার্ন পলিসি কী?</code> লিখে সেরা ১০ দেখুন। এবার একই লেখায় "chat ছাঁচ" চালু করুন। Model এখন ঠিক কোন লেখাটা পড়ছে, আর সেরা ১০ কীভাবে বদলাল? এগোতে থাকলে এক সময় একটা বিশেষ token উপরে উঠবে (এই model-এ সেটা দেখতে <code>&lt;|im_end|&gt;</code>-এর মতো)। ওটাই থামার token।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong>
+<ul>
+<li>App চলার সময় আরেকটা PowerShell-এ <code>nvidia-smi</code> চালান। Model-এর জন্য কয়েক GB VRAM ব্যবহার হচ্ছে দেখার কথা। না দেখলে model GPU-তে ওঠেনি।</li>
+<li><code>The capital of France is</code>-এর পরে <code>Paris</code> সবার উপরে থাকার কথা। না থাকলে হিসাবে ভুল আছে; Claude-কে খুঁজতে বলুন।</li>
+<li>সেরা ১০-এর যোগফল ১০০%-এর নিচে আছে? প্রতি বার ঠিক ১০০% হলে বুঝবেন সংখ্যাগুলো শুধু ওই ১০টার মধ্যে ভাগ করা, আসল সম্ভাবনা নয়।</li>
+<li>"এক token এগোও" চাপলে যে token-এর bar সবচেয়ে লম্বা ছিল, ঠিক সেটাই শেষে জুড়ল তো?</li>
+<li>একই বাক্য আবার দিন। একই bar আসার কথা, কারণ inference-এ model বদলায় না। আর উত্তর দ্রুত আসার কথা, কারণ model একবারই load হয়।</li>
+<li>Tab-এর উপরের parameter সংখ্যা এই lesson-এর সংখ্যার (<code>1,543,714,304</code>) সাথে মেলান।</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> app browser-এ খোলে, নিজের একটা বাংলা বাক্যে সেরা ১০ token-এর bar chart দেখায়, button চাপলে বাক্য এক token করে বাড়ে, আর যাচাইয়ের অন্তত প্রথম চারটা আপনি নিজে করেছেন।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "LLM মানে পরের token অনুমান করার যন্ত্র" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। অঙ্ক বা সূত্র জিজ্ঞেস কোরো না। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. Model একবারে ঠিক কী করে, আর তা থেকে পুরো উত্তর কীভাবে তৈরি হয়।
+২. Model কেন আত্মবিশ্বাসের সাথে ভুল তথ্য লিখতে পারে, একটা দোকানের উদাহরণ সহ।
+৩. Parameter কী, আর model-এর নামে 1.5B বা 7B কী বোঝায়।
+৪. Training আর inference-এর পার্থক্য, আর আমি API দিয়ে কোনটা ব্যবহার করি।
+৫. Pretraining, fine-tuning আর chat model: কোন ধাপে কী যোগ হয়।
+
+যাচাইয়ের মূল কথা:
+- Model এ পর্যন্ত লেখা পড়ে তার চেনা প্রতিটা token-এর জন্য একটা সম্ভাবনা দেয়। একটা token বাছা হয়, লেখার শেষে জোড়ে, আর পুরো কাজটা আবার হয়। থামাও একটা বিশেষ token।
+- Model সত্য খুঁজে দেখে না, মানানসই লেখা বানায়। ঠিক তথ্য লেখার ভেতরে না থাকলে সে মানানসই কিছু একটা লিখে দেয়।
+- Parameter হলো model-এর ভেতরের সংখ্যা (dial)। সব parameter মিলে সম্ভাবনা ঠিক করে। 1.5B মানে প্রায় ১৫০ কোটি parameter; বেশি হলে সাধারণত বেশি সক্ষম, কিন্তু ভারী আর ধীর।
+- Training-এ parameter বদলায় (model বানানো company করে, আগেই)। Inference-এ বদলায় না (আমি করি, প্রতি call-এ)। Model আমার কথা থেকে শেখে না।
+- Pretraining: বিপুল লেখায় পরের token অনুমান, ফল base model। Fine-tuning: বাছাই করা উদাহরণে প্রশ্নের উত্তর দেওয়া আর নির্দেশ মানা। Chat model: পুরো কথোপকথন একটা লম্বা লেখা হয়ে যায়, model তার পরের token অনুমান করে।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>Support chatbot লিখল "আপনার order দুই দিনে পৌঁছাবে", অথচ তার order দেখার কোনো tool নেই। "দুই দিন" কোথা থেকে এল?</summary><p>এমন বাক্যে যা সাধারণত বসে, সেখান থেকে। Model মানানসই পরের token বেছেছে, order-এর খাতা দেখেনি। ঠিক উত্তরের জন্য আসল তথ্য লেখার ভেতরে দিতে হবে, অর্থাৎ tool লাগবে।</p></details></li>
+<li><details class="ask"><summary>একই প্রশ্নে ৫০ শব্দের উত্তর আর ৫০০ শব্দের উত্তর। কোনটায় সময় বেশি লাগবে, আর কেন?</summary><p>৫০০ শব্দেরটায়। উত্তর এক token করে তৈরি হয়, আর প্রতিটা token-এর জন্য model-কে একবার করে অনুমান করতে হয়। Token বেশি মানে ধাপ বেশি।</p></details></li>
+<li><details class="ask"><summary>আজ chat-এ model-এর একটা ভুল ধরিয়ে দিলেন। কাল নতুন chat-এ সে কি শুধরে থাকবে?</summary><p>না। Chat হলো inference, আর inference-এ parameter বদলায় না। কথাটা আবার লেখার ভেতরে দিতে হবে, যেমন system prompt বা <code>CLAUDE.md</code>-তে।</p></details></li>
+<li><details class="ask"><summary>Hugging Face-এ দুটো model পেলেন: একটার নামের শেষে Instruct আছে, অন্যটায় নেই। Chatbot-এর জন্য কোনটা নেবেন?</summary><p>Instruct লেখাটা। ওটা প্রশ্নের উত্তর দিতে আর নির্দেশ মানতে fine-tune করা। অন্যটা base model: প্রশ্ন করলে উত্তর না দিয়ে লেখা চালিয়ে যেতে পারে।</p></details></li>
+<li><details class="ask"><summary>একটা model-এর নামে 1.5B, আরেকটায় 7B। পার্থক্যটা কীসের, আর তাতে আপনার কী আসে যায়?</summary><p>Parameter-এর সংখ্যার: প্রায় ১৫০ কোটি বনাম ৭০০ কোটি। বড়টা সাধারণত বেশি সক্ষম, কিন্তু বেশি VRAM নেয় আর ধীরে চলে। কোনটা আপনার কাজে যথেষ্ট তা মেপে ঠিক করতে হয় (L13)।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কারণ</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>Model আত্মবিশ্বাসের সাথে একটা তথ্য দিল (তারিখ, দাম, order-এর অবস্থা)</td><td>সে মানানসই লেখা বানায়, সত্য খুঁজে দেখে না</td><th>তথ্যটা লেখার ভেতরে দিন (tool, RAG), আর উত্তর মিলিয়ে দেখুন</th></tr>
+<tr><td>উত্তর আসতে দেরি হচ্ছে, বা output-এর খরচ বেশি</td><td>Output এক token করে তৈরি হয়</td><th>যতটুকু দরকার ততটুকু লিখতে বলুন</th></tr>
+<tr><td>Model কালকের কথা "ভুলে গেছে"</td><td>Inference-এ parameter বদলায় না</td><th>দরকারি কথা প্রতি বার লেখায় দিন: system prompt, <code>CLAUDE.md</code></th></tr>
+<tr><td>Open model বাছছেন; কাজ প্রশ্নের উত্তর বা নির্দেশ মানা</td><td>Base model শুধু লেখা চালিয়ে যায়</td><th>নামে Instruct বা Chat আছে এমনটা নিন</th></tr>
+<tr><td>Model-এর নামে 1.5B, 7B, 70B</td><td>ওটা parameter-এর সংখ্যা</td><th>বেশি মানে ভারী আর ধীর; আগে দেখুন VRAM-এ ধরে কি না</th></tr>
+<tr><td>Model-এর আচরণ বদলাতে চান</td><td>Prompt বদলায় লেখা, fine-tuning বদলায় parameter</td><th>আগে prompt; fine-tuning শেষ উপায় (সপ্তাহ ২০–২২)</th></tr>
+<tr><td>একই prompt-এ প্রতি বার একটু আলাদা উত্তর</td><td>সম্ভাবনার তালিকা থেকে বাছাই সব সময় একই হয় না</td><th>নিয়ন্ত্রণ শিখবেন L11-এ</th></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপ থেকে একটা post বানাতে পারেন। পদ্ধতি L05-এ আছে; এখানে শুধু এই ধাপের উপাদান:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> playground-এর tab-এর screenshot: নিজের একটা বাংলা বাক্য, আর তার নিচে সেরা ১০ token-এর bar chart।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> কোন বাক্যে model সবচেয়ে নিশ্চিত ছিল আর কোনটায় সবচেয়ে দ্বিধায়, আসল শতাংশ সহ। অথবা "chat ছাঁচ" চালু করায় সেরা token কীভাবে বদলাল।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "নিজের GPU-তে একটা ছোট LLM চালিয়ে দেখলাম সে আসলে কী করে: প্রতি বার শুধু পরের token-টা অনুমান।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I ran a small LLM on my own GPU to see what it really does: it guesses one next token at a time."</li>
+</ul>
+<p>যা দেখেছেন শুধু তা-ই লিখুন। একটা ছোট model-এর ফল দেখিয়ে সব LLM নিয়ে বড় দাবি করবেন না।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L07, Token ও tokenization।</strong> এগোনোর আগে দেখে নিন: playground-এর প্রথম tab চলছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="L07-tokens-1.html">L07 শুরু করুন</a> · <a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p></div>
+</section>
+
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const bn = (value) => String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+  // Step-through: the candidates at each step, the chosen one first. The percentages are made up.
+  const steps = [
+    [["আপনার", 61], ["আমরা", 17], ["ধন্যবাদ", 9], ["দুঃখিত", 5]],
+    [["order", 72], ["পণ্য", 13], ["পার্সেল", 8], ["জন্য", 2]],
+    [["আগামী", 46], ["২", 22], ["আজ", 13], ["ইতিমধ্যে", 9]],
+    [["দুই", 41], ["তিন", 27], ["২৪", 12], ["সপ্তাহে", 8]],
+    [["দিনের", 84], ["দিনে", 8], ["সপ্তাহের", 5], ["দিন", 1]],
+    [["মধ্যে", 92], ["ভেতরে", 4], ["মাঝে", 2], ["পরে", 1]],
+    [["পৌঁছে", 55], ["পেয়ে", 26], ["ডেলিভারি", 11], ["হাতে", 4]],
+    [["যাবে", 87], ["দেওয়া", 6], ["দেব", 4], ["গেছে", 1]],
+    [["।", 91], [",", 4], ["!", 2], ["বলে", 1]],
+    [["⟨শেষ⟩", 85], ["ধন্যবাদ", 8], ["আর", 3], ["Order", 1]],
+  ];
+  const last = steps.length;
+  const barRow = (label, value, muted) => `<li><span class="hbar-label">${label}</span><span class="hbar-track"><span class="hbar-fill${muted ? " hbar-fill--muted" : ""}" style="--v: ${value}"></span></span><span class="hbar-value">${bn(value)}%</span></li>`;
+  let pos = 0, playing = null;
+  function drawSteps() {
+    const text = $("nt-text"), shown = steps[Math.min(pos, last - 1)];
+    while (text.children.length > 1) text.lastElementChild.remove();
+    steps.slice(0, pos).forEach((step, index) => {
+      const chip = text.appendChild(document.createElement("span"));
+      chip.className = index === pos - 1 ? "tok tok--pick" : "tok";
+      chip.textContent = step[0][0];
+    });
+    const rest = 100 - shown.reduce((sum, candidate) => sum + candidate[1], 0);
+    $("nt-bars").innerHTML = shown.map((candidate, index) => barRow(candidate[0], candidate[1], index > 0)).join("") + barRow("বাকি সব", rest, true);
+    $("nt-status").textContent = pos === last ? `থেমেছে: model ⟨শেষ⟩ token বেছে নিল। ${bn(last)} বার অনুমান করে ${bn(last - 1)} token-এর একটা বাক্য।`
+      : pos === 0 ? `ধাপ ১/${bn(last)}: model উপরের লেখা পড়ে পরের token-এর সম্ভাবনা দিল।`
+      : `ধাপ ${bn(pos + 1)}/${bn(last)}: "${steps[pos - 1][0][0]}" শেষে জুড়ল। Model পুরো লেখা আবার পড়ে নতুন সম্ভাবনা দিল।`;
+    $("nt-back").disabled = pos === 0;
+    $("nt-next").disabled = pos === last;
+  }
+  const goTo = (step) => { pos = Math.max(0, Math.min(last, step)); drawSteps(); };
+  function setPlaying(timer) {
+    clearInterval(playing);
+    playing = timer;
+    $("nt-play").textContent = timer ? "থামান" : "চালান";
+    $("nt-play").setAttribute("aria-pressed", timer ? "true" : "false");
+  }
+  $("nt-back").addEventListener("click", () => { setPlaying(null); goTo(pos - 1); });
+  $("nt-next").addEventListener("click", () => { setPlaying(null); goTo(pos + 1); });
+  $("nt-play").addEventListener("click", () => {
+    if (playing) return setPlaying(null);
+    if (pos === last) goTo(0);
+    setPlaying(setInterval(() => { goTo(pos + 1); if (pos === last) setPlaying(null); }, 1300));
+  });
+  // Toy model: three dials, three tokens. pull[token][dial] says how far a dial pushes a token; the values are made up.
+  const pull = [[2, -1.5, 1], [-1.5, 1, 1.5], [-0.5, 1.5, -2]], startDials = [-0.6, 0.6, -0.4];
+  const sliders = [1, 2, 3].map((number) => $("dl-s" + number));
+  const fills = [...$("dl-bars").querySelectorAll(".hbar-fill")], values = [...$("dl-bars").querySelectorAll(".hbar-value")];
+  let dials = [...startDials], seen = 0, training = null;
+  function chances() {
+    const scores = pull.map((row) => Math.exp(row.reduce((sum, weight, dial) => sum + weight * dials[dial], 0)));
+    const total = scores.reduce((sum, score) => sum + score, 0);
+    return scores.map((score) => score / total);
+  }
+  function drawDials() {
+    const now = chances();
+    dials.forEach((value, dial) => {
+      sliders[dial].value = value;
+      $("dl-n" + (dial + 1)).setAttribute("transform", `rotate(${Math.round(value * 135)})`);
+      $("dl-o" + (dial + 1)).textContent = bn((Math.round(value * 10) / 10).toFixed(1)).replace("-", "−");
+    });
+    now.forEach((chance, token) => {
+      fills[token].style.setProperty("--v", Math.round(chance * 100));
+      values[token].textContent = bn(Math.round(chance * 100)) + "%";
+    });
+    $("dl-count").textContent = `যন্ত্র উদাহরণটা দেখেছে: ${bn(seen)} বার`;
+    return now;
+  }
+  const stopTraining = () => { clearInterval(training); training = null; $("dl-train").disabled = false; };
+  sliders.forEach((slider, dial) => slider.addEventListener("input", () => { stopTraining(); dials[dial] = Number(slider.value); drawDials(); }));
+  $("dl-reset").addEventListener("click", () => { stopTraining(); dials = [...startDials]; seen = 0; drawDials(); });
+  $("dl-train").addEventListener("click", () => {
+    let ticks = 0;
+    $("dl-train").disabled = true;
+    training = setInterval(() => {
+      const now = chances();
+      // Turn each dial a little towards whatever raises the chance of the right token, "টাকা" (row 0).
+      dials = dials.map((value, dial) => Math.max(-1, Math.min(1, value + 0.06 * (pull[0][dial] - now.reduce((sum, chance, token) => sum + chance * pull[token][dial], 0)))));
+      seen += 1;
+      ticks += 1;
+      if (drawDials()[0] > 0.95 || ticks >= 60) stopTraining();
+    }, 250);
+  });
+})();
+</script>
+</body>
+</html>
