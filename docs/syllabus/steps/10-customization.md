@@ -7,9 +7,9 @@
 - **বাদ:** Training-এর অঙ্ক, গবেষণার fine-tuning পদ্ধতির তালিকা।
 
 ### L55: Open model-এর জগৎ: Hugging Face, license, GPU (গভীর)
-- **শিখবেন:** Hugging Face-এ model খোঁজা আর model card পড়া; model-এর আকার (parameter) থেকে কত GPU memory লাগবে তার হিসাব; license (ব্যবসায় ব্যবহার করা যাবে কি না); chat template কী আর ভুল হলে কী হয়; কোন কাজে কোন base model; GPU কোথায় ভাড়া পাবেন আর ঘণ্টায় খরচ।
+- **শিখবেন:** Hugging Face-এ model খোঁজা আর model card পড়া; model-এর আকার (parameter) থেকে কত GPU memory লাগবে তার হিসাব; license (ব্যবসায় ব্যবহার করা যাবে কি না); chat template কী আর ভুল হলে কী হয়; কোন কাজে কোন base model; নিজের 16 GB GPU-তে কত বড় model ধরে আর কখন বড় GPU ভাড়া লাগে।
 - **Visual:** একটা model card-এর অংশ চিহ্নিত ছবি; model-এর আকার থেকে memory-র ছক; chat template ঠিক আর ভুল হলে model কী দেখে তার তুলনা।
-- **Lab:** Hugging Face থেকে তিনটা ছোট model বেছে model card পড়ে license, আকার আর memory-র ছক; একটা নামিয়ে চালানো; chat template ঠিক আর ভুল দিয়ে output তুলনা; তিন জায়গার GPU ভাড়ার দাম তুলনা।
+- **Lab:** Hugging Face থেকে তিনটা ছোট model বেছে model card পড়ে license, আকার আর memory-র ছক; একটা নামিয়ে চালানো; chat template ঠিক আর ভুল দিয়ে output তুলনা; নিজের GPU-তে সবচেয়ে বড় কোন model ধরে তা বের করা।
 - **বাদ:** Model architecture-এর পার্থক্য, leaderboard-এর খুঁটিনাটি, নিজের GPU কেনা আর বসানো।
 
 ### L56: Training কীভাবে কাজ করে, অঙ্ক ছাড়া (গভীর)
@@ -25,9 +25,9 @@
 - **বাদ:** Data labeling platform-এর তুলনা, crowdsourcing চালানো।
 
 ### L58: LoRA ও QLoRA দিয়ে fine-tune চালানো (গভীর)
-- **শিখবেন:** LoRA: পুরো model না বদলে ছোট adapter শেখানো; QLoRA কেন কম GPU-তে চলে; Claude Code দিয়ে training script বানানো আর তা পড়ে যাচাই করা; জরুরি setting (rank, learning rate, epoch) কী ধরবেন; ভাড়া করা GPU-তে চালানো; চলার সময় নজর রাখা; adapter রাখা, মেশানো আর আবার ব্যবহার।
+- **শিখবেন:** LoRA: পুরো model না বদলে ছোট adapter শেখানো; QLoRA কেন কম GPU-তে চলে; Claude Code দিয়ে training script বানানো আর তা পড়ে যাচাই করা; জরুরি setting (rank, learning rate, epoch) কী ধরবেন; নিজের GPU-তে চালানো; চলার সময় নজর রাখা; adapter রাখা, মেশানো আর আবার ব্যবহার।
 - **Visual:** বড় model-এর পাশে ছোট adapter; পুরো run-এর ধাপ (data, train, checkpoint, adapter); একটা আসল run-এর loss-এর রেখা টীকা সহ।
-- **Lab:** L57-এর dataset দিয়ে একটা ছোট open model LoRA-য় fine-tune (ভাড়া করা GPU বা Colab-এ); Claude-এর লেখা script-এর প্রতিটা setting নিজে ব্যাখ্যা করা; loss-এর রেখা দেখা; adapter রেখে model-কে প্রশ্ন করা।
+- **Lab:** L57-এর dataset দিয়ে একটা ছোট open model LoRA-য় fine-tune (নিজের 16 GB GPU-তে); Claude-এর লেখা script-এর প্রতিটা setting নিজে ব্যাখ্যা করা; loss-এর রেখা দেখা; adapter রেখে model-কে প্রশ্ন করা।
 - **বাদ:** LoRA-র matrix অঙ্ক, full fine-tuning-এর infrastructure, অনেক GPU-তে training।
 
 ### L59: Fine-tuned model মাপা ও ভুল ধরা (গভীর)

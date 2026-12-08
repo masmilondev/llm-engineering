@@ -14,6 +14,7 @@
 - **শিখতে শিখতে দেখানো:** প্রথম সপ্তাহ থেকে প্রতিটা ধাপের ফল দিয়ে content বানাবেন, যাতে course শেষ হওয়ার আগেই লোকে আপনার দক্ষতা চেনে।
 - **নীতি:** যেটা জানা দরকার নেই, সেটা এখানে নেই। প্রতিটা ধাপে লেখা আছে কতটুকু জানতে হবে আর কী বাদ।
 - **ধরে নেওয়া হয়েছে:** Git আর terminal জানা আছে। Lab-এর code Python-এ (এই ক্ষেত্রের মূল ভাষা)।
+- **যন্ত্র:** নিজের PC: Ryzen 9 9900X, RTX 5070 Ti (16 GB VRAM), 64 GB RAM। GPU-র সব lab এতেই চলবে; বাকি কাজ যেকোনো মেশিনে।
 
 ## ফাইলগুলো
 
@@ -54,7 +55,7 @@
 
 দিনের ছন্দ (২–৩ ঘণ্টা): ৩০–৪০ মিনিট পড়া আর visual, ৬০–৯০ মিনিট lab, ১৫ মিনিট বোঝানো আর card। সপ্তাহে দুই দিন আরও ২০ মিনিট post-এর জন্য।
 
-Lab-এ আসল model লাগে, তাই API-র সামান্য খরচ আছে, আর fine-tuning-এর ধাপে GPU ভাড়া। প্রতিটা lab-এ আনুমানিক খরচ লেখা থাকবে।
+Lab-এ আসল model লাগে, তাই API-র সামান্য খরচ আছে। GPU-র lab-গুলো (model চালানো, fine-tuning, serving) আপনার নিজের PC-তেই হবে, ভাড়া লাগবে না। প্রতিটা lab-এ আনুমানিক খরচ লেখা থাকবে।
 
 ## Lesson লেখার নিয়ম (for Claude sessions)
 
@@ -104,7 +105,8 @@ When the user asks for the next lesson (or hands you this file):
 - Lab code lives in `lab/<ID>-<slug>/`, written by Claude Code in the reader's own session, not shipped inside the lesson. The lesson gives the brief and the checks.
 - Labs default to Python, with Streamlit for anything that needs a UI, unless the reader asks for another stack.
 - The labs of Phase 1 each add one tab to a single app, `lab/playground/`.
-- State what each lab costs (API calls, GPU rental) and offer the cheapest route that still uses a real model.
+- State what each lab costs in API calls, and offer the cheapest route that still uses a real model.
+- GPU labs run on the reader's own PC (RTX 5070 Ti with 16 GB VRAM, Ryzen 9 9900X, 64 GB RAM). Pick models and settings that fit 16 GB, and mention rental only where a lab cannot fit. Confirm that PC's operating system before the first GPU lab; on Windows, use WSL2 where a tool needs Linux.
 - Secrets stay in `.env`, which is git-ignored. Never print or commit a key.
 
 **Visual rule (hard requirement)**
@@ -113,7 +115,7 @@ When the user asks for the next lesson (or hands you this file):
 - No decorative images and no CDN or network dependency: the page must work offline from `file://`.
 
 **Style and files**
-- Link `assets/course.css` (design tokens and base type) and `assets/lesson.css` (lesson components); both live in `lessons/assets/`. If `lesson.css` does not exist yet, create it from the tokens in `course.css`. Later lessons reuse its components and add only what is missing.
+- Link `assets/course.css` (design tokens and base type), `assets/lesson.css` (text components: block, reveal, ask, brief) and `assets/visuals.css` (diagram components: picker, track, flow, compare, sheet). All live in `lessons/assets/`. Reuse their components and add only what is missing, keeping each file under 400 lines.
 - Put all JavaScript in inline `<script>` tags. The desktop app's preview pane shows a page as a static snapshot: it loads stylesheets from the page's own folder or below, but no external script files and no `../` paths (verified 2026-12-08).
 - Every widget shows a meaningful default state before any script runs, and hidden answers use `<details>`, so the page still teaches with scripts off.
 - Aim for under 400 lines per page. A lesson that needs more becomes two pages linked in sequence (`-1`, `-2`); `file` in `progress.mjs` points to the first.
@@ -182,3 +184,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৮: পরিধি LLM engineering থেকে AI engineering করা হয়েছে; harness engineering phase আর agent মাপার lesson যোগ হয়েছে (৪৪ থেকে ৪৮ ধাপ)।
 - ২০২৬-১২-০৮: পরিধি পুরো AI engineering করা হয়েছে, যাতে forward deployed engineer হিসেবে company-র custom solution বানানো যায়। যোগ হয়েছে: company-র data pipeline আর text-to-SQL, production ও LLMOps phase, forward deployed engineering phase, model customization ও training phase, optimization ও serving phase। Claude Code-এর পদ্ধতি শুরুতে আনা হয়েছে (L04)। ৪৮ ধাপ থেকে ৬৯, ১৭ সপ্তাহ থেকে ২৫। ধাপের বিস্তারিত `STEPS.md`-এ সরানো হয়েছে। তখনো কোনো lesson লেখা হয়নি, তাই ID নতুন করে সাজানো হয়েছে।
 - ২০২৬-১২-০৮: শেখার পদ্ধতি যোগ হয়েছে (অনুমান, দেখা, করা, বোঝানো, জমানো, দেখানো) আর প্রতিটা lesson-এ আসল model-এ চালানো Lab। নতুন lesson: personal brand-এর ভিত্তি (L05), industry-র use case (L47), নিজে idea বের করা (L48)। নতুন phase: নিজের brand ও business (L66–L69, P8)। ৬৯ ধাপ থেকে ৭৭, ২৫ সপ্তাহ থেকে ২৮। ধাপের বিস্তারিত phase অনুযায়ী `steps/` folder-এ ভাগ হয়েছে। Git চালু, প্রতিটা ধাপ আলাদা commit।
+- ২০২৬-১২-০৯: GPU-র lab-গুলো ভাড়া করা GPU-র বদলে নিজের PC ধরে লেখা হয়েছে (RTX 5070 Ti, 16 GB VRAM)। Lesson-এর CSS দুই ফাইলে ভাগ হয়েছে: `lesson.css` আর `visuals.css`।
