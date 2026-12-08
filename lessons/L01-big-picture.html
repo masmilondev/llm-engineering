@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L01: বড় ছবি: AI engineer আসলে কী করে</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>বড় ছবি: AI engineer আসলে কী করে</h1>
+<p class="lesson-meta"><span>L01</span><span class="chip">ধারণা</span><span>সপ্তাহ ১</span><span>পড়া ২০–৩০ মিনিট, lab ১০–১৫ মিনিট</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>একটা AI solution কোন কোন অংশ দিয়ে তৈরি, কোন সমস্যায় কোন অংশ লাগে, আর এই course আপনাকে কোন পথে নিয়ে যাবে।</dd>
+<dt>কেন দরকার</dt><dd>পরের ২৮ সপ্তাহে যা-ই শিখবেন, জানবেন সেটা পুরো ছবির কোথায় বসে। একটা সমস্যা শুনেই আন্দাজ করতে পারবেন কোন অংশ লাগবে।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ customer-এর প্রশ্নের উত্তর দেওয়া সহকারী। Bank-এ আবেদনপত্র আর invoice-এর মতো document থেকে তথ্য বের করা। দুটোই এই একই অংশগুলো দিয়ে তৈরি।</dd>
+<dt>সময়</dt><dd>পড়া ২০–৩০ মিনিট, lab ১০–১৫ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>আলাদা কোনো খরচ নেই। Lab হবে Claude Code-এই, API key লাগবে না।</dd>
+</dl>
+</section>
+
+<section>
+<h2>একটা AI solution কী কী দিয়ে তৈরি</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা online দোকানের জন্য support chatbot বানাতে হবে। সে পণ্যের প্রশ্নের উত্তর দেবে আর order কোথায় আছে তা বলবে। Claude-এর মতো একটা model তো লাগবেই। আর কী কী লাগবে বলে মনে হয়? দুটো জিনিস লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আপনার অনুমান এখানে লিখুন">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>কমপক্ষে তিনটা জিনিস লাগবে: দোকানের তথ্য model-এর কাছে পৌঁছানোর ব্যবস্থা (RAG), order খুঁজে দেখার ক্ষমতা (tool), আর উত্তর ঠিক হচ্ছে কি না মাপার উপায় (eval)। নিচের মানচিত্রে সবগুলো আছে।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Model হলো খুব মেধাবী একজন নতুন কর্মী, যে আজই কাজে যোগ দিয়েছে। সে অনেক কিছু জানে, কিন্তু আপনার দোকান চেনে না, order-এর খাতা দেখতে পারে না, আর গতকাল কী বদলেছে তাও জানে না। তাকে শুধু চেয়ারে বসিয়ে দিলে কাজ হবে না। কী করতে হবে বুঝিয়ে দিতে হবে, দরকারি কাগজ হাতে দিতে হবে, যন্ত্রপাতি দিতে হবে, আর কাজ ঠিক হচ্ছে কি না দেখতে হবে। AI engineer এই পুরো ব্যবস্থাটা বানায়।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">AI solution-এর মানচিত্র। যেকোনো অংশে click করুন।</p>
+<p class="fromto"><span>Company-র সমস্যা</span><span class="fromto-rule" aria-hidden="true"></span><span>চালু solution</span></p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="part" id="p-prompt"><label for="p-prompt">Prompt</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> Model-কে কাজটা বুঝিয়ে দেয়: সে কে, কী করবে, কীভাবে উত্তর দেবে।</p><p><strong>Support chatbot-এ:</strong> "তুমি এই দোকানের support সহকারী। ছোট আর ভদ্র উত্তর দেবে। না জানলে বলবে জানি না।"</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ৪–৫।</p></div>
+<input type="radio" name="part" id="p-rag"><label for="p-rag">RAG</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> প্রশ্নের মুহূর্তে company-র তথ্য খুঁজে model-এর হাতে দেয়।</p><p><strong>Support chatbot-এ:</strong> Return-এর নিয়ম আর পণ্যের বর্ণনা থেকে প্রশ্নের সাথে মেলে এমন অংশ খুঁজে model-কে দেওয়া।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ৬–৯।</p></div>
+<input type="radio" name="part" id="p-agent"><label for="p-agent">Tool ও agent</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> Model-কে কাজ করার হাত দেয়: খোঁজা, হিসাব করা, কিছু পাঠানো।</p><p><strong>Support chatbot-এ:</strong> "আমার order কোথায়?" প্রশ্নে model order খোঁজার tool ডাকে, ফল পড়ে, তারপর উত্তর দেয়।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ১০–১১।</p></div>
+<input type="radio" name="part" id="p-harness"><label for="p-harness">Harness</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> Model-কে ঘিরে থাকা চালানোর ব্যবস্থা: ধাপের পর ধাপ চালানো, অনুমতি, স্মৃতি।</p><p><strong>Support chatbot-এ:</strong> কোন tool নিজে থেকে চলবে আর কোনটায় (যেমন টাকা ফেরত) মানুষের অনুমোদন লাগবে, তা harness ঠিক করে। Claude Code নিজেও একটা harness।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ১১–১৩।</p></div>
+<input type="radio" name="part" id="p-model" checked><label for="p-model" class="picker-core">Model</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> মূল বুদ্ধি। লেখা পড়ে আর লেখা বানায়। বাকি আটটা অংশ একে কাজের উপযোগী করে।</p><p><strong>Support chatbot-এ:</strong> Claude-এর মতো একটা তৈরি model, যাকে API দিয়ে ডাকা হয়। আপনি এটা বানান না, ব্যবহার করেন।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ২–৩, model ভেতরে কীভাবে কাজ করে।</p></div>
+<input type="radio" name="part" id="p-eval"><label for="p-eval">Eval</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> উত্তর ভালো হচ্ছে কি না মেপে দেখে, আন্দাজে নয়।</p><p><strong>Support chatbot-এ:</strong> ৫০টা আসল প্রশ্নের একটা set। Prompt বদলালে আগে আর পরে কতগুলো ঠিক হল তা গোনা।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ১৩–১৫।</p></div>
+<input type="radio" name="part" id="p-custom"><label for="p-custom">Customi&shy;zation</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> Model-কেই নিজের কাজের জন্য বদলে নেয়। এর চেনা নাম fine-tuning।</p><p><strong>Support chatbot-এ:</strong> হাজার হাজার ticket শ্রেণীতে ভাগ করার জন্য একটা ছোট model-কে নিজের data দিয়ে শেখানো।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ২০–২২।</p></div>
+<input type="radio" name="part" id="p-optim"><label for="p-optim">Optimi&shy;zation</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> মান ঠিক রেখে দ্রুত আর সস্তা করে।</p><p><strong>Support chatbot-এ:</strong> সহজ প্রশ্ন ছোট model-এ পাঠানো, আর বারবার পাঠানো অংশ cache করে খরচ কমানো।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ২২–২৪।</p></div>
+<input type="radio" name="part" id="p-deploy"><label for="p-deploy">Deploy</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> মানুষের ব্যবহারের জন্য চালু করে আর চালু রাখে।</p><p><strong>Support chatbot-এ:</strong> দোকানের website-এ বসানো, ভুল আর খরচ নজরে রাখা, খারাপ হলে আগের version-এ ফেরা।</p><p><strong>কখন শিখবেন:</strong> সপ্তাহ ১৬–১৭।</p></div>
+</div>
+<figcaption>মাঝখানে model, চারপাশে আটটা অংশ। সমস্যা থেকে চালু solution-এ যেতে সব সময় সবগুলো লাগে না।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>একজন customer লিখল: "গত সপ্তাহে একটা blender order করেছিলাম, এখনো পাইনি। ফেরত দিতে চাইলে কী করতে হবে?" এই এক প্রশ্নে কোন অংশ কী করে:</p>
+<ol>
+<li><strong>Prompt</strong> আগে থেকেই model-কে বলে রেখেছে সে এই দোকানের support সহকারী।</li>
+<li><strong>Tool:</strong> model order খোঁজার tool ডাকে। ফল আসে: order #4821, courier-এর কাছে, পৌঁছাবে ১২ ডিসেম্বর।</li>
+<li><strong>RAG:</strong> দোকানের নিয়ম থেকে মেলে এমন অংশ আসে: "পণ্য হাতে পাওয়ার ৭ দিনের মধ্যে ফেরত দেওয়া যায়।"</li>
+<li><strong>Model</strong> দুটো তথ্য মিলিয়ে উত্তর লেখে।</li>
+<li><strong>Harness</strong> পুরো সময় এই ধাপগুলো চালায়। <strong>Eval</strong> পরে মেপে দেখে এমন উত্তর কতবার ঠিক হচ্ছে।</li>
+</ol>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে শুধু "একটা chatbot বানাও" বললে সে একটা কিছু বানিয়ে দেবে। কিন্তু অংশগুলো চিনলে আপনি বলতে পারবেন: "order-এর জন্য একটা tool দাও, নিয়মের জন্য RAG, আর ২০টা প্রশ্নের একটা eval।" তখন সে ঠিক জিনিসটা বানায়।</p>
+</div>
+</section>
+
+<section>
+<h2>কোন সমস্যায় কোন অংশ</h2>
+<p>অংশ বাছার নিয়ম: সমস্যার লক্ষণ দেখুন, আর সবচেয়ে সরল অংশ দিয়ে শুরু করুন। তাতে না হলে তবেই পরেরটা।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>ডাক্তার লক্ষণ দেখে ওষুধ ঠিক করেন, সব রোগীকে একই ওষুধ দেন না। জ্বর হলে আগে সহজ ওষুধ, তাতে না সারলে পরীক্ষা। এখানেও তাই: আগে prompt ঠিক করা, দরকার হলে তারপর বাকিগুলো।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">পাঁচটা পরিস্থিতি। আগে নিজে ভাবুন কোন অংশ লাগবে, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>Chatbot ঠিক তথ্য দিচ্ছে, কিন্তু উত্তর খুব লম্বা আর রুক্ষ।</summary>
+<p><span class="answer-part">Prompt।</span> Model কাজটা পারে, শুধু কীভাবে বলতে হবে তা জানে না। নির্দেশ ঠিক করলেই হবে।</p></details>
+<details class="ask"><summary>Return-এর নিয়ম গত মাসে বদলেছে, chatbot এখনো পুরনো নিয়ম বলছে।</summary>
+<p><span class="answer-part">RAG।</span> সমস্যাটা তথ্যের। নতুন নিয়ম খুঁজে model-এর হাতে দিতে হবে। Fine-tuning নয়, কারণ নিয়ম আবার বদলাবে।</p></details>
+<details class="ask"><summary>Customer চায় chatbot নিজেই তার order বাতিল করে দিক।</summary>
+<p><span class="answer-part">Tool ও agent।</span> এখানে শুধু বলা নয়, কিছু করতে হবে। আর কাজটা ঝুঁকির, তাই harness-এ অনুমোদনের নিয়মও লাগবে।</p></details>
+<details class="ask"><summary>নতুন prompt-এ উত্তর ভালো লাগছে, কিন্তু সত্যিই ভালো হয়েছে কি না নিশ্চিত নন।</summary>
+<p><span class="answer-part">Eval।</span> একই প্রশ্নের set-এ আগে আর পরে মেপে দেখতে হবে। চোখের দেখায় ভরসা করা যায় না।</p></details>
+<details class="ask"><summary>সব ঠিক চলছে, কিন্তু মাসের শেষে API-র bill অনেক বেশি।</summary>
+<p><span class="answer-part">Optimization।</span> মান ঠিক আছে, তাই কাজ হলো একই মান কম খরচে পাওয়া।</p></details>
+<figcaption>পুরো তালিকা নিচে card-এ আছে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক chatbot ১০০টা প্রশ্নের ৮০টায় ঠিক উত্তর দিচ্ছে। বাকি ২০টা ভুল ঘেঁটে দেখলেন: ১২টায় সে দোকানের তথ্য জানত না, ৫টায় order দেখতে পারেনি, ৩টায় উত্তরের ধরন খারাপ। তাহলে আগে RAG (১২টা), তারপর tool (৫টা), শেষে prompt (৩টা)। ভুল গুনে তবেই অংশ বাছা হয়, আন্দাজে নয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>শুধু "chatbot ভুল বলছে, ঠিক করো" বললে Claude Code-কে অনুমান করতে হয় সমস্যাটা কোথায়, আর সেই অনুমান ভুল হতে পারে। লক্ষণ চিনে বললে ("এটা তথ্যের সমস্যা, নিয়মের জন্য RAG যোগ করো") সে সোজা ঠিক জায়গায় কাজ করে।</p>
+</div>
+</section>
+
+<section>
+<h2>AI engineer আর forward deployed engineer</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা company বলল: "আমাদের জন্য AI দিয়ে কিছু একটা করে দিন।" প্রথম কাজ কোনটা হওয়া উচিত? (ক) একটা chatbot বানানো শুরু করা, (খ) সবচেয়ে ভালো model খোঁজা, (গ) তাদের কাজ এখন কীভাবে চলে তা বসে দেখা।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(গ)। সমস্যা না বুঝে বানালে ভুল জিনিস বানানো হয়। এই প্রথম ধাপটাই forward deployed engineer-এর বিশেষ কাজ।</p></details>
+</div>
+<p>দুটো নাম, একই দক্ষতার দুই দিক। <strong>AI engineer</strong> তৈরি model-এর উপর কাজের system বানায়: উপরের মানচিত্রের অংশগুলো জোড়ে, মাপে, চালু রাখে। <strong>Forward deployed engineer (FDE)</strong> একই কাজ করে customer-এর পাশে বসে: শুরুতে তাদের আসল সমস্যা খুঁজে বের করে, শেষে তাদের system-এ জুড়ে দিয়ে তাদের দলকে বুঝিয়ে দেয়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>AI engineer কারখানায় বসে ভালো যন্ত্র বানায়। FDE সেই যন্ত্র নিয়ে customer-এর কারখানায় যায়, দেখে কোথায় বসালে কাজ হবে, বসিয়ে চালু করে, আর চালাতে শিখিয়ে আসে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">সমস্যা থেকে চালু solution: কোন ধাপে কে থাকে</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ধাপ</th><th>দোকানের উদাহরণে</th><th>AI engineer</th><th>FDE</th></tr></thead>
+<tbody>
+<tr><th>বোঝা</th><td>Support দলের পাশে বসে দেখা কোন প্রশ্ন বারবার আসে</td><td><span class="dot" role="img" aria-label="সাধারণত না"></span></td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td></tr>
+<tr><th>Design</th><td>কোন অংশ লাগবে আর খরচ কত তা ঠিক করা</td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td></tr>
+<tr><th>বানানো</th><td>RAG, tool আর eval তৈরি</td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td></tr>
+<tr><th>চালু করা</th><td>দোকানের website আর order system-এ জোড়া</td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td></tr>
+<tr><th>বুঝিয়ে দেওয়া</th><td>দোকানের দলকে চালানো আর দেখাশোনা শেখানো</td><td><span class="dot" role="img" aria-label="সাধারণত না"></span></td><td><span class="dot dot--on" role="img" aria-label="করে"></span></td></tr>
+</tbody></table></div>
+<figcaption>ভরা বৃত্ত মানে ওই ধাপের কাজ তার। FDE-র বাড়তি কাজ দুই প্রান্তে: শুরুতে বোঝা, শেষে বুঝিয়ে দেওয়া।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক একটা দোকানে দিনে ৪০০ প্রশ্ন আসে। FDE এক সপ্তাহ support দলের পাশে বসে দেখল, ২৪০টাই (৬০%) "আমার order কোথায়"। তাই সে পুরো chatbot-এর বদলে আগে শুধু order-এর প্রশ্নের জন্য tool সহ একটা ছোট সহকারী বানানোর প্রস্তাব দিল। সিদ্ধান্তটা code লেখার আগের, আর সবচেয়ে বেশি কাজে লাগে এটাই।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Code লেখার অংশ Claude Code অনেক দ্রুত করে দেয়। তাই যে কাজগুলো সে করতে পারে না, সেগুলোর দাম বেড়েছে: customer-এর সাথে কথা বলে আসল সমস্যা বের করা, আর কোনটা বানানো উচিত তা ঠিক করা। সপ্তাহ ১৭–১৯ পুরোটাই এই দক্ষতার জন্য।</p>
+</div>
+</section>
+
+<section>
+<h2>Claude Code দিয়ে কাজ করলে আপনার ভূমিকা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Claude Code code লেখে, test চালায়, ভুল হলে নিজেই ঠিক করে। তাহলে আপনার জন্য কোন কাজগুলো বাকি থাকে? তিনটা লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আপনার তিনটা কাজ">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p><strong>চাওয়া</strong> (কী বানাতে হবে তা পরিষ্কার করে বলা), <strong>যাচাই</strong> (যা বানানো হল তা সত্যিই ঠিক কি না দেখা), আর <strong>সিদ্ধান্ত</strong> (কোন পথে যাবেন, কোনটা যথেষ্ট ভালো)।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>আপনি বাড়ির প্রকৌশলী, Claude Code দক্ষ মিস্ত্রির দল। মিস্ত্রিরা দ্রুত আর ভালো গাঁথে। কিন্তু কোন নকশায় বাড়ি হবে, গাঁথুনি সোজা হল কি না, আর কোথায় খরচ বাঁচানো চলবে না, এগুলো প্রকৌশলীর কাজ।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">কাজের চক্র আর কাজ ভাগ</p>
+<ol class="flow">
+<li class="flow-mine">চাওয়া<span class="flow-who">আপনি</span></li>
+<li>বানানো<span class="flow-who">Claude Code</span></li>
+<li class="flow-mine">যাচাই<span class="flow-who">আপনি</span></li>
+<li class="flow-mine">সিদ্ধান্ত<span class="flow-who">আপনি</span></li>
+</ol>
+<div class="compare">
+<div><p class="compare-head compare-head--accent">আপনি</p><ul>
+<li>কোন সমস্যার সমাধান হবে তা ঠিক করা</li>
+<li>RAG, tool নাকি fine-tuning তা বাছা</li>
+<li>"শেষ" মানে কী তা বলে দেওয়া</li>
+<li>ফল নিজে চালিয়ে দেখা আর diff পড়া</li>
+<li>কোন ভুল মেনে নেওয়া যায়, কোনটা নয়</li>
+</ul></div>
+<div><p class="compare-head">Claude Code</p><ul>
+<li>Code আর test লেখা</li>
+<li>চালিয়ে ভুল খুঁজে ঠিক করা</li>
+<li>বিকল্প সাজিয়ে সুবিধা-অসুবিধা বলা</li>
+<li>অচেনা code বা ধারণা ব্যাখ্যা করা</li>
+<li>Document আর config লেখা</li>
+</ul></div>
+</div>
+<figcaption>সিদ্ধান্তের পর আবার চাওয়া: চক্রটা ঘুরতে থাকে। চার ধাপের তিনটাই আপনার।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Claude Code বলল: "RAG যোগ করেছি, ১২টা test pass করেছে।" যাচাই মানে কথাটা মেনে নেওয়া নয়। আপনি নিজে তিনটা আসল প্রশ্ন করবেন, দেখবেন কোন document থেকে উত্তর এল, আর এমন একটা প্রশ্ন করবেন যার উত্তর document-এ নেই। তখন যদি সে বানিয়ে উত্তর দেয়, test pass করলেও কাজ শেষ হয়নি।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>এই course-এ কোথাও হাতে algorithm লিখতে হবে না। প্রতিটা lab-এ আপনি Claude Code-কে একটা brief দেবেন, সে বানাবে, আর আপনি যাচাই করবেন। তাই প্রতিটা lesson-এর লক্ষ্য একটাই: আপনি যেন ঠিক জিনিস চাইতে পারেন আর ভুল ধরতে পারেন। পদ্ধতিটা বিস্তারিত আছে L04-এ।</p>
+</div>
+</section>
+
+<section>
+<h2>২৮ সপ্তাহের পথ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Course ২৮ সপ্তাহের। আপনার ধারণায় কত সপ্তাহ পরে আপনি প্রথম একটা company-র জন্য পুরো solution বানিয়ে দিতে পারবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কত সপ্তাহ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>১৯ সপ্তাহ শেষে। Fine-tuning আর নিজের business তার পরে আসে, কারণ company-র বেশিরভাগ কাজ তৈরি model আর API দিয়েই হয়।</p></details>
+</div>
+<figure class="visual">
+<p class="visual-title">২৮ সপ্তাহ: শেখা, দেখানো, নিজের business</p>
+<p class="track-label">শেখা আর বানানো (পাঁচ পর্ব)</p>
+<div class="track" style="--cols: 28" role="img" aria-label="পাঁচ পর্ব: সপ্তাহ ১ থেকে ৩, ৪ থেকে ১৬, ১৭ থেকে ১৯, ২০ থেকে ২৬, ২৭ থেকে ২৮">
+<span class="bar" style="--from: 1; --span: 3">১</span><span class="bar" style="--from: 4; --span: 13">২</span><span class="bar" style="--from: 17; --span: 3">৩</span><span class="bar" style="--from: 20; --span: 7">৪</span><span class="bar" style="--from: 27; --span: 2">৫</span>
+</div>
+<p class="track-label">মাইলফলক (সপ্তাহ ১৯, ২৬, ২৮)</p>
+<div class="track" style="--cols: 28" aria-hidden="true"><span class="bar bar--done" style="--from: 19"></span><span class="bar bar--done" style="--from: 26"></span><span class="bar bar--done" style="--from: 28"></span></div>
+<p class="track-label">দেখানো</p>
+<div class="track" style="--cols: 28" aria-hidden="true"><span class="bar bar--accent" style="--from: 1; --span: 28">প্রথম সপ্তাহ থেকে সপ্তাহে দুটো post</span></div>
+<ol>
+<li><strong>সপ্তাহ ১–৩, ভিত্তি:</strong> পরিবেশ তৈরি, আর model ভেতরে কীভাবে কাজ করে।</li>
+<li><strong>সপ্তাহ ৪–১৬, বানানো:</strong> prompt, RAG, agent, harness, eval, security, production।</li>
+<li><strong>সপ্তাহ ১৭–১৯, company-র জন্য কাজ:</strong> use case, সমস্যা বোঝা, solution design, বুঝিয়ে দেওয়া। <em>মাইলফলক: API দিয়ে custom solution বানিয়ে দিতে পারেন।</em></li>
+<li><strong>সপ্তাহ ২০–২৬, model নিজের মতো করা:</strong> fine-tuning, optimization, তারপর capstone। <em>মাইলফলক: model বদলে আর দ্রুত করেও দিতে পারেন।</em></li>
+<li><strong>সপ্তাহ ২৭–২৮, নিজের business:</strong> offer, portfolio, client পাওয়া। <em>মাইলফলক: নিজের পরিচয়ে দাঁড়ানোর kit তৈরি।</em></li>
+</ol>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>প্রথম সপ্তাহেই আপনি একটা API call করবেন আর প্রথম post লিখবেন। তৃতীয় সপ্তাহ শেষে আপনার নিজের বানানো একটা LLM playground থাকবে, যেখানে temperature-এর slider নাড়ালে আসল model-এর উত্তর বদলায়। নবম সপ্তাহে থাকবে নিজের document-এর উপর চলা RAG app।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>প্রতিটা ধাপ একই ছয় কাজে চলে: অনুমান, দেখা, করা, বোঝানো, জমানো, দেখানো। এই lesson-এও তাই। উপরে অনুমান করেছেন আর দেখেছেন। নিচে lab-এ করবেন, তারপর Claude-কে বোঝাবেন, card জমাবেন আর একটা post বানাবেন।</p>
+</div>
+</section>
+
+<section>
+<h2>Lab: নিজের app-এর AI মানচিত্র</h2>
+<p>এতক্ষণ দোকানের chatbot-এর উদাহরণ দেখেছেন। এবার আপনার নিজের চেনা একটা app নিয়ে একই কাজ: কোথায় কোন AI অংশ বসতে পারে তা Claude Code দিয়ে আঁকাবেন, তারপর নিজে যাচাই করবেন। সময় ১০–১৫ মিনিট। তৈরি হবে একটা পাতা: <code>lab/L01-ai-map/index.html</code>।</p>
+<ol class="steps">
+<li><strong>অনুমান লিখুন।</strong> আপনার app-এ কোন অংশ সবচেয়ে বেশি বার লাগবে: RAG, tool, নাকি অন্য কিছু?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="আপনার অনুমান"></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> প্রথম লাইনের বন্ধনীর জায়গায় নিজের app-এর কথা লিখুন। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering শিখছি। আমার চেনা একটা app নিয়ে কাজ করব: [এখানে নিজের app-এর নাম আর এক লাইনের বর্ণনা লিখুন]।
+
+এই app-এ AI কোথায় কোথায় কাজে লাগতে পারে তার একটা মানচিত্র বানাও। একটাই HTML ফাইল: lab/L01-ai-map/index.html
+
+নিয়ম:
+- ৫ থেকে ৭টা জায়গা দেখাও। প্রতিটায় লেখো: কাজটা কী, এখন মানুষ কীভাবে করে, আর AI solution-এর কোন অংশ লাগবে (prompt, RAG, tool ও agent, harness, eval, customization, optimization, deploy)।
+- প্রতিটা জায়গায় এক লাইনে লেখো কেন ওই অংশ, আর কেন তার চেয়ে সরল অংশে হবে না।
+- যেখানে তুমি নিশ্চিত নও, সেখানে "অনুমান" লিখে দাও। আমার app সম্পর্কে কিছু বানিয়ে লিখো না।
+- বাইরের কোনো library বা network ছাড়া চলবে এমন পাতা। লেখা বাংলায়।
+- শেষে বলো ফাইলটা কীভাবে খুলে দেখব।</pre></li>
+<li><strong>পাতাটা খুলে দেখুন।</strong> কোন অংশ কতবার এল তা গুনুন। আপনার অনুমানের সাথে মিলল?</li>
+<li><strong>Course-এর সাথে মেলান।</strong> মানচিত্রের প্রতিটা অংশ কোন সপ্তাহে শিখবেন তা নিচের card থেকে লিখে নিন। এটাই আপনার নিজের শেখার কারণের তালিকা।</li>
+<li><strong>একটা জিনিস বদলান।</strong> Claude Code-কে বলুন: "এবার ধরো দিনে ৫০,০০০ প্রশ্ন আসে আর বাজেট কম। মানচিত্রে কী বদলাবে?" নতুন কোন অংশ ঢুকল দেখুন।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong>
+<ul>
+<li>দুটো জায়গা বেছে নিন। উপরের পাঁচ পরিস্থিতির নিয়মে নিজে ভাবুন কোন অংশ লাগার কথা। না মিললে Claude-কে জিজ্ঞেস করুন কেন।</li>
+<li>"এখন মানুষ কীভাবে করে" অংশটা আপনার app-এর বাস্তবের সাথে মেলান। Claude আপনার app ভেতর থেকে চেনে না, তাই ভুল থাকলে ঠিক করে দিন।</li>
+<li>কোথাও fine-tuning বললে জিজ্ঞেস করুন: prompt বা RAG দিয়ে কেন হবে না?</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> পাতা browser-এ খোলে, তাতে ৫–৭টা জায়গা আছে, আর আপনি অন্তত দুটো জায়গা নিজে যাচাই করেছেন।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "বড় ছবি: AI engineer আসলে কী করে" lesson শেষ করেছি। নিচের চারটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. একটা AI solution-এ model ছাড়া কী কী অংশ থাকে, আর প্রতিটা কোন সমস্যা মেটায়।
+২. একটা সমস্যা দেখে কীভাবে ঠিক করব prompt, RAG, tool, নাকি fine-tuning লাগবে।
+৩. AI engineer আর forward deployed engineer-এর কাজের পার্থক্য।
+৪. Claude Code code লিখে দিলে আমার নিজের তিনটা কাজ কী, একটা উদাহরণ সহ।
+
+যাচাইয়ের মূল কথা:
+- অংশ: prompt (কাজ বোঝানো), RAG (company-র তথ্য দেওয়া), tool ও agent (কাজ করার ক্ষমতা), harness (চালানোর ব্যবস্থা), eval (মাপা), customization (model বদলানো), optimization (দ্রুত আর সস্তা করা), deploy (চালু করা)।
+- বাছাই: লক্ষণ দেখে, সবচেয়ে সরল অংশ আগে। ধরন বা নির্দেশের সমস্যায় prompt, তথ্যের সমস্যায় RAG, কিছু করতে হলে tool। Fine-tuning সবার শেষে, আর নতুন তথ্য শেখানোর জন্য নয়।
+- AI engineer তৈরি model-এর উপর system বানায়। FDE একই দক্ষতা নিয়ে customer-এর পাশে কাজ করে: শুরুতে সমস্যা খোঁজে, শেষে তাদের system-এ জুড়ে বুঝিয়ে দেয়।
+- আমার তিন কাজ: চাওয়া, যাচাই, সিদ্ধান্ত।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>দোকানের chatbot delivery-র খরচ ভুল বলছে, কারণ খরচ গত সপ্তাহে বদলেছে। কোন অংশ লাগবে, আর কোনটা নয়?</summary><p>RAG, যাতে নতুন খরচ model-এর হাতে পৌঁছায়। Fine-tuning নয়, কারণ তথ্য বারবার বদলায়।</p></details></li>
+<li><details class="ask"><summary>Prompt বদলানোর পর মনে হচ্ছে উত্তর ভালো হয়েছে। নিশ্চিত হবেন কীভাবে?</summary><p>Eval দিয়ে: একই প্রশ্নের set-এ আগে আর পরে মেপে দেখে কতগুলো ঠিক হল আর কোনটা ভেঙে গেল।</p></details></li>
+<li><details class="ask"><summary>Claude Code বলল "সব test pass করেছে, কাজ শেষ।" এরপর আপনার কাজ কী?</summary><p>যাচাই: নিজে চালিয়ে দেখা, diff পড়া, কঠিন একটা প্রশ্ন করে দেখা। তারপর সিদ্ধান্ত: এটা যথেষ্ট ভালো কি না।</p></details></li>
+<li><details class="ask"><summary>একটা company বলল "AI দিয়ে কিছু করে দিন।" FDE হিসেবে প্রথম ধাপ কী?</summary><p>বোঝা: তাদের কাজ এখন কীভাবে চলে তা দেখা, আসল সমস্যা আর সাফল্য কী দিয়ে মাপা হবে তা ঠিক করা। Code তার পরে।</p></details></li>
+<li><details class="ask"><summary>Harness আর model-এর পার্থক্য এক লাইনে বলুন।</summary><p>Model লেখা পড়ে আর লেখা বানায়। Harness তাকে ঘিরে থাকা ব্যবস্থা, যা ধাপ চালায়, tool দেয়, অনুমতি আর স্মৃতি সামলায়।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য। নিয়ম: উপর থেকে নিচে যান। সরল অংশে না হলে তবেই পরেরটা।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>লক্ষণ</th><th>যে অংশ লাগবে</th><th>কখন শিখবেন</th></tr></thead>
+<tbody>
+<tr><td>Model কাজটা পারে, কিন্তু ভুল ধরনে বা ভুল format-এ করছে</td><th>Prompt</th><td>সপ্তাহ ৪–৫</td></tr>
+<tr><td>Model আপনার company-র তথ্য জানে না, বা তথ্য বদলায়</td><th>RAG</th><td>সপ্তাহ ৬–৯</td></tr>
+<tr><td>Model-কে কিছু করতে হবে: খোঁজা, হিসাব, পাঠানো</td><th>Tool ও agent</th><td>সপ্তাহ ১০–১১</td></tr>
+<tr><td>কাজ লম্বা আর অনেক ধাপের; অনুমতি আর স্মৃতি লাগে</td><th>Harness</th><td>সপ্তাহ ১১–১৩</td></tr>
+<tr><td>ভালো হল কি না নিশ্চিত নন</td><th>Eval</th><td>সপ্তাহ ১৩–১৫</td></tr>
+<tr><td>নিজের মেশিনে চলে, মানুষ এখনো ব্যবহার করতে পারছে না</td><th>Deploy</th><td>সপ্তাহ ১৬–১৭</td></tr>
+<tr><td>একটা সরু কাজে prompt আর RAG দিয়ে আর উন্নতি হচ্ছে না</td><th>Customization</th><td>সপ্তাহ ২০–২২</td></tr>
+<tr><td>ঠিক চলছে, কিন্তু ধীর বা দামি</td><th>Optimization</th><td>সপ্তাহ ২২–২৪</td></tr>
+</tbody></table></div>
+<p>আর আপনার তিন কাজ সব সময় একই: <strong>চাওয়া, যাচাই, সিদ্ধান্ত।</strong></p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপ থেকে একটা post বানাতে পারেন। Post লেখার পুরো পদ্ধতি আসছে L05-এ; আপাতত এটুকু:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> lab-এ বানানো নিজের app-এর AI মানচিত্রের screenshot। গোপন তথ্য থাকলে ঢেকে দিন।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> কোন অংশ সবচেয়ে বেশি বার এল, আর কোথায় আপনার অনুমান মেলেনি। নিজের আসল সংখ্যা লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "AI engineering শেখার প্রথম দিন: নিজের app-এ AI কোথায় কোথায় বসতে পারে তার মানচিত্র বানালাম।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "Day 1 of learning AI engineering: I mapped where AI could actually fit in my own app."</li>
+</ul>
+<p>যা বানিয়েছেন আর শিখেছেন, শুধু তা-ই লিখুন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L02, কাজের পরিবেশ ও প্রথম API call।</strong> এগোনোর আগে দেখে নিন: lab-এর পাতা খুলেছে, আর বোঝানোর পরীক্ষায় চারটা বিষয়ই পাস করেছেন।</p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,293 @@
+/* Diagram components for lessons: fromto, picker, track, flow, compare, sheet. Tokens come from course.css.
+   Each sits inside a <figure class="visual"> (lesson.css). Reuse these before adding new ones. */
+
+/* fromto: "start ───▶ end" line above a diagram */
+.fromto {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.fromto-rule {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: var(--ink-soft);
+}
+
+.fromto-rule::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid var(--ink-soft);
+}
+
+/* picker: choose one item, see its panel. Radio inputs drive it, so it needs no script.
+   Markup per item, as direct children: <input type="radio"> <label> <div class="picker-panel"> */
+.picker {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--picker-cols, 3), minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 0.8rem;
+}
+
+.picker > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.picker > label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.4rem;
+  padding: 0.4rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.picker > label:hover {
+  border-color: var(--ink-soft);
+}
+
+.picker > label.picker-core {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.picker > input:checked + label {
+  border-color: var(--next);
+  background: var(--next);
+  color: var(--panel);
+}
+
+.picker > input:focus-visible + label {
+  outline: 3px solid var(--next);
+  outline-offset: 3px;
+}
+
+.picker > .picker-panel {
+  display: none;
+  order: 99;
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--next);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+}
+
+.picker > input:checked + label + .picker-panel {
+  display: block;
+}
+
+.picker-panel > :first-child {
+  margin-top: 0;
+}
+
+.picker-panel > * + * {
+  margin-top: 0.4rem;
+}
+
+/* track and bar: bars on a grid of --cols equal columns. Place a bar with --from and --span. */
+.track-label {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 0.3rem;
+}
+
+.bar {
+  grid-column: var(--from) / span var(--span, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.8rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.bar--accent {
+  background: var(--next);
+  color: var(--panel);
+}
+
+.bar--done {
+  background: var(--done);
+  color: var(--panel);
+}
+
+/* flow: steps joined by arrows, for pipelines and loops */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.7rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow > li {
+  position: relative;
+  flex: 1 1 7rem;
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.flow > li + li::before {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  left: -1.3rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+
+.flow-who {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.flow > .flow-mine {
+  border-color: var(--next);
+}
+
+/* compare: two columns side by side */
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1.4rem;
+  margin-top: 1.2rem;
+}
+
+.compare-head {
+  margin: 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 3px solid var(--ink);
+  font-weight: 700;
+}
+
+.compare-head--accent {
+  border-bottom-color: var(--next);
+  color: var(--next);
+}
+
+.compare ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare li {
+  margin: 0;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* sheet: a plain table; card: the take-away reference version */
+.sheet-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.sheet th,
+.sheet td {
+  padding: 0.5rem 0.7rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sheet thead th {
+  border-bottom: 2px solid var(--ink);
+  font-size: 0.9rem;
+}
+
+.sheet--card {
+  border: 2px solid var(--ink);
+  background: var(--panel);
+}
+
+.sheet--card th,
+.sheet--card td {
+  padding-left: 0.8rem;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.dot--on {
+  background: var(--ink);
+}
+
+@media (max-width: 34rem) {
+  .compare {
+    grid-template-columns: 1fr;
+    gap: 1.4rem;
+  }
+
+  .flow {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .flow > li {
+    flex: none;
+  }
+
+  .flow > li + li::before {
+    content: "↓";
+    top: -1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .picker > label {
+    padding: 0.3rem 0.2rem;
+    font-size: 0.8rem;
+  }
+}

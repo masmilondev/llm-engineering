@@ -1,0 +1,261 @@
+/* Lesson text components. Tokens and base type come from course.css; diagram components are in visuals.css.
+   Reuse these before adding new ones. */
+
+/* Page. Base spacing uses :where() so every component below can override it with a single class. */
+.lesson {
+  max-width: 47rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2rem) 5rem;
+}
+
+:where(.lesson) p,
+:where(.lesson) ul,
+:where(.lesson) ol,
+:where(.lesson) dl {
+  margin: 0.8rem 0 0;
+}
+
+:where(.lesson) ul,
+:where(.lesson) ol {
+  padding-left: 1.4rem;
+}
+
+:where(.lesson) li + li {
+  margin-top: 0.35rem;
+}
+
+:where(.lesson) h2 {
+  margin-top: 3.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+  font-size: 1.6rem;
+}
+
+:where(.lesson) h3 {
+  margin-top: 2rem;
+  font-size: 1.2rem;
+}
+
+/* Header */
+.lesson-back {
+  font-size: 0.9rem;
+}
+
+.lesson-head h1 {
+  margin-top: 0.6rem;
+  font-size: clamp(1.9rem, 5.5vw, 2.8rem);
+}
+
+.lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+/* এক নজরে: term and description pairs */
+.glance {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1.2rem;
+  margin-top: 1rem;
+  padding: 1.1rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.glance dt {
+  font-weight: 600;
+}
+
+.glance dd {
+  margin: 0;
+}
+
+/* Labelled blocks inside a concept: predict, analogy, example, practice */
+.block {
+  margin-top: 1.5rem;
+  padding: 0.1rem 0 0.2rem 1.1rem;
+  border-left: 4px solid var(--line);
+}
+
+.block-label {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.block > .block-label + * {
+  margin-top: 0.3rem;
+}
+
+.block--predict {
+  border-left-color: var(--next);
+}
+
+.block--predict .block-label {
+  color: var(--next);
+}
+
+.block--practice {
+  border-left-color: var(--done);
+}
+
+.block--practice .block-label {
+  color: var(--done);
+}
+
+.predict-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px solid var(--mark-empty);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* reveal: a pill that opens the answer to a prediction */
+.reveal {
+  margin-top: 0.7rem;
+}
+
+.reveal > summary {
+  display: inline-block;
+  padding: 0.3rem 0.9rem;
+  border: 1.5px solid var(--next);
+  border-radius: 999px;
+  color: var(--next);
+  font-size: 0.95rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.reveal > summary::-webkit-details-marker,
+.ask > summary::-webkit-details-marker {
+  display: none;
+}
+
+.reveal[open] > summary {
+  background: var(--next);
+  color: var(--panel);
+}
+
+/* ask: a full-width question row with a hidden answer */
+.ask {
+  border-bottom: 1px solid var(--line);
+}
+
+.ask > summary {
+  position: relative;
+  padding: 0.7rem 2rem 0.7rem 0;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ask > summary::after {
+  content: "+";
+  position: absolute;
+  top: 0.5rem;
+  right: 0.3rem;
+  color: var(--next);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ask[open] > summary::after {
+  content: "−";
+}
+
+.ask > :not(summary) {
+  margin: 0 0 0.9rem;
+}
+
+.answer-part {
+  color: var(--done);
+  font-weight: 700;
+}
+
+/* visual: the frame every diagram or widget sits in */
+.visual {
+  margin: 1.6rem 0 0;
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.visual > :first-child {
+  margin-top: 0;
+}
+
+.visual-title {
+  font-weight: 700;
+}
+
+.visual figcaption {
+  margin-top: 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* brief: text the reader pastes into Claude Code. One click selects all of it. */
+.brief {
+  margin: 0.8rem 0 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--mark-empty);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font: inherit;
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.brief-hint {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* Lab steps and quiz lists */
+.steps > li,
+.quiz > li {
+  margin-top: 1rem;
+}
+
+.next-step {
+  margin-top: 3rem;
+  padding: 1rem 1.2rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.next-step > :first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 34rem) {
+  .glance {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+
+  .glance dd {
+    margin-bottom: 0.6rem;
+  }
+
+  .visual {
+    padding: 0.9rem;
+  }
+}
