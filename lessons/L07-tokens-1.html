@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L07: Token ও tokenization</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L07 only: narrow number fields in the cost calculator, so the short units stay beside their fields on a phone. */
+.calc .field { width: 6.5rem; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Token ও tokenization</h1>
+<p class="lesson-meta"><span>L07</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model লেখা পড়ে শব্দ ধরে নয়, token নামের ছোট টুকরো ধরে। শিখবেন টুকরো কেমন হয়, বাংলায় কেন বেশি টুকরো লাগে, token কীভাবে গুনতে হয়, আর token থেকে খরচ কীভাবে বের হয়।</dd>
+<dt>কেন দরকার</dt><dd>API-র bill, উত্তর আসার সময়, আর model একবারে কতটা লেখা নিতে পারে, তিনটাই token-এ মাপা হয়। Client-কে খরচের হিসাব দিতে হলে আগে token গুনতে জানতে হবে।</dd>
+<dt>কোথায় লাগে</dt><dd>Bank-এ হাজার হাজার আবেদনপত্রের সারাংশ বানানোর আগে মাসের খরচ বের করতে। Call center-এ বাংলা কথোপকথনের লেখা বিশ্লেষণের বাজেট করতে, যেখানে ইংরেজির হিসাব ধরলে bill মেলে না।</dd>
+<dt>সময়</dt><dd>এই পাতা পড়তে ৩০–৪০ মিনিট। Lab দ্বিতীয় ভাগে, ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>Token গোনার API call-এ টাকা লাগে না। আসল call লাগবে মাত্র কয়েকটা, ছোট model-এ, তাই খরচ কয়েক সেন্টের বেশি হওয়ার কথা নয়। ঠিক কত হল তা lab-এর tab নিজেই দেখাবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলুন।</p>
+<details class="ask"><summary>L06 থেকে: model একটা লম্বা উত্তর কীভাবে বানায়?</summary>
+<p>একবারে নয়। প্রতি ধাপে সে পরের token-এর সম্ভাবনার তালিকা বানায়, সেখান থেকে একটা token নেওয়া হয়, তারপর সেটা জুড়ে নিয়ে আবার পরেরটা। এভাবে এক token করে উত্তর তৈরি হয়।</p></details>
+<details class="ask"><summary>L02 থেকে: API-র response-এর কোন অংশে লেখা থাকে কত token গেল আর কত এল?</summary>
+<p><code>usage</code> অংশে। <code>input_tokens</code> হলো যা পাঠিয়েছেন, <code>output_tokens</code> হলো যা model লিখেছে।</p></details>
+<details class="ask"><summary>L01 থেকে: app ঠিক চলছে, কিন্তু মাসের শেষে API-র bill অনেক বেশি। মানচিত্রের কোন অংশের কাজ এটা?</summary>
+<p><span class="answer-part">Optimization।</span> একই মান কম খরচে পাওয়া। তার প্রথম শর্ত খরচ মাপতে পারা, আর সেটাই এই lesson-এর বিষয়।</p></details>
+</section>
+
+<section>
+<h2>Token শব্দ নয়, টুকরো</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Customer লিখল: "Where is my order?" এখানে চারটা শব্দ। Model এটাকে কয়টা টুকরোয় পড়ে বলে মনে হয়? আর একই প্রশ্ন বাংলায়, "আমার অর্ডার কোথায়?" (তিনটা শব্দ), তাতে টুকরো কম হবে, সমান, নাকি বেশি?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ইংরেজিতে কয়টা? বাংলায় কম, সমান, নাকি বেশি?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>ইংরেজি বাক্যে টুকরো হয় শব্দের সংখ্যার কাছাকাছি, আর প্রশ্নচিহ্নটাও আলাদা একটা টুকরো। বাংলা বাক্যে শব্দ কম, কিন্তু টুকরো সাধারণত অনেক বেশি। ঠিক সংখ্যা নির্ভর করে কোন model-এর হিসাবে গুনছেন তার উপর।</p></details>
+</div>
+<p><a href="L06-next-token.html">L06-এ</a> দেখেছেন model একটা একটা token বানিয়ে উত্তর লেখে। <strong>Token</strong> হলো লেখার ছোট টুকরো, যেটাকে model একটা একক হিসেবে পড়ে আর লেখে। টুকরোটা আস্ত শব্দ হতে পারে, শব্দের অংশ হতে পারে, আবার শুধু একটা চিহ্নও হতে পারে। যে program লেখাকে token-এ কাটে তার নাম <strong>tokenizer</strong>, আর কাটার কাজটার নাম <strong>tokenization</strong>।</p>
+<p>Tokenizer-এর কাছে টুকরোর একটা বাঁধা তালিকা থাকে। তালিকাটা model বানানোর সময়ই ঠিক হয়ে যায়। তালিকার প্রতিটা টুকরোর একটা নম্বর আছে। Model অক্ষর দেখে না, দেখে এই নম্বরের সারি।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>সাইনবোর্ডের দোকানে তৈরি ব্লকের একটা বাক্স থাকে। "SALE" বা "OPEN"-এর মতো খুব চলা শব্দের আস্ত ব্লক আছে। অচেনা কোনো নাম লিখতে হলে ছোট ছোট ব্লক জুড়তে হয়। দোকানদার দাম নেয় ব্লক গুনে, শব্দ গুনে নয়। Tokenizer-এর তালিকা সেই বাক্স, আর token সেই ব্লক।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">লেখা থেকে নম্বর, নম্বর থেকে আবার লেখা</p>
+<ol class="flow">
+<li>আপনার লেখা<span class="flow-who">"Where is my order?"</span></li>
+<li class="flow-mine">Tokenizer কাটে<span class="flow-who">লেখা থেকে টুকরোর নম্বর</span></li>
+<li>Model নম্বর পড়ে<span class="flow-who">আর এক ধাপে একটা নতুন নম্বর বানায়</span></li>
+<li class="flow-mine">Tokenizer জোড়া দেয়<span class="flow-who">নম্বর থেকে আবার লেখা</span></li>
+</ol>
+<figcaption>রঙিন দাগ দেওয়া ঘর দুটো tokenizer-এর কাজ: ঢোকার মুখে কাটা, বেরোনোর মুখে জোড়া। মাঝখানে model শুধু নম্বর নিয়ে কাজ করে।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">চার রকম লেখা, চার রকম ভাঙন। প্রতিটায় click করুন।</p>
+<div class="picker" style="--picker-cols: 4">
+<input type="radio" name="l07-kind" id="tk-common" checked><label for="tk-common">চেনা শব্দ</label>
+<div class="picker-panel"><p class="tokens"><span class="tok">Where</span><span class="tok"> is</span><span class="tok"> my</span><span class="tok"> order</span><span class="tok">?</span></p><p><strong>৪টা শব্দ, ৫টা token।</strong> চেনা ছোট শব্দ আস্ত একটা টুকরো পায়। শব্দের আগের ফাঁকা জায়গাটা টুকরোর ভেতরেই থাকে। প্রশ্নচিহ্ন আলাদা token।</p></div>
+<input type="radio" name="l07-kind" id="tk-long"><label for="tk-long">লম্বা শব্দ</label>
+<div class="picker-panel"><p class="tokens"><span class="tok">Bluetooth</span><span class="tok"> neck</span><span class="tok">band</span><span class="tok"> ear</span><span class="tok">phone</span></p><p><strong>৩টা শব্দ, ৫টা token।</strong> তালিকায় আস্ত শব্দটা না থাকলে tokenizer তাকে চেনা ছোট টুকরোয় ভাঙে। পণ্যের নাম আর brand-এর নামে এটা প্রায়ই হয়।</p></div>
+<input type="radio" name="l07-kind" id="tk-num"><label for="tk-num">সংখ্যা ও চিহ্ন</label>
+<div class="picker-panel"><p class="tokens"><span class="tok">Order</span><span class="tok"> #</span><span class="tok">48</span><span class="tok">21</span><span class="tok">:</span><span class="tok"> 1</span><span class="tok">,</span><span class="tok">250</span><span class="tok"> Tk</span></p><p><strong>লেখা ছোট, token ৯টা।</strong> Order নম্বর, দাম আর যতিচিহ্ন, সবই token খায়। লম্বা ID বা URL-এ এটা চোখে পড়ার মতো বাড়ে।</p></div>
+<input type="radio" name="l07-kind" id="tk-bn"><label for="tk-bn">বাংলা</label>
+<div class="picker-panel"><p class="tokens"><span class="tok">আম</span><span class="tok">ার</span><span class="tok"> অ</span><span class="tok">র্ড</span><span class="tok">ার</span><span class="tok"> ক</span><span class="tok">ো</span><span class="tok">থ</span><span class="tok">ায়</span><span class="tok">?</span></p><p><strong>৩টা শব্দ, ১০টা token।</strong> বাংলা শব্দের আস্ত টুকরো তালিকায় কম। তাই শব্দ ভাঙে অনেক ছোট টুকরোয়, কখনো কার-চিহ্নকে তার অক্ষর থেকে আলাদা করে। তখন টুকরোর শুরুতে ফুটকি দেওয়া বৃত্ত (◌) দেখা যায়।</p></div>
+</div>
+<p class="sim-note">এই ভাগগুলো বোঝানোর জন্য হাতে সাজানো নমুনা, কোনো tokenizer চালিয়ে পাওয়া নয়। আসল tokenizer অন্য জায়গায় কাটতে পারে, সংখ্যাও আলাদা হবে। আসল টুকরো দেখবেন lab-এ, নিজের মেশিনে।</p>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>একটা পণ্যের শিরোনাম ধরুন: "Wireless Headphone, 40 ঘণ্টা Battery"। মানুষের চোখে পাঁচটা শব্দ। Tokenizer-এর চোখে হিসাবটা অন্য রকম। "Wireless" বা "Battery"-র মতো চেনা ইংরেজি শব্দ সম্ভবত একটা করে টুকরো। কমা একটা টুকরো, "40" আরেকটা। আর "ঘণ্টা" একাই কয়েকটা টুকরো। তাই শব্দ পাঁচটা হলেও token হবে তার চেয়ে বেশ বেশি। Lab-এ এই শিরোনামটাই বসিয়ে মিলিয়ে দেখবেন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা code-এ <code>max_tokens</code>, "token limit" বা "token budget" দেখলে মনে রাখুন, সংখ্যাটা token-এ, শব্দে বা অক্ষরে নয়। AI-র লেখা code-এ একটা চেনা ভুল হলো লেখা ছোট করতে অক্ষর গুনে কাটা (যেমন প্রথম ৪,০০০ অক্ষর রেখে বাকিটা ফেলে দেওয়া), অথচ সীমাটা token-এর। Review-এর সময় জিজ্ঞেস করুন: "এই সংখ্যাটা কোন এককে?"</p>
+</div>
+</section>
+
+<section>
+<h2>বাংলা কেন ইংরেজির চেয়ে বেশি token খায়</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একই কথা দুই ভাষায়: "ডেলিভারি চার্জ কত?" আর "How much is the delivery charge?" বাংলায় শব্দ তিনটা, ইংরেজিতে ছয়টা। Token কোনটায় বেশি লাগবে বলে মনে হয়, আর কেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="বাংলা, নাকি ইংরেজি? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সাধারণত বাংলায়, যদিও শব্দ অর্ধেক। দোষটা ভাষার নয়, tokenizer-এর তালিকার। বেশিরভাগ tokenizer-এর তালিকা বানানো হয়েছে বিপুল লেখা ঘেঁটে, যার বড় অংশ ইংরেজি। তাই ইংরেজির চলা শব্দগুলো আস্ত টুকরো পেয়েছে, বাংলা শব্দ পায়নি।</p></details>
+</div>
+<p>তালিকায় জায়গা সীমিত। যে অক্ষরের সারি লেখায় বারবার আসে, সেটাই আস্ত টুকরো হিসেবে জায়গা পায়। যে লেখা দেখে তালিকা বানানো হয়েছিল তাতে ইংরেজি ছিল অনেক বেশি, বাংলা কম। ফলে "order" একটা টুকরো, কিন্তু "অর্ডার" ভেঙে যায় কয়েকটায়। কত গুণ বেশি লাগবে তার কোনো বাঁধা সংখ্যা নেই। Tokenizer বদলালে সেটা বদলায়, লেখার ধরন বদলালেও বদলায়। তাই নিজের লেখায় মেপে নিতে হয়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>পুরনো ফোনের SMS-এর কথা মনে করুন। ইংরেজি হরফে এক SMS-এ ১৬০টা অক্ষর ধরত, বাংলা হরফে লিখলে ৭০টা। কথা একই, কিন্তু বাংলায় লিখলে বেশি SMS কাটত, কারণ ব্যবস্থাটা বানানো হয়েছিল ইংরেজি হরফ মাথায় রেখে। Token-এর বেলাতেও তাই: কথা একই, কিন্তু গোনার ব্যবস্থাটা ইংরেজির দিকে ঝোঁকা।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই কথা, দুই ভাষা। বাক্য বদলে টুকরো আর সংখ্যা তুলনা করুন।</p>
+<div class="btn-row" id="pair-buttons">
+<button class="btn" type="button" aria-pressed="true">Customer-এর প্রশ্ন</button>
+<button class="btn" type="button" aria-pressed="false">দোকানের নিয়ম</button>
+<button class="btn" type="button" aria-pressed="false">SEO শিরোনাম</button>
+</div>
+<p class="track-label">বাংলা</p>
+<p class="tokens" id="pair-bn"><span class="tok">আম</span><span class="tok">ার</span><span class="tok"> অ</span><span class="tok">র্ড</span><span class="tok">ার</span><span class="tok"> ক</span><span class="tok">ো</span><span class="tok">থ</span><span class="tok">ায়</span><span class="tok">?</span></p>
+<p class="track-label">English</p>
+<p class="tokens" id="pair-en"><span class="tok">Where</span><span class="tok"> is</span><span class="tok"> my</span><span class="tok"> order</span><span class="tok">?</span></p>
+<p class="track-label">Token-এর সংখ্যা</p>
+<ul class="hbars">
+<li><span class="hbar-label">বাংলা</span><span class="hbar-track"><span class="hbar-fill" id="pair-bn-bar" style="--v: 62.5"></span></span><span class="hbar-value" id="pair-bn-n">১০টা</span></li>
+<li><span class="hbar-label">English</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" id="pair-en-bar" style="--v: 31.25"></span></span><span class="hbar-value" id="pair-en-n">৫টা</span></li>
+</ul>
+<p class="sim-note">টুকরো আর সংখ্যাগুলো হাতে সাজানো নমুনা, মাপা নয়। বাংলায় token বেশি লাগে, এটুকু ভরসা করার মতো। কত গুণ বেশি, তা এই ছবি থেকে নেবেন না। নিজের বাক্যে আসল অনুপাত মাপবেন lab-এ।</p>
+<figcaption>তিনটা বাক্যেই বাংলায় শব্দ কম বা সমান, অথচ টুকরো বেশি।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Anthropic নিজেই লিখে রেখেছে, একই লেখায় কত token হবে তা নির্ভর করে model-এর tokenizer, ভাষা আর লেখার ধরনের উপর (<a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতার প্রশ্নোত্তর অংশ</a>)। কাজের বেলায় এর মানে কী? ধরা যাক আপনার দোকানের support bot দিনে ২,০০০ উত্তর লেখে, আর মেপে দেখলেন বাংলা উত্তরে ইংরেজির দ্বিগুণ token লাগে। তাহলে উত্তরের খরচও দ্বিগুণ, লিখতে সময়ও দ্বিগুণ। সিদ্ধান্তটা কিন্তু বাংলা বাদ দেওয়া নয়, কারণ customer বাংলাতেই পড়বে। সিদ্ধান্ত হলো বাজেট আর সময়ের হিসাব বাংলা লেখা দিয়ে মেপে করা।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে খরচ বা গতির হিসাব করতে দিলে সে নিজে থেকে ইংরেজি নমুনা লেখা দিয়ে পরীক্ষা করতে পারে। তখন হিসাব আসে কম, আর চালু করার পর bill মেলে না। Brief-এ লিখে দিন: "আমার customer বাংলায় লেখে। আমার দেওয়া আসল বাংলা নমুনা দিয়ে মাপো।"</p>
+</div>
+</section>
+
+<section>
+<h2>Token গোনা: আন্দাজ নয়, মাপা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>৫০০ শব্দের একটা বাংলা পণ্য-বর্ণনা Claude-এ পাঠাবেন। তাতে কত token হবে জানার সবচেয়ে ভরসার উপায় কোনটা? (ক) শব্দ গুনে একটা গুণক দিয়ে গুণ করা, (খ) হাতের কাছের যেকোনো tokenizer library দিয়ে গোনা, (গ) Claude API-কেই জিজ্ঞেস করা।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(গ)। প্রতিটা model-এর নিজের tokenizer আছে, তাই একই লেখায় আলাদা model আলাদা সংখ্যা দেয়। যে model ব্যবহার করবেন, গুনতে হবে তার হিসাবেই।</p></details>
+</div>
+<p>Token-এর সংখ্যা জানার দরকার পড়ে দুই সময়ে। <strong>পাঠানোর আগে</strong>, যখন খরচ বা জায়গার হিসাব করছেন। Claude API-তে এর জন্য আলাদা একটা endpoint (API-র একটা নির্দিষ্ট কাজের ঠিকানা) আছে, নাম <code>count_tokens</code>। যে request পাঠাতেন সেটাই তাকে দেন: model, system prompt (model-কে আগে থেকে দেওয়া নির্দেশ) আর message। সে কোনো উত্তর বানায় না, শুধু বলে input কত token। এতে টাকা লাগে না, তবে মিনিটে কতবার ডাকা যাবে তার সীমা আছে। সংখ্যাটা আনুমানিক: আসল call-এ সামান্য এদিক-ওদিক হতে পারে (<a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Anthropic-এর token counting নথি</a>)।</p>
+<p><strong>পাঠানোর পরে</strong> আসল সংখ্যা থাকে response-এর <code>usage</code>-এ, যা L02-এ দেখেছেন। Bill হয় ওই সংখ্যা ধরে। Output কত token হবে তা আগে থেকে জানার উপায় নেই। Model লিখে শেষ করলে তবেই জানা যায়। তাই output-এর হিসাব করতে হয় কয়েকটা আসল call চালিয়ে গড় নিয়ে।</p>
+<p>আর টুকরোগুলো চোখে দেখতে চাইলে লাগে খোলা (open) model-এর tokenizer, যা নিজের মেশিনে চলে। Claude API টুকরো দেখায় না, শুধু সংখ্যা দেয়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Courier ভাড়া নেয় নিজের পাল্লায় মাপা ওজনে। বাসার পাল্লায় ৯৮০ গ্রাম দেখালেও bill হবে courier-এর পাল্লার হিসাবে। আরেক courier-এর পাল্লায় আবার অন্য সংখ্যা। তাই পাঠানোর আগে মাপতে হলে যে courier-এ পাঠাবেন তার পাল্লাতেই মাপুন।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই লেখা, দুই tokenizer, দুই সংখ্যা</p>
+<svg class="diagram" style="max-width: 30rem; margin-inline: auto" viewBox="0 0 380 310" role="img" aria-label="একই লেখা দুই পথে যায়। Local tokenizer টুকরো আর সংখ্যা দুটোই দেয়। Claude-এর token গোনা শুধু সংখ্যা দেয়। দুই সংখ্যা সাধারণত মেলে না।">
+<rect class="node" x="70" y="8" width="240" height="58" rx="6"/>
+<text x="190" y="32" text-anchor="middle">একই লেখা</text>
+<text class="soft-text" x="190" y="54" text-anchor="middle">"আমার অর্ডার কোথায়?"</text>
+<path class="accent-line" d="M160 66 L95 102 M220 66 L285 102 M95 172 V202 M285 172 V202"/>
+<path class="accent" d="M95 110 l-7 -11 h14 z M285 110 l-7 -11 h14 z M95 210 l-7 -11 h14 z M285 210 l-7 -11 h14 z"/>
+<rect class="node" x="5" y="110" width="180" height="62" rx="6"/>
+<text x="95" y="136" text-anchor="middle">Local tokenizer</text>
+<text class="soft-text" x="95" y="158" text-anchor="middle">নিজের মেশিনে চলে</text>
+<rect class="node" x="195" y="110" width="180" height="62" rx="6"/>
+<text x="285" y="136" text-anchor="middle">Claude-এর token গোনা</text>
+<text class="soft-text" x="285" y="158" text-anchor="middle">API call, উত্তর বানায় না</text>
+<rect class="node" x="5" y="210" width="180" height="62" rx="6"/>
+<text x="95" y="236" text-anchor="middle">টুকরো + সংখ্যা ক</text>
+<text class="soft-text" x="95" y="258" text-anchor="middle">কোথায় কাটল দেখা যায়</text>
+<rect class="node" x="195" y="210" width="180" height="62" rx="6"/>
+<text x="285" y="236" text-anchor="middle">শুধু সংখ্যা খ</text>
+<text class="soft-text" x="285" y="258" text-anchor="middle">টুকরো দেখা যায় না</text>
+<text class="accent" x="190" y="298" text-anchor="middle">ক আর খ সাধারণত মেলে না</text>
+</svg>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>যা জানতে চান</th><th>কোথা থেকে পাবেন</th><th>খেয়াল রাখুন</th></tr></thead>
+<tbody>
+<tr><th>পাঠানোর আগে input কত token</th><td>গোনার endpoint, উত্তরে <code>input_tokens</code></td><td>টাকা লাগে না। আনুমানিক। যে model-এ পাঠাবেন তার ID দিন।</td></tr>
+<tr><th>আসল call-এ কত গেল, কত এল</th><td>Response-এর <code>usage</code></td><td>Bill হয় এই সংখ্যায়।</td></tr>
+<tr><th>Output কত হবে</th><td>আগে জানা যায় না। কয়েকটা আসল call-এর গড় নিন।</td><td><code>max_tokens</code> শুধু ছাদ, আন্দাজ নয়।</td></tr>
+<tr><th>টুকরো দেখতে কেমন</th><td>খোলা model-এর tokenizer</td><td>এর সংখ্যা Claude-এর সংখ্যার সাথে মিলবে না।</td></tr>
+</tbody></table></div>
+<figcaption>Lab-এ ঠিক এই দুই পথই বানাবেন: টুকরো দেখবেন local tokenizer-এ, Claude-এর সংখ্যা নেবেন API থেকে।</figcaption>
+</figure>
+<p><strong>নিয়ম:</strong> গল্প করার জন্য আন্দাজ চলে। বাজেট, দাম বা সীমার সিদ্ধান্ত নিতে হলে মাপুন: input-এর জন্য গোনার endpoint, output-এর জন্য আসল call-এর <code>usage</code>।</p>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Anthropic-এর token counting নথিতে গোনার endpoint-এর একটা উদাহরণ আছে। নিচে তার তিনটা অংশ: যা গেল, আর যা ফিরল।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">গোনার endpoint: যা গেল, যা ফিরল</p>
+<dl class="annotated">
+<dt>system: "You are a scientist"</dt><dd>System prompt-ও গোনা হয়, শুধু user-এর লেখা নয়।</dd>
+<dt>messages: [{"role": "user", "content": "Hello, Claude"}]</dt><dd>User-এর message।</dd>
+<dt>{ "input_tokens": 14 }</dt><dd>উত্তরে শুধু একটা সংখ্যা। লেখায় শব্দ ছয়টা, token চৌদ্দটা।</dd>
+</dl>
+<figcaption>সংখ্যাটা ওই নথিতে ব্যবহার করা model-এর হিসাবে। Claude-এর নিজের model-গুলোর মধ্যেও tokenizer এক নয়: Anthropic-এর হিসাবে নতুন model-এর tokenizer একই লেখায় আগের চেয়ে প্রায় ৩০% বেশি token বানায়। তাই model বদলালে আবার গুনতে হয়।</figcaption>
+</figure>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Token গোনার code লিখতে দিলে Claude Code কখনো হাতের কাছের অন্য library টেনে আনে, যেমন OpenAI-এর tokenizer <code>tiktoken</code>, বা অক্ষর গুনে ভাগ করে দেয়। Claude-এর বেলায় দুটোই ভুল সংখ্যা দেয়, আর ইংরেজির বাইরের ভাষায় ভুলটা আরও বড়। Brief-এ লিখুন: "token গুনবে Claude API-র গোনার endpoint দিয়ে, আর যে model-এ call যাবে ঠিক তার ID দিয়ে।" Review-এ code-এ <code>tiktoken</code>, <code>len(</code> আর <code>split(</code> খুঁজে দেখুন।</p>
+</div>
+</section>
+
+<section>
+<h2>Token মানে খরচ, গতি আর context-এর সীমা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একই প্রশ্নের দুটো উত্তর ভাবুন: একটা ১০০ token-এর, আরেকটা ৪০০ token-এর। লম্বা উত্তরে খরচ তো বাড়বেই। আর কোন দুটো জিনিস বাড়বে বলে মনে হয়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আর কোন দুটো জিনিস?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>অপেক্ষার সময়, আর model-এর কাজের জায়গায় দখল। Token একটাই সংখ্যা, কিন্তু সে তিনটা জিনিস ঠিক করে: কত টাকা, কত সময়, কত জায়গা।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Parcel-এর ওজনের মতো। ওজন বাড়লে ভাড়া বাড়ে, pack করতে সময় বেশি লাগে, আর গাড়িতে জায়গাও বেশি নেয়। একটা সংখ্যা জানলে তিনটারই আন্দাজ পাওয়া যায়। LLM-এর জগতে সেই সংখ্যা token।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">এক token, তিন হিসাব। তিনটাতেই click করুন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="l07-why" id="why-cost" checked><label for="why-cost">খরচ</label>
+<div class="picker-panel"><p><strong>যত token, তত টাকা।</strong> API-র bill হয় token গুনে। যা পাঠান (input) আর যা model লেখে (output), দুটো আলাদা গোনা হয়, আলাদা দরে।</p><p>এক call-এর খরচ = input token × input-এর দর + output token × output-এর দর। পরের অংশের calculator-এ নিজে হিসাব করবেন।</p></div>
+<input type="radio" name="l07-why" id="why-speed"><label for="why-speed">গতি</label>
+<div class="picker-panel"><p><strong>যত output token, তত অপেক্ষা।</strong> Model এক ধাপে একটা token লেখে। নিচে একই উত্তর দুই ভাষায়, লেখার গতি সমান। বোতাম চেপে দেখুন কোনটা আগে শেষ হয়।</p>
+<p class="track-label">English</p>
+<p class="tokens" id="race-en"><span class="tok">Your</span><span class="tok"> order</span><span class="tok"> will</span><span class="tok"> arrive</span><span class="tok"> on</span><span class="tok"> 12</span><span class="tok"> December</span><span class="tok">.</span></p>
+<p class="track-label">বাংলা</p>
+<p class="tokens" id="race-bn"><span class="tok">আপ</span><span class="tok">নার</span><span class="tok"> অ</span><span class="tok">র্ড</span><span class="tok">ার</span><span class="tok"> ১</span><span class="tok">২</span><span class="tok"> ডি</span><span class="tok">সে</span><span class="tok">ম্ব</span><span class="tok">র</span><span class="tok"> প</span><span class="tok">ৌঁ</span><span class="tok">ছা</span><span class="tok">বে</span><span class="tok">।</span></p>
+<div class="btn-row"><button class="btn" type="button" id="race-go">লিখে দেখান</button></div>
+<p id="race-status" aria-live="polite">একই গতিতে লিখলে English উত্তর শেষ হয় ৮ ধাপে, বাংলা ১৬ ধাপে।</p></div>
+<input type="radio" name="l07-why" id="why-limit"><label for="why-limit">সীমা</label>
+<div class="picker-panel"><p><strong>যত token, তত জায়গা।</strong> Model একবারে যতটা লেখা সামনে রাখতে পারে তার একটা সীমা আছে। নাম context window, মাপা হয় token-এ। একই নথি বাংলায় হলে বেশি জায়গা নেয়।</p>
+<p class="track-label">ইংরেজি নথি</p>
+<div class="meter"><span class="meter-seg meter-seg--accent" style="--v: 30">নথি</span><span class="meter-seg meter-seg--empty" style="--v: 70">খালি জায়গা</span></div>
+<p class="track-label">একই নথি বাংলায়</p>
+<div class="meter"><span class="meter-seg meter-seg--accent" style="--v: 60">নথি</span><span class="meter-seg meter-seg--empty" style="--v: 40">খালি জায়গা</span></div>
+<p>উত্তরের দৈর্ঘ্যের ছাদ <code>max_tokens</code>-ও token-এ মাপা। Context window-র পুরো গল্প আসছে <a href="L10-context-window-1.html">L10-এ</a>।</p></div>
+</div>
+<p class="sim-note">গতির দৌড়ের টুকরো আর জায়গার দাগের অনুপাত বোঝানোর জন্য সাজানো, মাপা নয়।</p>
+</figure>
+<p>উত্তর আসার সময়ের দুটো ভাগ: লেখা শুরু হতে যতক্ষণ লাগে, আর তারপর output token ÷ লেখার গতি। প্রথম ভাগটা ছোট উত্তরেও থাকে। দ্বিতীয় ভাগটা output token-এর সাথে বাড়ে। তাই উত্তর দ্রুত চাইলে সবচেয়ে সহজ উপায় ছোট উত্তর চাওয়া।</p>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক support bot-এর উত্তরের ছাদ বসানো আছে <code>max_tokens</code> = ২০০, ইংরেজি উত্তর দেখে আন্দাজ করা। ইংরেজি উত্তর পুরোটাই আসে। একই উত্তর বাংলায় চাইলে token বেশি লাগে, তাই ২০০-তে পৌঁছে উত্তর মাঝ-বাক্যে থেমে যায়: "আপনার order বৃহস্পতিবারের মধ্যে পৌঁছে যাবে। ফেরত দিতে চাইলে"। Response-এ তখন <code>stop_reason</code> আসে <code>"max_tokens"</code>, <code>"end_turn"</code> নয়। Customer দেখে আধখানা উত্তর, অথচ code-এ কোনো error ওঠে না।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code যখন API call-এর code লেখে, তিনটা জিনিস দেখুন। <code>max_tokens</code> কত বসাল, আর কোন ভাষার উত্তর ধরে? <code>stop_reason</code> পরীক্ষা করছে কি, নাকি কাটা উত্তরকেই পুরো উত্তর ধরে নিচ্ছে? আর prompt-এ উত্তরের দৈর্ঘ্য বলা আছে কি, যেমন "তিন বাক্যে উত্তর দাও"? শেষেরটা একসাথে খরচ, সময় আর জায়গা, তিনটাই কমায়।</p>
+</div>
+</section>
+
+<section>
+<h2>Input আর output token-এর দাম আলাদা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Support bot-এর এক call-এ input ১,৫০০ token (নির্দেশ, দোকানের নিয়ম আর customer-এর প্রশ্ন), output ৩০০ token (উত্তর)। Input পাঁচ গুণ বেশি। Bill-এর বড় ভাগ কোনটার হবে বলে মনে হয়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="input, output, নাকি সমান?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>দর না জেনে বলা যায় না, আর শেখার কথা এটাই। Output token-এর দর input-এর চেয়ে বেশি। দরটা যদি পাঁচ গুণ হয়, তাহলে ৩০০ output token-এর দাম ১,৫০০ input token-এর সমান, bill আধাআধি। নিচের calculator-এ ঠিক এই সংখ্যাগুলোই বসানো আছে।</p></details>
+</div>
+<p>Claude API-র দর লেখা হয় প্রতি ১০ লাখ token-এ কত ডলার, এই হিসাবে। Pricing পাতায় একে লেখে "MTok", মানে million token। প্রতিটা model-এর দুটো দর: একটা input token-এর, একটা output token-এর। এই lesson লেখার দিন (ডিসেম্বর ২০২৬) <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic-এর pricing পাতার</a> প্রতিটা model-এ output-এর দর input-এর পাঁচ গুণ ছিল। দর আর অনুপাত দুটোই বদলাতে পারে, তাই হিসাবের আগে পাতাটা নিজে দেখে নিন।</p>
+<p>হিসাবটা সরল: খরচ = (input token ÷ ১০ লাখ) × input-এর দর + (output token ÷ ১০ লাখ) × output-এর দর।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>একজন typist-এর কথা ভাবুন। তাঁকে দিয়ে দশ পাতা পড়িয়ে নেওয়া এক মজুরি, আর এক পাতা নতুন চিঠি লেখানো আরেক মজুরি। লেখানোর দর বেশি। Model-এর বেলাতেও পড়া (input) সস্তা, লেখা (output) দামি।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">খরচের calculator। যেকোনো সংখ্যা বদলে দেখুন।</p>
+<div class="sheet-wrap"><table class="sheet calc"><tbody>
+<tr><th><label for="calc-req">দিনে request</label></th><td><input class="field" type="number" id="calc-req" min="0" step="100" value="2000"> টা</td></tr>
+<tr><th><label for="calc-tin">প্রতি request-এ input</label></th><td><input class="field" type="number" id="calc-tin" min="0" step="50" value="1500"> token</td></tr>
+<tr><th><label for="calc-tout">প্রতি request-এ output</label></th><td><input class="field" type="number" id="calc-tout" min="0" step="50" value="300"> token</td></tr>
+<tr><th><label for="calc-pin">Input-এর দর</label></th><td><input class="field" type="number" id="calc-pin" min="0" step="0.05" value="1"> $&nbsp;/&nbsp;১০&nbsp;লাখ&nbsp;token</td></tr>
+<tr><th><label for="calc-pout">Output-এর দর</label></th><td><input class="field" type="number" id="calc-pout" min="0" step="0.05" value="5"> $&nbsp;/&nbsp;১০&nbsp;লাখ&nbsp;token</td></tr>
+</tbody></table></div>
+<p class="track-label">Token-এর ভাগ (বাঁয়ে input, ডানে output)</p>
+<div class="meter"><span class="meter-seg meter-seg--accent" id="calc-tok-in" style="--v: 83">৮৩%</span><span class="meter-seg meter-seg--done" id="calc-tok-out" style="--v: 17">১৭%</span></div>
+<p class="track-label">টাকার ভাগ (বাঁয়ে input, ডানে output)</p>
+<div class="meter"><span class="meter-seg meter-seg--accent" id="calc-usd-in" style="--v: 50">৫০%</span><span class="meter-seg meter-seg--done" id="calc-usd-out" style="--v: 50">৫০%</span></div>
+<div class="out" aria-live="polite"><p class="out-label">হিসাব</p><p>এক request: <strong id="calc-one">$০.০০৩০</strong>। দিনে: <strong id="calc-day">$৬.০০</strong>। মাসে (৩০ দিন): <strong id="calc-month">$১৮০.০০</strong>।</p><p id="calc-note">Token-এর ১৭% output, আর টাকার ৫০%।</p></div>
+<p class="sim-note">দুটো দরই উদাহরণের জন্য বসানো সংখ্যা; এগুলোকে কোনো model-এর আজকের দর বলে ধরবেন না। শুধু ১:৫ অনুপাতটা রাখা হয়েছে। আজকের দর pricing পাতা থেকে নিয়ে বসান। Request আর token-এর সংখ্যাও ধরে নেওয়া। নিজের app-এর আসল সংখ্যা পাবেন lab-এ।</p>
+<figcaption>উপরের দাগে token-এর ভাগ, নিচের দাগে টাকার ভাগ। দুটো এক রকম দেখায় না, কারণ দুই রকম token-এর দর আলাদা।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Calculator-এর শুরুর সংখ্যাগুলো হাতে মিলিয়ে নিন। দিনে ২,০০০ request, প্রতিটায় input ১,৫০০ token: মোট ৩০ লাখ input token। উদাহরণের দরে (১০ লাখে $১) খরচ $৩। Output ২,০০০ × ৩০০ = ৬ লাখ token, উদাহরণের দরে (১০ লাখে $৫) খরচ আবার $৩। মোট দিনে $৬, মাসে $১৮০।</p>
+<p>এবার দুটো পরীক্ষা করুন। Output ৩০০ থেকে ৬০০ করুন, যেন উত্তর বাংলায় হওয়ায় token দ্বিগুণ হয়েছে: দিনের খরচ $৬ থেকে $৯। তারপর output আবার ৩০০ করে input ১,৫০০ থেকে ৭৫০ করুন: খরচ $৬ থেকে নামে মাত্র $৪.৫০-এ। কোথায় কাটলে bill বেশি কমবে তা token-এর সংখ্যা দেখে নয়, টাকার ভাগ দেখে ঠিক করতে হয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে খরচের হিসাব করতে দিলে তিনটা জিনিস মিলিয়ে নিন। সে input আর output আলাদা দরে ধরেছে কি? দর কোথা থেকে নিল? নিজের স্মৃতি থেকে লেখা দর পুরনো হতে পারে, তাই দর থাকবে config-এ, উৎস আর তারিখ সহ। আর output-এর সংখ্যা কি আসল call থেকে মাপা, নাকি আন্দাজ? চালু app-এ খরচ নিয়ন্ত্রণের কৌশল আসবে পরে, L18-এ।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। প্রতিটার পাশে লেখা আছে কীভাবে ধরবেন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>কেন ভুল</th><th>কীভাবে ধরবেন</th></tr></thead>
+<tbody>
+<tr><th>শব্দ বা অক্ষর গুনে token ধরা</th><td>Token শব্দও নয়, অক্ষরও নয়। বাংলায় ফারাকটা বড়।</td><td>Code-এ <code>len(</code> বা <code>split(</code> দিয়ে "token" গোনা হচ্ছে কি দেখুন।</td></tr>
+<tr><th>অন্য model-এর tokenizer দিয়ে গোনা</th><td>প্রতিটা model-এর tokenizer আলাদা, তাই সংখ্যাও আলাদা।</td><td><code>tiktoken</code> খুঁজুন। গোনা আর আসল call-এ একই model ID আছে কি মিলিয়ে নিন।</td></tr>
+<tr><th>ইংরেজি নমুনায় মেপে বাংলা app-এর বাজেট করা</th><td>একই কথায় বাংলায় বেশি token লাগে।</td><td>পরীক্ষার লেখাগুলো কোন ভাষায়, খুলে দেখুন।</td></tr>
+<tr><th>শুধু input গুনে খরচ বলা</th><td>Output-এর দর বেশি। কম token হয়েও সে bill-এর বড় ভাগ হতে পারে।</td><td>হিসাবে output-এর আলাদা লাইন আছে কি দেখুন।</td></tr>
+<tr><th>দর code-এর ভেতরে লিখে রাখা</th><td>দর বদলায়। AI স্মৃতি থেকে পুরনো দর লিখে দিতে পারে।</td><td>দর config-এ আছে কি, উৎস আর তারিখ সহ? Pricing পাতার সাথে মিলিয়ে নিন।</td></tr>
+<tr><th><code>max_tokens</code> ইংরেজি ধরে বসানো</th><td>বাংলা উত্তর মাঝপথে কেটে যায়, error ওঠে না।</td><td><code>stop_reason</code> log করুন। <code>"max_tokens"</code> এলে ছাদ কম পড়েছে।</td></tr>
+<tr><th>টুকরো দেখাতে গিয়ে ভাঙা চিহ্ন (�) আসা</th><td>কিছু tokenizer একটা অক্ষরের মাঝখানেও কাটে। টুকরো একা করে দেখালে তখন ভাঙা চিহ্ন আসে।</td><td>সব টুকরো জোড়া দিলে মূল লেখা হুবহু ফেরে কি দেখুন। Lab-এ এটা করবেন।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> এবার playground-এ token tab বানিয়ে নিজের বাক্যে আসল টুকরো আর আসল সংখ্যা দেখবেন, আর নিজের একটা prompt-এর খরচ বের করবেন।</p>
+<p><a href="L07-tokens-2.html">দ্বিতীয় ভাগে যান</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(() => {
+  const bn = (value) => String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+  const byId = (id) => document.getElementById(id);
+  // একই কথা, দুই ভাষা: বাক্য বদলালে টুকরো আর bar নতুন করে আঁকা হয়। "|" দিয়ে টুকরো আলাদা করা।
+  const PAIRS = [
+    { bn: "আম|ার| অ|র্ড|ার| ক|ো|থ|ায়|?", en: "Where| is| my| order|?" },
+    { bn: "৭| দ|িন|ের| ম|ধ্য|ে| ফ|ের|ত| দ|েও|য়া| য|ায়|।", en: "Returns| are| accepted| within| 7| days|." },
+    { bn: "স|ের|া| দ|াম|ে| ও|য়|্য|ার|ল|েস| হ|েড|ফ|োন", en: "Wireless| head|phones| at| the| best| price" },
+  ];
+  const LONGEST = 16;
+  const pairButtons = [...document.querySelectorAll("#pair-buttons .btn")];
+  function showPair(index) {
+    for (const lang of ["bn", "en"]) {
+      const pieces = PAIRS[index][lang].split("|");
+      const spans = pieces.map((piece) => Object.assign(document.createElement("span"), { className: "tok", textContent: piece }));
+      byId(`pair-${lang}`).replaceChildren(...spans);
+      byId(`pair-${lang}-bar`).style.setProperty("--v", (pieces.length / LONGEST) * 100);
+      byId(`pair-${lang}-n`).textContent = `${bn(pieces.length)}টা`;
+    }
+    pairButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  }
+  pairButtons.forEach((button, i) => button.addEventListener("click", () => showPair(i)));
+  // গতি: দুই সারিতেই এক ধাপে এক token দেখা দেয়।
+  const lanes = ["race-en", "race-bn"].map((id) => [...byId(id).children]);
+  const [enTotal, bnTotal] = lanes.map((lane) => lane.length);
+  const lastStep = Math.max(enTotal, bnTotal);
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raceTimer = null;
+  function showStep(step) {
+    lanes.forEach((lane) => lane.forEach((tok, i) => { tok.style.visibility = i < step ? "visible" : "hidden"; }));
+    const state = step >= lastStep ? " দুটোই শেষ।" : step >= enTotal ? " English শেষ, বাংলা এখনো লিখছে।" : "";
+    byId("race-status").textContent = `ধাপ ${bn(step)}: English ${bn(Math.min(step, enTotal))}/${bn(enTotal)}, বাংলা ${bn(Math.min(step, bnTotal))}/${bn(bnTotal)}।${state}`;
+  }
+  byId("race-go").addEventListener("click", () => {
+    clearInterval(raceTimer);
+    let step = calm ? lastStep : 0;
+    showStep(step);
+    if (calm) return;
+    raceTimer = setInterval(() => {
+      step += 1;
+      showStep(step);
+      if (step >= lastStep) clearInterval(raceTimer);
+    }, 220);
+  });
+  // খরচের calculator: দর প্রতি ১০ লাখ token-এ।
+  const fields = ["calc-req", "calc-tin", "calc-tout", "calc-pin", "calc-pout"].map(byId);
+  const readNumber = (field) => Math.max(0, Number(field.value) || 0);
+  const money = (amount) => {
+    const digits = amount < 1 ? 4 : 2;
+    return "$" + bn(amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+  };
+  function setSplit(prefix, inputPart, outputPart) {
+    const whole = inputPart + outputPart;
+    const inputShare = whole > 0 ? Math.round((inputPart / whole) * 100) : 0;
+    const outputShare = whole > 0 ? 100 - inputShare : 0;
+    for (const [side, share] of [["in", inputShare], ["out", outputShare]]) {
+      const segment = byId(`${prefix}-${side}`);
+      segment.style.setProperty("--v", share);
+      segment.textContent = `${bn(share)}%`;
+    }
+    return outputShare;
+  }
+  function updateCost() {
+    const [requests, tokensIn, tokensOut, priceIn, priceOut] = fields.map(readNumber);
+    const costIn = (tokensIn / 1e6) * priceIn;
+    const costOut = (tokensOut / 1e6) * priceOut;
+    const perDay = (costIn + costOut) * requests;
+    const tokenShare = setSplit("calc-tok", tokensIn, tokensOut);
+    const moneyShare = setSplit("calc-usd", costIn, costOut);
+    byId("calc-one").textContent = money(costIn + costOut);
+    byId("calc-day").textContent = money(perDay);
+    byId("calc-month").textContent = money(perDay * 30);
+    byId("calc-note").textContent = `Token-এর ${bn(tokenShare)}% output, আর টাকার ${bn(moneyShare)}%।`;
+  }
+  fields.forEach((field) => field.addEventListener("input", updateCost));
+  updateCost();
+})();
+</script>
+</body>
+</html>

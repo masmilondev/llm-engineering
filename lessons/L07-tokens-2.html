@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L07: Token ও tokenization: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L07-tokens-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Token ও tokenization: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L07</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২</span><span>দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: playground-এ token tab</h2>
+<p>প্রথম ভাগের টুকরোগুলো ছিল হাতে সাজানো নমুনা। এবার আসল tokenizer-এ নিজের লেখা কাটবেন। <a href="L06-next-token.html">L06-এ</a> বানানো playground-এ একটা নতুন tab যোগ হবে: <code>lab/playground/tabs/tokens.py</code>। সময় ৬০–৯০ মিনিট।</p>
+<p><strong>খরচ:</strong> Token গোনার call-এ টাকা লাগে না। আসল call লাগবে ৩–৪টা, ছোট model-এ, তাই খরচ কয়েক সেন্টের বেশি হওয়ার কথা নয়। ঠিক কত হল তা tab নিজেই দেখাবে। এই tab-এ local model চালাতে হয় না, শুধু তার tokenizer লাগে।</p>
+<figure class="visual">
+<p class="visual-title">Tab-এ যে তিনটা অংশ থাকবে</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>অংশ</th><th>কী দেখাবে</th><th>সংখ্যা কোথা থেকে আসে</th></tr></thead>
+<tbody>
+<tr><th>১. টুকরো দেখা</th><td>যেকোনো লেখার টুকরো, রঙে আলাদা করা, সাথে দুই রকম গোনা</td><td>টুকরো আর তার সংখ্যা: local model-এর tokenizer। Claude-এর সংখ্যা: API-র গোনার endpoint।</td></tr>
+<tr><th>২. ১০ জোড়ার তুলনা</th><td>আপনার ১০টা বাংলা আর ইংরেজি জোড়ার ছক আর bar chart</td><td>দুই tokenizer-ই, পাশাপাশি</td></tr>
+<tr><th>৩. নিজের prompt-এর খরচ</th><td>একটা আসল call-এর input, output, সময় আর খরচ</td><td>Response-এর <code>usage</code>, আর আপনার নিজের বসানো দর</td></tr>
+</tbody></table></div>
+<figcaption>প্রথম ভাগের "একই লেখা, দুই tokenizer" ছবিটাই এখানে চালু জিনিস হয়ে দাঁড়াবে।</figcaption>
+</figure>
+<ol class="steps">
+<li><strong>তিনটা অনুমান লিখুন।</strong> (ক) আপনার ১০ জোড়ায় গড়ে বাংলা বাক্যে ইংরেজির কত গুণ token লাগবে? (খ) Local tokenizer আর Claude কি একই বাক্যে একই সংখ্যা দেবে? (গ) আপনার নিজের prompt-এর এক call-এ টাকার বড় ভাগ input-এর হবে, নাকি output-এর?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="ক: কত গুণ? খ: মিলবে? গ: input নাকি output?"></li>
+<li><strong>১০ জোড়া বাক্য ঠিক করুন।</strong> নিজের কাজের জগৎ থেকে নিন: কয়েকটা customer-এর প্রশ্ন, কয়েকটা পণ্যের নাম বা বর্ণনার লাইন, কয়েকটা SEO শিরোনাম। প্রতিটার একটা বাংলা আর একটা ইংরেজি রূপ, অর্থ এক। অন্তত একটা জোড়ায় সংখ্যা আর চিহ্ন রাখুন (order নম্বর, দাম)। বাক্যগুলো আপনি লিখবেন, Claude নয়। কারণ মাপতে চাইছেন নিজের লেখা।</li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L07 (Token ও tokenization) lab করছি। আগে docs/syllabus/LABS.md পড়ো আর তার নিয়ম মানো। তারপর plan দেখাও। আমি হ্যাঁ বললে code লিখবে।
+
+লক্ষ্য: lab/playground/-এর Streamlit app-এ "Tokens" নামে একটা নতুন tab। সেখানে আমি নিজের লেখায় আসল tokenizer-এর টুকরো দেখব, বাংলা আর ইংরেজির token তুলনা করব, আর নিজের একটা prompt-এর আসল খরচ বের করব।
+
+ফাইল:
+- নতুন: lab/playground/tabs/tokens.py, তাতে render() function।
+- app.py-তে শুধু tab register করার এক লাইন। আগের tab-এর code বদলাবে না।
+- Local model-এর tokenizer নেবে lab/playground/models.py-র cache করা loader দিয়ে। দরকার হলে সেখানে শুধু tokenizer load করার ছোট একটা function যোগ করো। এই tab-এ model চালানো লাগবে না।
+- আমার বাক্যের ফাইল: lab/playground/data/sentence_pairs.csv (UTF-8; column: bn, en)।
+
+অংশ ১, টুকরো দেখা:
+- একটা লেখার ঘর। লেখা দিলে local tokenizer-এর প্রতিটা টুকরো পাশাপাশি আলাদা রঙে দেখাও। টুকরোর ভেতরের ফাঁকা জায়গাও যেন বোঝা যায়। নিচে মোট টুকরোর সংখ্যা।
+- শুধু লেখার নিজের টুকরো গুনবে। Tokenizer শুরুতে বা শেষে বিশেষ token জুড়লে সেগুলো গোনায় ধরবে না।
+- কোনো টুকরো একা করে দেখালে ভাঙা চিহ্ন (�) এলে লুকিয়ো না। সেটা চিহ্নিত করে দেখাও আর এক লাইনে কারণ লেখো। সব টুকরো জোড়া দিলে মূল লেখা হুবহু ফেরত আসে কি না, তার একটা ✓ বা ✗ দেখাও।
+- একই লেখার Claude-এর token সংখ্যা দেখাও, anthropic SDK-র token গোনার endpoint দিয়ে। কোনো আন্দাজের সূত্র বা অন্য tokenizer library দিয়ে নয়।
+- গোনার endpoint-এর সংখ্যায় আমার লেখার বাইরে message-এর কাঠামোর কিছু token থাকে। খুব ছোট একটা message গুনে সেই স্থির অংশটা মাপো। তারপর দুটোই দেখাও: মোট সংখ্যা, আর স্থির অংশ বাদ দিয়ে শুধু লেখার সংখ্যা। কীভাবে মাপলে তা tab-এ এক লাইনে লেখো।
+
+অংশ ২, ১০ জোড়ার তুলনা:
+- sentence_pairs.csv আমি নিজে ভরব। Tab-এ সম্পাদনা করা যায় এমন একটা ছক দাও, যা ওই ফাইলে save হয়। তুমি নিজে কোনো বাক্য বানিয়ে ভরবে না। ফাইল না থাকলে শুধু header দিয়ে বানাও।
+- একটা বোতাম চাপলে প্রতিটা জোড়ার জন্য দেখাও: local tokenizer-এ বাংলা আর ইংরেজির token, Claude-এর গোনায় বাংলা আর ইংরেজির token (স্থির অংশ বাদ দিয়ে), আর দুই ক্ষেত্রেই বাংলা ÷ ইংরেজি অনুপাত।
+- নিচে একটা bar chart (প্রতি জোড়ায় বাংলা বনাম ইংরেজি) আর দুই tokenizer-এর গড় অনুপাত।
+- API call যাবে শুধু বোতাম চাপলে। ফল cache করো, যাতে পাতায় অন্য কিছু নাড়ালে নতুন call না যায়।
+
+অংশ ৩, নিজের prompt-এর খরচ:
+- দুটো লেখার ঘর: system prompt আর user message। আরও তিনটা ঘর: input-এর দর, output-এর দর (প্রতি ১০ লাখ token-এ ডলার), আর দিনে কতগুলো request।
+- দরের ঘর শুরুতে খালি থাকবে। আমি pricing পাতা দেখে নিজে বসাব। তুমি code-এ বা default হিসেবে কোনো দর লিখবে না।
+- "চালাও" বোতাম চাপলে: আগে গোনার endpoint দিয়ে input-এর আগাম সংখ্যা, তারপর একটা আসল call। দেখাও: আগাম সংখ্যা, response-এর usage থেকে input_tokens আর output_tokens, stop_reason, লাগা সময় (সেকেন্ডে), এক call-এর খরচ (input আর output আলাদা লাইনে), আর দিনে ও মাসে (৩০ দিন) খরচ।
+- Model উত্তরের আগে thinking করলে তার token output-এ ধরা হয়, আর max_tokens-এর ছাদেও ধরা হয়। তাই max_tokens যথেষ্ট বড় রাখো, আর stop_reason "max_tokens" এলে tab-এ সতর্ক করো। usage-এ thinking-এর token আলাদা করে থাকলে সেটা আলাদা দেখাও।
+
+Model আর key:
+- একটা চলতি ছোট, সস্তা Claude model নাও। Model ID এক জায়গায় রাখো, lab/playground/models.py-তে, যাতে পরের tab-গুলোও সেখান থেকেই নেয়। গোনা আর আসল call, দুটোতেই সেই একই ID যাবে। কোন model নিলে তা tab-এর উপরে দেখাও।
+- Key আসবে repo-র মূলের .env থেকে (ANTHROPIC_API_KEY)। Key কোথাও print করবে না, commit-ও করবে না।
+
+যা বানিয়ে লিখবে না: আমার বাক্য, কোনো দর, কোনো ফল বা সংখ্যা। Call ব্যর্থ হলে error-টা দেখাও, আন্দাজের সংখ্যা বসিয়ো না।
+
+শেষ মানে: PowerShell-এ uv run streamlit run lab/playground/app.py চালালে Tokens tab খোলে, তিন অংশই কাজ করে, আর আগের tab (next token) আগের মতোই চলে। শেষে বলো কোন কোন ফাইল বদলালে, আর আমি নিজে কী কী পরীক্ষা করে দেখব।</pre></li>
+<li><strong>Tab চালু করে দেখুন।</strong> PowerShell-এ চালান <code>uv run streamlit run lab/playground/app.py</code>, তারপর Tokens tab খুলুন।
+<ul>
+<li>প্রথম অংশে "Where is my order?" আর "আমার অর্ডার কোথায়?" বসান। প্রথম ভাগের হাতে সাজানো ভাগের সাথে আসল ভাগ কোথায় মিলল, কোথায় মিলল না?</li>
+<li>একটা order নম্বর, একটা দাম আর একটা URL বসান। সংখ্যা আর চিহ্ন কয়টা টুকরো খেল?</li>
+<li>দ্বিতীয় অংশে নিজের ১০ জোড়া লিখে বোতাম চাপুন। বাংলা ÷ ইংরেজি অনুপাত কি সব জোড়ায় একই? কোন ধরনের বাক্যে সবচেয়ে বেশি?</li>
+<li>একই বাক্যে local tokenizer আর Claude-এর সংখ্যা পাশাপাশি দেখুন। দুটো আলাদা হওয়ারই কথা, কারণ প্রতিটা model-এর নিজের tokenizer। কোনটায় বাংলার অনুপাত বেশি?</li>
+<li>তৃতীয় অংশে নিজের একটা আসল prompt দিন, যেমন আপনার দোকানের support-এর নির্দেশ আর একটা আসল প্রশ্ন। Tab-এর উপরে যে model-এর নাম লেখা, <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতা</a> থেকে তার দুটো দর বসান। টাকার বড় ভাগ কোনটার: input, নাকি output?</li>
+<li>Output-এর সংখ্যা দেখা উত্তরের তুলনায় বেশি মনে হলে কারণ thinking। কিছু model উত্তর লেখার আগে নিজে ভেবে নেয়, আর সেই ভাবনার token-ও output হিসেবে bill হয়। এর কথা আসবে <a href="L12-hallucination-1.html">L12-এ</a>।</li>
+</ul></li>
+<li><strong>একটা জিনিস বদলান।</strong> তৃতীয় অংশে একই prompt দুবার চালান। একবার user message-এর শেষে লিখুন "উত্তর ইংরেজিতে দাও", আরেকবার "উত্তর বাংলায় দাও"। দুবারের output token, সময় আর খরচ টুকে রাখুন। কোনটা কতটা বাড়ল? Thinking-এর token আলাদা দেখালে তুলনা করুন শুধু উত্তরের অংশটা। সময় থাকলে প্রথম অংশে রোমান হরফে বাংলা ("amar order kothay") বসিয়ে দেখুন: বাংলা হরফ, রোমান হরফ আর ইংরেজি, তিনটার মধ্যে কোনটা সবচেয়ে কম token নেয়?</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong> Claude বলবে সব চলছে। নিজে দেখুন:
+<ul>
+<li>ছোট একটা ইংরেজি বাক্যের রঙিন টুকরো হাতে গুনুন। Tab-এর সংখ্যার সাথে মেলে?</li>
+<li>বাংলা বাক্যে "জোড়া দিলে মূল লেখা ফেরে" চিহ্নটা ✓ আছে? ছকে বাংলা লেখা ঠিকঠাক, নাকি হিজিবিজি? হিজিবিজি মানে ফাইল UTF-8-এ পড়া হয়নি।</li>
+<li>Claude Code-কে বলুন token গোনার লাইনটা দেখাতে। সেখানে কি SDK-র গোনার endpoint ডাকা হচ্ছে? Model ID কি আসল call-এর সাথে একই? Code-এ <code>tiktoken</code> বা অক্ষর গুনে ভাগ করার কিছু আছে?</li>
+<li>তৃতীয় অংশে আগাম সংখ্যা আর <code>usage</code>-এর <code>input_tokens</code> পাশাপাশি দেখুন। দুটো সমান বা খুব কাছাকাছি হওয়ার কথা। অনেক ফারাক হলে জিজ্ঞেস করুন গোনার সময় system prompt বাদ পড়েছে কি না।</li>
+<li>এক call-এর খরচ নিজে কষুন: token ÷ ১০,০০,০০০ × দর, input আর output আলাদা। Tab-এর সাথে মেলে? দর বদলালে খরচ বদলায়? Code-এ কোনো দর লেখা নেই তো?</li>
+<li>পাতার অন্য একটা ঘরে কিছু লিখুন। ১০ জোড়ার গোনা কি আবার চলল? চললে cache কাজ করছে না।</li>
+<li>আগের tab (next token) খুলে দেখুন এখনো চলে। আর <code>git status</code>-এ <code>.env</code> নেই তো?</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> Tokens tab খোলে; ছক আর chart-এ আপনার নিজের ১০ জোড়ার আসল সংখ্যা আছে; নিজের একটা prompt-এর এক call আর মাসের খরচ বের করেছেন; উপরের যাচাইগুলো নিজে করেছেন; আর তিনটা অনুমানের পাশে আসল ফল লিখে রেখেছেন।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Token ও tokenization" lesson আর তার lab শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। যেখানে পারো, আমার lab-এর আসল সংখ্যা জিজ্ঞেস করো। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. Token কী, আর কেন token শব্দের সমান নয়। একটা উদাহরণ সহ।
+২. একই কথা বাংলায় লিখলে কেন ইংরেজির চেয়ে বেশি token লাগে।
+৩. Claude-এ পাঠানোর আগে token কীভাবে গুনব, আর কেন শব্দ গুনে বা অন্য tokenizer দিয়ে হবে না।
+৪. Token কোন তিনটা জিনিস ঠিক করে, প্রতিটার একটা করে উদাহরণ।
+৫. Input আর output token-এর দাম আলাদা হলে খরচের হিসাব কীভাবে করব, আর আমার lab-এর prompt-এ টাকার বড় ভাগ কোনটার ছিল।
+
+যাচাইয়ের মূল কথা:
+- Token লেখার টুকরো: আস্ত শব্দ, শব্দের অংশ বা চিহ্ন। Tokenizer লেখাকে টুকরোয় কাটে, প্রতিটা টুকরোর একটা নম্বর আছে, model নম্বরের সারি নিয়ে কাজ করে।
+- Tokenizer-এর টুকরোর তালিকা বানানো হয়েছে এমন লেখা থেকে যার বড় অংশ ইংরেজি। তাই চেনা ইংরেজি শব্দ আস্ত টুকরো পায়, বাংলা শব্দ ছোট টুকরোয় ভাঙে। কত গুণ বেশি তার বাঁধা সংখ্যা নেই, মেপে নিতে হয়।
+- প্রতিটা model-এর নিজের tokenizer। Claude-এর জন্য গুনতে হয় API-র token গোনার endpoint দিয়ে, যে model ব্যবহার হবে তার ID দিয়ে। Input আগে গোনা যায়। Output জানা যায় শুধু আসল call-এর usage থেকে।
+- Token ঠিক করে খরচ (দাম token গুনে), গতি (output এক token করে লেখা হয়) আর সীমা (context window আর max_tokens token-এ মাপা)।
+- খরচ = input token × input-এর দর + output token × output-এর দর, দর প্রতি ১০ লাখ token-এ। Output-এর দর বেশি, তাই কম token হয়েও সে bill-এর বড় ভাগ হতে পারে।
+- BPE algorithm-এর ধাপ বা tokenizer train করা নিয়ে প্রশ্ন কোরো না। ওগুলো এই lesson-এর বাইরে।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>"অর্ডার" একটাই শব্দ। তবু এটা কয়েকটা token হয় কেন?</summary><p>Tokenizer-এর তালিকায় এই শব্দের আস্ত টুকরো নেই। তাই সে শব্দটাকে তালিকায় থাকা ছোট ছোট টুকরোয় ভাঙে। Token গোনা হয় টুকরো ধরে, শব্দ ধরে নয়।</p></details></li>
+<li><details class="ask"><summary>আপনার app বাংলায় চলবে। Claude Code ইংরেজি নমুনা দিয়ে মেপে মাসের খরচ বলল। সমস্যা কোথায়, আর কী করবেন?</summary><p>হিসাবটা কম আসবে, কারণ একই কথায় বাংলায় বেশি token লাগে। আসল বাংলা নমুনা দিয়ে আবার মাপাতে হবে, input আর output দুটোই।</p></details></li>
+<li><details class="ask"><summary>পাঠানোর আগে input কত token তা কীভাবে জানবেন? Output-এর বেলায়?</summary><p>Input: Claude API-র token গোনার endpoint দিয়ে, যে model-এ পাঠাবেন তার ID দিয়ে। Output আগে জানা যায় না। কয়েকটা আসল call চালিয়ে <code>usage</code> থেকে গড় নিতে হয়।</p></details></li>
+<li><details class="ask"><summary>Lab-এ local tokenizer আর Claude একই বাক্যে আলাদা সংখ্যা দিল। কোনটা ভুল?</summary><p>কোনোটাই নয়। প্রতিটা model-এর নিজের tokenizer, তাই সংখ্যা আলাদা। Claude-এর bill-এর হিসাবে শুধু Claude-এর সংখ্যাই চলবে।</p></details></li>
+<li><details class="ask"><summary>এক call-এ input ২,০০০ token, output ৪০০ token। Output-এর দর input-এর পাঁচ গুণ হলে টাকার ভাগ কেমন দাঁড়ায়?</summary><p>আধাআধি। ৪০০ output token-এর দাম ২,০০০ input token-এর সমান (৪০০ × ৫ = ২,০০০)। Token-এ output মাত্র ছয় ভাগের এক ভাগ, কিন্তু টাকায় অর্ধেক।</p></details></li>
+<li><details class="ask"><summary>Bot-এর বাংলা উত্তর মাঝ-বাক্যে থেমে যাচ্ছে, কোনো error নেই। প্রথমে কী দেখবেন?</summary><p>Response-এর <code>stop_reason</code>। সেটা <code>"max_tokens"</code> হলে উত্তরের ছাদ কম পড়েছে। ছাদটা বাংলা উত্তর মেপে বাড়ান, অথবা prompt-এ ছোট উত্তর চান।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>যা করবেন</th></tr></thead>
+<tbody>
+<tr><td>Client জানতে চায় মাসে কত খরচ হবে</td><td>আসল নমুনা input গোনার endpoint-এ গুনুন। ১০–২০টা আসল call থেকে output-এর গড় নিন। দুই দর আলাদা ধরে গুণ করুন।</td></tr>
+<tr><td>App বাংলায় চলবে</td><td>বাংলা নমুনা দিয়েই মাপুন। ইংরেজির হিসাব ধরবেন না।</td></tr>
+<tr><td>Model বদলাচ্ছেন</td><td>নতুন model-এর ID দিয়ে আবার গুনুন। পুরনো সংখ্যা চলবে না।</td></tr>
+<tr><td>উত্তর মাঝপথে কেটে যাচ্ছে</td><td><code>stop_reason</code> দেখুন। <code>"max_tokens"</code> হলে ছাদ বাড়ান, বাংলা উত্তর মেপে।</td></tr>
+<tr><td>উত্তর আসতে দেরি হচ্ছে</td><td>ছোট উত্তর চান। সময়ের বড় অংশ যায় output লিখতে।</td></tr>
+<tr><td>Bill হঠাৎ বেড়েছে</td><td><code>usage</code> থেকে input আর output আলাদা করে দেখুন কোনটা বেড়েছে। টাকার ভাগ দেখুন, token-এর ভাগ নয়।</td></tr>
+<tr><td>Claude Code token গোনার code লিখেছে</td><td><code>tiktoken</code>, <code>len(</code> আর <code>split(</code> খুঁজুন। গোনার endpoint আর একই model ID আছে কি দেখুন।</td></tr>
+<tr><td>শুধু মোটা একটা ধারণা দরকার</td><td>আন্দাজ চলে। কিন্তু বাজেট বা দামের কথা দেওয়ার আগে মেপে নিন।</td></tr>
+</tbody></table></div>
+<p>হিসাব: খরচ = (input token ÷ ১০ লাখ) × input-এর দর + (output token ÷ ১০ লাখ) × output-এর দর। দর সব সময় <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতা</a> থেকে, স্মৃতি থেকে নয়।</p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপের lab থেকে একটা post বানাতে পারেন।</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> Tokens tab-এর bar chart, যেখানে আপনার ১০ জোড়ায় বাংলা আর ইংরেজির token পাশাপাশি। চাইলে সাথে একটা বাংলা বাক্যের রঙিন টুকরোর screenshot। Customer-এর আসল নাম বা তথ্য থাকলে ঢেকে দিন।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> আপনার নিজের মাপা অনুপাত (বাংলায় গড়ে কত গুণ token লাগল), আর কোথায় অনুমান মেলেনি। কোন model আর কোন tokenizer-এ মেপেছেন তা লিখে দিন, কারণ অন্য model-এ সংখ্যা আলাদা হবে।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "একই কথা বাংলায় লিখলে AI-এর কাছে তার দাম কত? নিজের ১০টা বাক্যে মেপে দেখলাম।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I measured what the same sentence costs an LLM in Bangla vs English, using 10 of my own sentences."</li>
+</ul>
+<p>যা মেপেছেন শুধু তা-ই লিখুন। ১০টা বাক্যের ফলকে সব বাংলা লেখার নিয়ম বলে দাবি করবেন না।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L08, Embedding: অর্থকে সংখ্যায় রূপ দেওয়া।</strong> এগোনোর আগে দেখে নিন: Tokens tab চলছে, নিজের ১০ জোড়ার ফল দেখেছেন, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="L08-embeddings-1.html">L08-এ যান</a> · <a href="L07-tokens-1.html">প্রথম ভাগে ফিরুন</a> · <a href="../tracker.html">সব ধাপের তালিকা</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

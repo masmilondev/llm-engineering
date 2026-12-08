@@ -33,7 +33,7 @@ export default {
     { id: "L05", phase: 0, week: 1, depth: "deep", status: "written", file: "lessons/L05-learning-in-public-1.html", title: "শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি" },
 
     { id: "L06", phase: 1, week: 2, depth: "concept", status: "written", file: "lessons/L06-next-token.html", title: "LLM মানে পরের token অনুমান করার যন্ত্র" },
-    { id: "L07", phase: 1, week: 2, depth: "deep", status: "pending", file: "", title: "Token ও tokenization" },
+    { id: "L07", phase: 1, week: 2, depth: "deep", status: "written", file: "lessons/L07-tokens-1.html", title: "Token ও tokenization" },
     { id: "L08", phase: 1, week: 2, depth: "deep", status: "pending", file: "", title: "Embedding: অর্থকে সংখ্যায় রূপ দেওয়া" },
     { id: "L09", phase: 1, week: 2, depth: "concept", status: "pending", file: "", title: "Attention ও Transformer, অঙ্ক ছাড়া" },
     { id: "L10", phase: 1, week: 3, depth: "deep", status: "pending", file: "", title: "Context window ও model-এর স্মৃতি" },
