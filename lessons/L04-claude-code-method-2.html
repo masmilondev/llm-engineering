@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L04: Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L04-claude-code-method-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L04</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span>দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: একই feature, দুই রকম brief</h2>
+<p>প্রথম ভাগের delivery charge feature-টা এবার সত্যিই বানাবেন, দুইবার। একবার এক লাইনের অনুরোধে, একবার plan সহ পরিষ্কার brief-এ। তারপর দুই ফল মেপে পাশাপাশি রাখবেন। সময় ৬০–৯০ মিনিট। API key লাগবে না; খরচ যায় Claude Code-এর নিজের ব্যবহার থেকে (session-এ <code>/usage</code> দিলে দেখা যায়)। সব command PowerShell-এ, repo-র মূল folder থেকে। তৈরি হবে <code>lab/L04-two-briefs/</code>: ভেতরে <code>vague/</code>, <code>clear/</code> আর তুলনার পাতা <code>report.html</code>।</p>
+<figure class="visual">
+<p class="visual-title">Lab-এর পথ। Claude Code-এর প্রতিটা ধাপ আলাদা session-এ।</p>
+<ol class="flow">
+<li>শুরুর অবস্থা<span class="flow-who">session ১</span></li>
+<li>অস্পষ্ট অনুরোধ<span class="flow-who">session ২</span></li>
+<li>পরিষ্কার brief, plan সহ<span class="flow-who">session ৩</span></li>
+<li>তুলনার পাতা<span class="flow-who">session ৪</span></li>
+<li class="flow-mine">দাবি যাচাই, ভুল ঢুকিয়ে দেখা<span class="flow-who">আপনি</span></li>
+<li>নতুন চোখে review<span class="flow-who">session ৫</span></li>
+</ol>
+<figcaption>নতুন session নিতে <code>/clear</code> দিন, বা নতুন terminal-এ Claude Code খুলুন। তাহলে এক ধাপের কথা অন্য ধাপের ফলে মেশে না।</figcaption>
+</figure>
+<ol class="steps">
+<li><strong>অনুমান লিখুন।</strong> তিনটা: (ক) কোনটা আগে "হয়ে গেছে" বলবে, (খ) ছয়টা order-এর কয়টায় অস্পষ্ট অনুরোধের code ঠিক উত্তর দেবে, (গ) পরিষ্কার brief-এ মোট সময় কম লাগবে নাকি বেশি।
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="ক, খ, গ: আপনার তিন অনুমান"></li>
+<li><strong>শুরুর অবস্থা বানান (session ১)।</strong> দুই folder-এ হুবহু একই ছোট cart, যাতে তুলনাটা ন্যায্য হয়। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি একটা পরীক্ষা করব: একই ছোট feature দুই রকম অনুরোধে বানিয়ে তুলনা। তার জন্য শুরুর অবস্থা বানাও।
+
+বানাও: lab/L04-two-briefs/ folder-এ দুটো sub-folder, vague/ আর clear/। দুটোতেই হুবহু একই দুই ফাইল:
+- cart.py: একটা ছোট Cart class। তাতে পণ্য যোগ করা যায় (নাম, দাম টাকায় পূর্ণ সংখ্যা, পরিমাণ), আর subtotal() পণ্যের মোট দাম ফেরত দেয়। Delivery charge নিয়ে কিছু থাকবে না।
+- test_cart.py: subtotal-এর ২টা test (pytest)।
+
+সীমা:
+- এই folder-এর বাইরে শুধু pyproject.toml আর uv.lock বদলাতে পারো, তাও শুধু pytest না থাকলে uv দিয়ে dev dependency হিসেবে যোগ করার জন্য।
+- দুই folder-এর test যেন আলাদা আলাদা command-এ চালানো যায়।
+
+"শেষ" মানে:
+- দুই folder-এর cart.py হুবহু এক, test_cart.py-ও।
+- দুই folder-এই ২টা করে test pass করে। Command আর তার output দেখাও।
+- শুধু এই কাজের ফাইলগুলো commit করো, message: "L04 lab: শুরুর অবস্থা"। Push করবে না।
+- শেষে বলো প্রতিটা folder-এর test কোন command-এ চালাব।</pre>
+Claude যে command বলল সেটা নিজে দুই folder-এই চালান। দুটোতেই ২টা test pass করলে এগোন।</li>
+<li><strong>অস্পষ্ট অনুরোধ চালান (session ২)।</strong> ফোনের stopwatch চালু করুন, তারপর শুধু এই এক লাইন দিন:
+<pre class="brief">lab/L04-two-briefs/vague folder-এর cart-এ delivery charge যোগ করো।</pre>
+কিছু শোধরাবেন না। Claude প্রশ্ন করলে কয়টা করল গুনে রাখুন, আর উত্তরে লিখুন "তুমি যা ভালো মনে করো"। সে "হয়ে গেছে" বললে সময়টা লিখুন, আর তার শেষ message-এর দাবিগুলো টুকে রাখুন।</li>
+<li><strong>পরিষ্কার brief চালান (session ৩)।</strong> Stopwatch আবার শূন্য থেকে। এবার পুরো brief:
+<pre class="brief">লক্ষ্য: lab/L04-two-briefs/clear/cart.py-এর Cart-এ delivery charge যোগ করো, যাতে checkout-এ পণ্যের দাম, delivery charge আর মোট টাকা আলাদা করে পাওয়া যায়।
+
+নিয়ম (আমার দোকানের, নিজে থেকে বদলাবে না):
+- এলাকা "dhaka" হলে charge ৬০ টাকা, "outside" হলে ১২০ টাকা।
+- পণ্যের মোট দাম ১,৫০০ টাকা বা তার বেশি হলে charge ০।
+- Cart খালি হলে charge ০, মোট ০।
+- এলাকা অন্য কিছু হলে error দেবে। আন্দাজে কোনো charge বসাবে না।
+
+সীমা:
+- শুধু lab/L04-two-briefs/clear/-এর cart.py আর test_cart.py বদলাবে। lab/L04-two-briefs/vague/ খুলবে না, পড়বেও না।
+- নতুন library নয়। টাকা সব জায়গায় পূর্ণ সংখ্যা (int)।
+- আগের দুটো test বদলাবে না, মুছবে না।
+
+"শেষ" মানে: নিচের ছয়টা order-এর প্রতিটার জন্য একটা করে test আছে, আর আগের দুটো সহ সব test pass করে।
+১. পণ্য ৮০০ টাকা, dhaka: charge ৬০, মোট ৮৬০
+২. পণ্য ৮০০ টাকা, outside: charge ১২০, মোট ৯২০
+৩. পণ্য ১,৪৯৯ টাকা, dhaka: charge ৬০, মোট ১,৫৫৯
+৪. পণ্য ১,৫০০ টাকা, outside: charge ০, মোট ১,৫০০
+৫. খালি cart, dhaka: charge ০, মোট ০
+৬. পণ্য ৮০০ টাকা, এলাকা "moon": error
+
+কাজের ধরন:
+- আগে শুধু plan দেখাও: কোন ফাইলে কী বদলাবে, কোন function, কোন test। আমি "ঠিক আছে" বলার আগে কোনো ফাইল বদলাবে না।
+- কোনো নিয়ম পরিষ্কার না লাগলে আন্দাজ না করে আমাকে জিজ্ঞেস করো।
+- কাজ শেষে প্রমাণ দাও: test চালানোর command আর তার পুরো output, আর কোন কোন ফাইল বদলেছে তার তালিকা। Commit করবে না।</pre>
+Plan এলে তিনটা জিনিস মেলান: প্রতিটা নিয়ম আছে কি, সীমার বাইরের কোনো ফাইল আছে কি, পরীক্ষার ধাপ আছে কি। ভুল পেলে এক বাক্যে শোধরান, ঠিক থাকলে "ঠিক আছে" লিখুন। কাজ শেষে সময়টা লিখুন, plan পড়ার সময় সহ।</li>
+<li><strong>তুলনার পাতা বানান (session ৪)।</strong> বন্ধনীর জায়গায় নিজের মাপা সংখ্যা বসিয়ে এই brief দিন:
+<pre class="brief">lab/L04-two-briefs/-এ দুটো folder আছে: vague/ আর clear/। একই শুরুর code থেকে দুটোতেই delivery charge যোগ হয়েছে, দুই রকম অনুরোধে। দুটোর তুলনার পাতা বানাও। দুই folder-এর কোনো ফাইল বদলাবে না।
+
+বানাও: lab/L04-two-briefs/compare.py। চালালে lab/L04-two-briefs/report.html তৈরি হবে। তাতে দুই column (vague, clear) আর এই সারিগুলো:
+- "L04 lab: শুরুর অবস্থা" commit-এর পর কয়টা ফাইল বদলেছে বা নতুন হয়েছে, কত লাইন যোগ, কত লাইন বাদ। সংখ্যা git থেকে নেবে।
+- কয়টা test আছে; চালালে কয়টা pass, কয়টা fail।
+- নিচের ছয়টা order-এর প্রতিটার জন্য এক সারি: যে উত্তর এল, আর সেটা ঠিক (✓) নাকি ভুল (✗)।
+- লাগা সময় (আমি নিজে মেপেছি): vague [ ] মিনিট, clear [ ] মিনিট।
+- Claude কয়টা প্রশ্ন করেছিল (আমি গুনেছি): vague [ ], clear [ ]।
+
+ছয়টা order আর ঠিক উত্তর ("dhaka" মানে ঢাকার ভেতরে, "outside" মানে ঢাকার বাইরে):
+১. পণ্য ৮০০ টাকা, dhaka: charge ৬০, মোট ৮৬০
+২. পণ্য ৮০০ টাকা, outside: charge ১২০, মোট ৯২০
+৩. পণ্য ১,৪৯৯ টাকা, dhaka: charge ৬০, মোট ১,৫৫৯
+৪. পণ্য ১,৫০০ টাকা, outside: charge ০, মোট ১,৫০০
+৫. খালি cart, dhaka: charge ০, মোট ০
+৬. পণ্য ৮০০ টাকা, এলাকা "moon": error
+
+নিয়ম:
+- vague/-এর code যেভাবে লেখা সেভাবেই ডাকবে। এলাকা অন্যভাবে নিলে সবচেয়ে কাছের মানটা দাও, আর কী দিলে তা পাতায় লেখো। ডাকার উপায় না থাকলে ✗ দিয়ে কারণ লেখো।
+- কোনো সংখ্যা আন্দাজে লিখবে না। যা মাপা যায়নি সেখানে "মাপা হয়নি" লেখো।
+- বাইরের library বা network ছাড়া খোলে এমন HTML। লেখা বাংলায়।
+- শেষ মানে: compare.py তুমি নিজে একবার চালিয়েছ, report.html তৈরি হয়েছে, আর তাতে দুই column-এ উপরের সব সারি আছে।
+- শেষে বলো compare.py কোন command-এ চালাব আর report.html কীভাবে খুলব।</pre>
+পাতাটা খুলে এগুলো দেখুন:
+<ul>
+<li>অস্পষ্ট অনুরোধে Claude charge-এর কোন নিয়ম নিজে বানাল? ছয়টার কয়টা আপনার নিয়মের সাথে মিলল?</li>
+<li>কোনটায় বেশি ফাইল আর বেশি লাইন বদলেছে? দুই diff নিজে খুলে পড়ুন (<code>git diff -- lab/L04-two-briefs/vague</code>, তারপর <code>clear</code>)। কোনটা পড়া সহজ?</li>
+<li>দুই জায়গার test কী পরীক্ষা করে? সংখ্যায় বেশি মানেই ভালো নয়।</li>
+<li>কোনটা আগে "হয়ে গেছে" বলল, আর কোনটা আগে সত্যিই ঠিক হল? দুটো আলাদা প্রশ্ন।</li>
+<li>Claude প্রশ্ন করে থাকলে, সেগুলো কি পরিষ্কার brief-এর অংশগুলোর সাথে মেলে?</li>
+</ul>
+ফল যা-ই আসুক, সেটাই আপনার finding। অস্পষ্ট অনুরোধও কখনো কাছাকাছি চলে আসে। তখন দেখুন, ঠিক নিয়মটা শেষ পর্যন্ত কার কাছ থেকে এল।</li>
+<li><strong>Claude-এর দাবি নিজে চালিয়ে যাচাই করুন।</strong> ধাপ ৩ আর ৪-এ টুকে রাখা দাবিগুলো ধরে:
+<ul>
+<li><strong>"এতগুলো test pass করেছে":</strong> ধাপ ২-এর command দুই folder-এ নিজে চালান। সংখ্যা Claude-এর কথার সাথে মেলে?</li>
+<li><strong>"এই ফাইলগুলো বদলেছি":</strong> <code>git status --short lab/L04-two-briefs</code> চালান। <code>clear/</code>-এ সীমার বাইরের কোনো ফাইল আছে?</li>
+<li><strong>"ছয়টা order-এর test আছে":</strong> <code>clear/test_cart.py</code> খুলে <code>860</code>, <code>920</code> আর <code>1559</code> সংখ্যা তিনটা খুঁজুন। না পেলে Claude-কে জিজ্ঞেস করুন কোন test কোন order পরীক্ষা করে। আগের দুটো test আগের মতোই আছে?</li>
+<li><strong>report.html নিজেও একটা দাবি:</strong> তার ফাইলের সংখ্যা আর test-এর সংখ্যা উপরের দুই command-এর ফলের সাথে মেলান।</li>
+</ul></li>
+<li><strong>একটা জিনিস বদলান: ইচ্ছা করে ভুল ঢোকান।</strong> <code>clear/cart.py</code>-তে free delivery-র সীমার সংখ্যাটা <code>1500</code> থেকে <code>1400</code> করুন, save করুন, test আবার চালান। অন্তত একটা test fail করার কথা (৩ নম্বর order)। কোনোটা fail না করলে test ওই নিয়ম পরীক্ষাই করছে না। এবার সংখ্যাটা <code>1500</code>-এ ফিরিয়ে আবার চালান: সব pass। একই কাজ <code>vague/</code>-এ করুন: charge ঠিক করে এমন একটা সংখ্যা বদলান। তার test ভুলটা ধরল?</li>
+<li><strong>নতুন চোখে review করান (session ৫)।</strong> নিচের লেখার শেষে ধাপ ৪-এর পুরো brief জুড়ে দিন:
+<pre class="brief">lab/L04-two-briefs/clear/-এ "L04 lab: শুরুর অবস্থা" commit-এর পর যা বদলেছে তার diff review করো। কোনো ফাইল বদলাবে না।
+
+নিচের brief-এর সাথে মিলিয়ে দেখো: প্রতিটা নিয়ম code-এ আছে কি না, ছয়টা order-এর প্রতিটার test আছে কি না, আর সীমার বাইরে কিছু বদলেছে কি না। শুধু সঠিকতার ফাঁক বলো; লেখার ধরন নিয়ে কিছু বলবে না। প্রতিটা ফাঁকের সাথে ফাইল আর লাইন দাও। ফাঁক না পেলে সেটাই বলো, জোর করে কিছু খুঁজবে না।
+
+[এখানে ধাপ ৪-এর পুরো brief paste করুন]</pre>
+Reviewer-এর কথাও দাবি। সে কোনো ফাঁক বললে ওই ফাইলের ওই লাইন খুলে নিজে দেখুন, তারপর ঠিক করাবেন কি না ঠিক করুন।</li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> report.html খোলে আর তাতে দুই column-এ ছয়টা order-এর ফল আছে; test নিজে চালিয়ে Claude-এর সংখ্যার সাথে মিলিয়েছেন; ইচ্ছা করে ঢোকানো ভুলটা <code>clear/</code>-এর অন্তত একটা test ধরেছে; আর তিন অনুমানের পাশে আসল ফল লিখেছেন।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন, নতুন session-এ। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review" lesson শেষ করেছি। নিচের ছয়টা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো, প্রতিটায় একটা উদাহরণ সহ। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. ভালো brief-এর তিন অংশ কী, আর কোনটা বাদ গেলে কী হয়।
+২. Code-এর আগে plan কেন, আর plan পড়ার সময় কী মেলাব।
+৩. "সব test pass করেছে" দাবিটা আমি কীভাবে যাচাই করব।
+৪. কখন শোধরানো বন্ধ করে নতুন session নেব।
+৫. কোন দুই কাজ একসাথে দুই session-এ চালানো যায়, কোন দুটো যায় না।
+৬. কোন ধরনের কাজ Claude Code-কে পুরোপুরি ছেড়ে দেব না, আর তখন কী করব।
+
+যাচাইয়ের মূল কথা:
+- Brief: লক্ষ্য (কী চাই, কেন), সীমা (কী চলবে না), "শেষ" মানে কী (কী দেখে বুঝব হয়ে গেছে)। যা বলা হয়নি তা Claude আন্দাজে ভরে। "শেষ" না থাকলে ফলকে ভুল বলার মাপকাঠি থাকে না।
+- Plan: ভুল বোঝা ধরার সবচেয়ে সস্তা জায়গা। মেলাব: প্রতিটা নিয়ম আছে কি, সীমার বাইরের ফাইল আছে কি, পরীক্ষার ধাপ আছে কি। এক বাক্যে বলা যায় এমন ছোট বদলে plan লাগে না।
+- দাবি আর প্রমাণ আলাদা। চাইব command আর তার output; নিজে চালাব; diff-এ test ফাইলও পড়ব; code-এ একটা সংখ্যা ভুল করে দেখব test ধরে কি না।
+- একই ভুল দুইবার শুধরেও থাকলে নতুন session, শেখা জিনিস জুড়ে নতুন brief। সম্পর্কহীন নতুন কাজেও নতুন session।
+- একসাথে চলে সেই দুই কাজ, যারা একই ফাইল ছোঁয় না আর একটার ফল অন্যটার লাগে না; প্রতিটা নিজের কপিতে। নইলে একটার পর একটা। Review-এর জন্য নতুন session, যে লেখার কথোপকথন দেখেনি।
+- ছেড়ে দেব না: যা ফেরানো যায় না (মোছা, পাঠানো, টাকা, production), যার ফল আমি যাচাই করতে পারি না, যেখানে সিদ্ধান্ত বা দায় আমার, আর secret। তখন Claude তৈরি করে, চালাই বা বেছে নিই আমি।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>Brief-এ "শেষ" মানে কী না থাকলে সবচেয়ে বড় ক্ষতি কোনটা?</summary><p>ফলকে ঠিক বা ভুল বলার মাপকাঠি থাকে না। Claude-ও নিজে পরীক্ষা করে থামার জায়গা পায় না, তাই কাজটা "দেখতে শেষ" হলেই থেমে যায়।</p></details></li>
+<li><details class="ask"><summary>Claude-এর plan-এ লেখা: "orders.py-ও একটু গুছিয়ে দেব।" আপনার সীমা ছিল শুধু cart.py। কী করবেন?</summary><p>Plan-এই না বলুন, এক বাক্যে। Code হয়ে যাওয়ার পর ধরলে diff থেকে ওই বদল আলাদা করে ফেরাতে হত।</p></details></li>
+<li><details class="ask"><summary>Claude বলল "৮টা test pass করেছে।" আর কী কী দেখলে তবে মানবেন?</summary><p>Command সহ output (বা নিজে চালানো ফল), আর diff-এ test ফাইল: আপনার নিয়মের সংখ্যাগুলো আছে কি, আগের test বদলেছে কি। সন্দেহ থাকলে code-এ একটা সংখ্যা ভুল করে দেখুন কোনো test fail করে কি না।</p></details></li>
+<li><details class="ask"><summary>দুইবার শোধরানোর পরও Claude অচেনা এলাকায় ১২০ টাকা বসাচ্ছে। পরের কাজ কী?</summary><p>নতুন session। নতুন brief-এ লিখুন আগের চেষ্টায় কী ভুল হচ্ছিল, আর বলুন আগে এমন একটা test লিখতে যেটা এখন fail করে।</p></details></li>
+<li><details class="ask"><summary>Delivery charge আর coupon-এর ছাড় দুটোই cart.py-এর মোট টাকার হিসাব বদলায়। দুই session-এ একসাথে দেবেন?</summary><p>না। একই ফাইল, একই হিসাব। আগে ঠিক করুন ছাড় আগে বসবে নাকি charge, তারপর একটা শেষ করে অন্যটা।</p></details></li>
+<li><details class="ask"><summary>২০০ জন customer-কে refund-এর টাকা ফেরত পাঠাতে হবে। Claude Code-এর ভাগ কোনটা, আপনার ভাগ কোনটা?</summary><p>Claude তালিকা আর হিসাব তৈরি করে, আর দেখায় কয়জন আর মোট কত টাকা। আপনি সংখ্যা দুটো নিজের হিসাবের সাথে মেলান, আর টাকা পাঠান নিজে। টাকা একবার গেলে ফেরে না।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য। উপর থেকে নিচে একটা কাজের জীবনচক্র: চাওয়া, plan, যাচাই, review।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>নতুন কাজ দিচ্ছেন</td><td>Brief-এ তিন অংশ: লক্ষ্য, সীমা, "শেষ" মানে কী। শেষে প্রমাণ চেয়ে রাখুন। কী চান নিজের কাছেই পরিষ্কার না হলে Claude-কে বলুন প্রশ্ন করে brief দাঁড় করাতে।</td></tr>
+<tr><td>কাজ একাধিক ফাইল ছোঁয়, code অচেনা, বা পথ নিয়ে নিশ্চিত নন</td><td>আগে plan (plan mode)। নিয়ম, সীমা আর পরীক্ষার ধাপ মিলিয়ে তবে "ঠিক আছে"।</td></tr>
+<tr><td>বদলটা এক বাক্যে বলা যায়</td><td>Plan ছাড়া সরাসরি দিন।</td></tr>
+<tr><td>Claude বলল "হয়ে গেছে"</td><td>Command আর output দেখুন। <code>git status</code> আর <code>git diff --stat</code> দিয়ে ফাইলের তালিকা মেলান। Diff পড়ুন।</td></tr>
+<tr><td>"সব test pass করেছে"</td><td>নিজে চালান। Diff-এ test ফাইল পড়ুন। একটা সংখ্যা ভুল করে দেখুন test ধরে কি না।</td></tr>
+<tr><td>টাকা, order বা customer-এর data ছোঁয় এমন কাজ</td><td>নিজে তিনটা উদাহরণ চালান: সাধারণ, ঠিক সীমায়, ভুল input।</td></tr>
+<tr><td>এইমাত্র ভুল দিকে গেল</td><td>থামান, এক বাক্যে ঠিক দিক বলুন।</td></tr>
+<tr><td>শেষ ধাপটা খারাপ, আগেরটা ঠিক ছিল</td><td>আগের অবস্থায় ফিরুন (<code>/rewind</code> বা git)।</td></tr>
+<tr><td>একই ভুল দুইবার শুধরেও আছে, বা সম্পর্কহীন নতুন কাজ</td><td>নতুন session (<code>/clear</code>)। শেখা জিনিস জুড়ে নতুন brief।</td></tr>
+<tr><td>দুটো কাজ আলাদা ফাইলে, একটার ফল অন্যটার লাগে না</td><td>আলাদা session, প্রতিটা নিজের কপিতে (git worktree)। একই ফাইল হলে একটার পর একটা।</td></tr>
+<tr><td>বড় বদল রেখে দেওয়ার আগে</td><td>নতুন session দিয়ে brief-এর সাথে মিলিয়ে review, তারপর নিজের রায়।</td></tr>
+<tr><td>মোছা, পাঠানো, টাকা, production</td><td>Claude তৈরি করুক আর আগে গুনে দেখাক। Backup নিয়ে চালাবেন আপনি।</td></tr>
+<tr><td>দাম, নিয়ম, client-কে দেওয়া কথা, secret</td><td>আপনার কাজ। Claude বিকল্প সাজিয়ে দিতে পারে।</td></tr>
+</tbody></table></div>
+<p>আর যে প্রশ্নটা সব জায়গায় খাটে: <strong>এটা দাবি, নাকি প্রমাণ?</strong></p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই lab থেকে একটা "আগে-পরে" post হয়। Post লেখার পুরো পদ্ধতি পরের ধাপ L05-এ; আপাতত এটুকু:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> report.html-এর screenshot, যেখানে দুই column-এ ছয়টা order-এর ✓ আর ✗ দেখা যায়। পাশে দুই brief-এর ছবি দিলে পার্থক্যটা এক নজরে বোঝা যায়।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> ছয়টা order-এ কোনটা কয়টায় ঠিক হল, কোনটায় কত মিনিট লাগল, আর ইচ্ছা করে ঢোকানো ভুলটা কার test ধরল। নিজের মাপা সংখ্যা লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "একই feature Claude Code-কে দুইভাবে চাইলাম: এক লাইনে, আর plan সহ পরিষ্কার brief-এ। ছয়টা order-এ কোনটা কেমন করল, নিচে।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I asked Claude Code for the same feature twice: once in one line, once with a clear brief and a plan first. Here is how each did on six test orders."</li>
+</ul>
+<p>যা বানিয়েছেন আর মেপেছেন, শুধু তা-ই লিখুন। এটা এক বারের পরীক্ষা, তাই "সব সময় এমন হয়" লিখবেন না; লিখুন "আমার পরীক্ষায় এমন হল"।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L05, শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি।</strong> এগোনোর আগে দেখে নিন: report.html খুলেছে, অন্তত একটা দাবি নিজে চালিয়ে যাচাই করেছেন, আর বোঝানোর পরীক্ষায় ছয়টা বিষয়ই পাস করেছেন।</p>
+<p><a href="L05-learning-in-public-1.html">L05-এ যান</a> · <a href="L04-claude-code-method-1.html">প্রথম ভাগে ফিরুন</a> · <a href="../tracker.html">সব ধাপের তালিকা</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

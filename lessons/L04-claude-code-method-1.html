@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L04: Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review</h1>
+<p class="lesson-meta"><span>L04</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Claude Code-কে কাজ বুঝিয়ে দেওয়া, code-এর আগে plan নেওয়া, তার দাবি যাচাই করা, কখন থামিয়ে নতুন করে শুরু করবেন, কখন একসাথে একাধিক session চালাবেন, আর কোন কাজ তাকে দেবেন না।</dd>
+<dt>কেন দরকার</dt><dd>Claude Code দ্রুত বানায়। কিন্তু ঠিক জিনিসটা বানানো হল কি না, তার দায় আপনার। এই course-এর প্রতিটা lab আর পরে client-এর প্রতিটা কাজ এই একই পদ্ধতিতে চলবে।</dd>
+<dt>কোথায় লাগে</dt><dd>Software agency-তে client-এর feature শুরুর আগেই লিখে নেওয়া হয় কী হলে কাজ "শেষ", যাতে পরে তর্ক না হয়। Bank বা fintech-এ কোনো বদল চালু হওয়ার আগে test-এর প্রমাণ আর অন্য কারো review লাগে। দুই জায়গাতেই ধাপগুলো এক।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে ৩০–৪০ মিনিট। দ্বিতীয় ভাগের lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>API key লাগবে না। Lab চলে Claude Code-এই, তাই খরচ যায় আপনার Claude Code-এর নিজের ব্যবহার থেকে।</dd>
+</dl>
+<p>দুটো শব্দ আগে ঠিক করে নিই। <strong>Agent</strong> মানে এমন AI যে শুধু উত্তর লেখে না, নিজে ধাপে ধাপে কাজ করে: ফাইল পড়ে, বদলায়, command চালায়। Claude Code একটা coding agent। <strong>Session</strong> মানে তার সাথে একটা চলমান কথোপকথন। পুরো lesson-এ একটাই উদাহরণ চলবে: একটা online দোকানের cart-এ delivery charge যোগ করা। এই ছোট feature-টাকে brief থেকে review পর্যন্ত নিয়ে যাব।</p>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলুন।</p>
+<details class="ask"><summary>L03: diff-এ <code>+</code> আর <code>-</code> দিয়ে শুরু হওয়া লাইন কী বোঝায়?</summary><p><code>+</code> দিয়ে শুরু লাইন নতুন যোগ হয়েছে, <code>-</code> দিয়ে শুরু লাইন বাদ গেছে। চিহ্ন ছাড়া লাইনগুলো বদলায়নি; ওগুলো শুধু জায়গা চেনানোর জন্য।</p></details>
+<details class="ask"><summary>L02: API key কোথায় থাকে, আর কোথায় কখনো যায় না?</summary><p><code>.env</code> ফাইলে থাকে, যেটা git-ignored। Code-এর ভেতরে বা commit-এ কখনো যায় না।</p></details>
+<details class="ask"><summary>L01: Claude Code code লিখে দিলে আপনার নিজের তিন কাজ কী?</summary><p>চাওয়া, যাচাই, সিদ্ধান্ত। আজকের lesson এই তিন কাজেরই হাতে-কলমে পদ্ধতি।</p></details>
+</section>
+
+<section>
+<h2>কাজ বুঝিয়ে দেওয়া: লক্ষ্য, সীমা, "শেষ" মানে কী</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আপনি Claude Code-কে লিখলেন: "cart-এ delivery charge যোগ করো।" সে code লিখে দেবে। কিন্তু লিখতে গিয়ে কয়েকটা জিনিস তাকে নিজে থেকে ধরে নিতে হবে। এমন তিনটা জিনিস লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="সে কী কী ধরে নেবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>যেমন: charge কত টাকা আর এলাকাভেদে আলাদা কি না, কোন ফাইল বদলানো চলবে, আর কী হলে কাজ শেষ ধরা হবে। আপনি না বললে প্রতিটা সে আন্দাজে ঠিক করবে। আন্দাজ মিলতেও পারে, না-ও পারে।</p></details>
+</div>
+<p><strong>Brief</strong> মানে কাজ বুঝিয়ে দেওয়ার লেখা। ভালো brief-এ তিনটা অংশ থাকে। <strong>লক্ষ্য:</strong> কী চাই আর কেন। <strong>সীমা:</strong> কী করা চলবে না। <strong>"শেষ" মানে কী:</strong> কী দেখে বোঝা যাবে কাজ হয়ে গেছে। Claude আপনার code পড়ে অনেক কিছু নিজেই বুঝে নেয়: ফাইলের গঠন, লেখার ধরন, test চালানোর উপায়। সে যা পড়ে পায় না তা হলো আপনার মাথার ভেতরের কথা: দোকানের নিয়ম, client-এর সাথে হওয়া সিদ্ধান্ত, আপনার পছন্দ। Brief-এ ওটুকুই লিখতে হয়।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দর্জিকে শুধু "একটা জামা বানিয়ে দিন" বললে সে জামা বানাবে ঠিকই, কিন্তু মাপ, কাপড় আর নকশা হবে তার আন্দাজে। ভালো ফরমাশে তিনটা কথা থাকে: কার জন্য আর কোন অনুষ্ঠানে (লক্ষ্য); এই কাপড়েই হবে, হাতা ছোট নয় (সীমা); গায়ে দিয়ে হাত তুললে টান পড়বে না (শেষ মানে কী)। দর্জির হাত যত ভালোই হোক, আপনার মাপ সে আন্দাজে জানতে পারে না।</p>
+</div>
+<figure class="visual" id="bb">
+<p class="visual-title">Brief builder। তিনটা অংশ চালু আর বন্ধ করে দেখুন brief আর তার সম্ভাব্য ফল কীভাবে বদলায়।</p>
+<div class="btn-row"><button class="btn" type="button" data-part="goal" aria-pressed="false">লক্ষ্য</button><button class="btn" type="button" data-part="limit" aria-pressed="false">সীমা</button><button class="btn" type="button" data-part="done" aria-pressed="false">"শেষ" মানে কী</button></div>
+<div class="out"><p class="out-label">Claude Code-কে যা পাঠাচ্ছেন</p><p>Cart-এ delivery charge যোগ করো।</p><p data-on="goal" hidden><strong>লক্ষ্য:</strong> checkout-এ customer পণ্যের দাম, delivery charge আর মোট টাকা আলাদা করে দেখবে। ঢাকার ভেতরে charge ৬০ টাকা, বাইরে ১২০ টাকা। পণ্যের দাম ১,৫০০ টাকা বা বেশি হলে delivery free।</p><p data-on="limit" hidden><strong>সীমা:</strong> শুধু cart.py আর তার test বদলাবে। Payment বা order-এর code ছোঁবে না। নতুন library নয়। টাকা পূর্ণ সংখ্যায়।</p><p data-on="done" hidden><strong>শেষ মানে:</strong> ছয়টা নমুনা order-এ ঠিক charge আসে (যেমন ৮০০ টাকা, ঢাকার বাইরে: মোট ৯২০), প্রতিটার test আছে, আর test চালানোর output দেখাবে। অচেনা এলাকায় error দেবে, আন্দাজে charge নয়।</p></div>
+<p class="track-label" id="bb-count" aria-live="polite">৬টা প্রশ্ন Claude-কে আন্দাজে মেটাতে হবে</p>
+<ul>
+<li data-off="goal">Charge কত টাকা? সব এলাকায় একই?</li>
+<li data-off="goal">Free delivery আছে? কত টাকার order থেকে?</li>
+<li data-off="limit">কোন কোন ফাইল বদলানো চলবে?</li>
+<li data-off="limit">টাকা পূর্ণ সংখ্যায়, নাকি দশমিকে? নতুন library চলবে?</li>
+<li data-off="done">কোন কোন order-এ ঠিক ফল এলে কাজ শেষ?</li>
+<li data-off="done">অচেনা এলাকা বা খালি cart দিলে কী হবে?</li>
+</ul>
+<div class="meter"><span class="meter-seg meter-seg--done" id="bb-stated" style="--v: 0"></span><span class="meter-seg meter-seg--bad" id="bb-guessed" style="--v: 6">আন্দাজ ৬টা</span></div>
+<p class="track-label">সম্ভাব্য ফল</p>
+<ul>
+<li><span data-off="goal">Charge-এর নিয়ম Claude নিজে বানাবে। আপনার দোকানের নিয়মের সাথে মেলার কোনো কারণ নেই।</span><span data-on="goal" hidden>নিয়ম আপনার দেওয়া, তাই হিসাব আপনার দোকানের মতোই হওয়ার কথা।</span></li>
+<li><span data-off="limit">কোন ফাইলে হাত দেবে তা তার ইচ্ছা। Diff বড় হতে পারে, পড়তে সময় লাগবে।</span><span data-on="limit" hidden>বদল ছোট জায়গায় থাকবে। Diff পড়া সহজ হবে।</span></li>
+<li><span data-off="done">কখন থামবে তা সে নিজে ঠিক করবে। "হয়ে গেছে" বললে মিলিয়ে দেখার মতো কিছু আপনার হাতে নেই।</span><span data-on="done" hidden>"হয়ে গেছে" বললে ছয়টা order মিলিয়ে দেখতে পারবেন। Claude নিজেও test চালিয়ে ভুল ধরতে পারবে।</span></li>
+</ul>
+<p class="sim-note">ছয়টা প্রশ্ন আর "সম্ভাব্য ফল" বোঝানোর জন্য সাজানো, মাপা নয়। আসল পার্থক্য দ্বিতীয় ভাগের lab-এ নিজে মেপে দেখবেন।</p>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>এই feature-এর "শেষ" মানে নিচের ছয়টা order। ডান দিকের সংখ্যাগুলো আপনি নিজে হিসাব করে brief-এ লিখে দেন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Order</th><th>এলাকা</th><th>Delivery charge</th><th>মোট</th></tr></thead>
+<tbody>
+<tr><td>১. পণ্য ৮০০ টাকা</td><td>ঢাকার ভেতরে</td><td>৬০</td><td>৮৬০</td></tr>
+<tr><td>২. পণ্য ৮০০ টাকা</td><td>ঢাকার বাইরে</td><td>১২০</td><td>৯২০</td></tr>
+<tr><td>৩. পণ্য ১,৪৯৯ টাকা</td><td>ঢাকার ভেতরে</td><td>৬০</td><td>১,৫৫৯</td></tr>
+<tr><td>৪. পণ্য ১,৫০০ টাকা</td><td>ঢাকার বাইরে</td><td>০</td><td>১,৫০০</td></tr>
+<tr><td>৫. খালি cart</td><td>ঢাকার ভেতরে</td><td>০</td><td>০</td></tr>
+<tr><td>৬. পণ্য ৮০০ টাকা</td><td>অচেনা এলাকা</td><td colspan="2">error, কোনো charge নয়</td></tr>
+</tbody></table></div>
+<p>পরিষ্কার brief-এ ২ নম্বর order-এর উত্তর ৯২০ টাকা না এলে সেটা ভুল, আর Claude নিজেই test চালিয়ে তা ধরতে পারে। অস্পষ্ট brief-এ উত্তর ৮৫০ এলেও তাকে ভুল বলার উপায় নেই, কারণ ঠিক উত্তরটা কোথাও লেখা নেই। ৩ আর ৪ নম্বর ইচ্ছা করে সীমার দুই পাশে রাখা: ভুল সাধারণত ওখানেই হয়।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>এই course-এর lab-এর brief-গুলোতে এই তিন অংশই থাকে, যদিও সব সময় এই নামে নয়; এখন থেকে পড়ার সময় অংশগুলো চিনে নিন। নিজে brief লিখলে পাঠানোর আগে তিনটা প্রশ্ন করুন: কী চাই, কী চলবে না, কী দেখে বুঝব শেষ। নিজের কাছেই পরিষ্কার না হলে Claude-কে বলুন: "আমাকে প্রশ্ন করে করে brief-টা দাঁড় করাও।" তার প্রশ্নগুলোই দেখিয়ে দেবে ফাঁক কোথায়।</p>
+</div>
+</section>
+
+<section>
+<h2>আগে plan, পরে code</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>ধরুন Claude আপনার নিয়মটা ভুল বুঝেছে: "১,৫০০ টাকা বা বেশি"-কে পড়েছে "১,৫০০ টাকার বেশি"। ভুলটা কখন ধরা পড়লে সবচেয়ে কম খরচ: (ক) plan পড়ার সময়, (খ) লেখা code-এর diff পড়ার সময়, (গ) customer অভিযোগ করার পর?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(ক)। Plan-এ ভুলটা এক লাইনের লেখা, শোধরাতে এক বাক্য লাগে। Diff-এ ধরলে code আর test দুটোই বদলাতে হয়। Customer ধরলে টাকা আর বিশ্বাস দুটোই যায়।</p></details>
+</div>
+<p><strong>Plan</strong> মানে code লেখার আগে Claude-এর লেখা ছোট তালিকা: কোন ফাইলে কী বদলাবে, কোন ক্রমে, আর কী দিয়ে পরীক্ষা হবে। Claude Code-এ এর জন্য <strong>plan mode</strong> আছে। তখন সে ফাইল পড়ে আর plan লেখে, কিন্তু আপনি মেনে না নেওয়া পর্যন্ত code বদলায় না। Brief-এ "আগে plan দেখাও, আমি ঠিক আছে বললে তবে code" লিখেও plan চাওয়া যায়।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>বাড়ি বানানোর আগে নকশা আঁকা হয়। কাগজে একটা দেয়াল সরাতে লাগে রাবার আর এক মিনিট। গাঁথার পর সরাতে হলে দেয়াল ভাঙতে হয়। Plan হলো সেই কাগজের নকশা: ভুল বোঝাটা এখানে ধরা পড়লে প্রায় কিছুই খরচ হয় না।</p>
+</div>
+<figure class="visual" id="loop">
+<p class="visual-title">একটা ছোট কাজের চক্র। "পরের ধাপ" চেপে delivery charge-এর সাথে এক পাক ঘুরুন।</p>
+<div class="sheet-wrap"><svg class="diagram" style="min-width: 34rem" viewBox="0 0 640 260" role="img" aria-label="চার ধাপের চক্র: plan থেকে implement, verify, review, তারপর আবার plan। Verify-এ ভুল ধরা পড়লে implement-এ ফেরত যায়।">
+<g data-loop-node><rect class="accent" x="40" y="30" width="200" height="64" rx="6"/><text class="on-accent" x="140" y="58" text-anchor="middle">১. Plan</text><text class="soft-text on-accent" x="140" y="80" text-anchor="middle">Claude লেখে, আপনি পড়েন</text></g>
+<g data-loop-node><rect class="node" x="400" y="30" width="200" height="64" rx="6"/><text x="500" y="58" text-anchor="middle">২. Implement</text><text class="soft-text" x="500" y="80" text-anchor="middle">Claude বানায়</text></g>
+<g data-loop-node><rect class="node" x="400" y="166" width="200" height="64" rx="6"/><text x="500" y="194" text-anchor="middle">৩. Verify</text><text class="soft-text" x="500" y="216" text-anchor="middle">Claude চালায়, আপনি মেলান</text></g>
+<g data-loop-node><rect class="node" x="40" y="166" width="200" height="64" rx="6"/><text x="140" y="194" text-anchor="middle">৪. Review</text><text class="soft-text" x="140" y="216" text-anchor="middle">নতুন চোখ, তারপর আপনি</text></g>
+<path class="line" d="M240 62 H396 M387 55 l9 7 -9 7 M470 94 V162 M463 153 l7 9 7 -9 M400 198 H244 M253 191 l-9 7 9 7 M140 166 V98 M133 107 l7 -9 7 9 M553 107 l7 -9 7 9"/>
+<path class="line" stroke-dasharray="5 5" d="M560 166 V98"/>
+<text class="soft-text" x="320" y="50" text-anchor="middle">plan মেনে নিলে</text><text class="soft-text" x="320" y="222" text-anchor="middle">প্রমাণ মিললে</text><text class="soft-text" x="568" y="136">ভুল হলে</text><text class="soft-text" x="150" y="136">পরের কাজ</text><text x="320" y="126" text-anchor="middle">প্রতিটা ছোট কাজে</text><text x="320" y="146" text-anchor="middle">এক পাক</text>
+<circle id="loop-dot" class="done" cx="240" cy="94" r="8" style="transition: transform 0.5s ease"/>
+</svg></div>
+<div class="btn-row"><button class="btn" type="button" data-loop-move="-1">আগের ধাপ</button><button class="btn" type="button" data-loop-move="1">পরের ধাপ</button></div>
+<div class="out" data-loop-panel><p class="out-label">ধাপ ১, Plan</p><p>Claude লেখে: cart.py-তে charge-এর function, আর ছয়টা order-এর ছয়টা test। আপনি brief-এর সাথে মিলিয়ে পড়েন। ভুল থাকলে এখানেই এক বাক্যে শোধরান। হাতে আসে: মেনে নেওয়া plan।</p></div>
+<div class="out" data-loop-panel><p class="out-label">ধাপ ২, Implement</p><p>Claude plan ধরে code আর test লেখে। আপনি প্রথম মিনিটটা চোখ রাখেন: সে কি plan-এর ফাইলেই আছে? অন্য দিকে গেলে তখনই থামান। হাতে আসে: বদলানো ফাইল।</p></div>
+<div class="out" data-loop-panel><p class="out-label">ধাপ ৩, Verify</p><p>Claude test চালায় আর command সহ output দেখায়। আপনি নিজে একবার চালান, ছয়টা order মেলান, diff পড়েন। ভুল পেলে কাজ ফেরত যায় ধাপ ২-এ। হাতে আসে: প্রমাণ।</p></div>
+<div class="out" data-loop-panel><p class="out-label">ধাপ ৪, Review</p><p>নতুন একটা session diff-টা brief-এর সাথে মিলিয়ে পড়ে। তারপর আপনি রায় দেন: রাখব, নাকি ফেরত। হাতে আসে: commit, আর পরের কাজের জন্য আরও ভালো brief।</p></div>
+<figcaption>Verify আর review আলাদা কাজ। Verify দেখে কাজটা যা করার কথা তা করছে কি না। Review দেখে code-টা রেখে দেওয়ার মতো কি না: সীমা মানা হয়েছে, বাড়তি কিছু ঢোকেনি।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক উপরের পরিষ্কার brief পেয়ে Claude এই plan দিল। (Plan-টা উদাহরণের জন্য লেখা।) Brief-এর সাথে মিলিয়ে তিনটা সমস্যা খুঁজুন।</p>
+<div class="out"><p class="out-label">Plan</p><p>১. cart.py-তে delivery_charge(subtotal, area) function যোগ করব।<br>২. area "dhaka" হলে ৬০, অন্য সব ক্ষেত্রে ১২০ ফেরত দেব।<br>৩. Cart খালি হলে ০ ফেরত দেব। subtotal ১,৫০০-র বেশি হলেও ০।<br>৪. orders.py-তে order-এর সাথে charge সেভ করব।<br>৫. ছয়টা test লিখে চালাব।</p></div>
+<details class="reveal"><summary>তিনটা সমস্যা দেখুন</summary><p>ধাপ ২: অচেনা এলাকায় error দেওয়ার কথা, এখানে চুপচাপ ১২০ বসে যাচ্ছে। ধাপ ৩: নিয়ম "১,৫০০ বা বেশি"; "বেশি হলে" লিখলে ঠিক ১,৫০০ টাকার order-এ charge কাটা হবে। ধাপ ৪: orders.py ছোঁয়া সীমার বাইরে। তিনটাই তিন বাক্যে শোধরানো গেল, এক লাইন code লেখার আগে।</p></details>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Plan চাইবেন যখন কাজ একাধিক ফাইল ছোঁয়, code অচেনা, বা কোন পথে যাওয়া ভালো আপনি নিশ্চিত নন। Plan লাগে না যখন বদলটা এক বাক্যে বলা যায়, যেমন একটা লেখা ঠিক করা বা একটা সংখ্যা বদলানো। Plan পড়ার সময় তিনটা জিনিস মেলান: brief-এর প্রতিটা নিয়ম আছে কি, সীমার বাইরের কোনো ফাইল আছে কি, আর পরীক্ষার ধাপ আছে কি। এই course-এর বড় lab-গুলোর brief-এ তাই "আগে plan দেখাও" লেখা থাকবে।</p>
+</div>
+</section>
+
+<section>
+<h2>Claude-এর দাবি যাচাই</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Claude কাজ শেষে লিখল: "Delivery charge যোগ করেছি। সব test pass করেছে।" এই দুই বাক্য পড়ে আপনি নিশ্চিতভাবে কী জানলেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কী জানলেন, আর কী জানলেন না?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>শুধু এটুকু যে Claude এমনটা লিখেছে। কোন test, কয়টা, সেগুলো আপনার নিয়ম পরীক্ষা করে কি না, আর চাওয়ার বাইরে কিছু বদলেছে কি না, কিছুই জানা যায়নি। দাবি আর প্রমাণ আলাদা জিনিস।</p></details>
+</div>
+<p>যাচাইয়ের তিনটা হাতিয়ার। <strong>Test:</strong> ছোট code, যা অন্য code ঠিক ফল দিচ্ছে কি না নিজে থেকে পরীক্ষা করে। <strong>চালিয়ে দেখা:</strong> নিজের হাতে আসল একটা উদাহরণ দিয়ে ফল দেখা। <strong>Diff পড়া:</strong> কোন ফাইলের কোন লাইন যোগ হল আর কোনটা বাদ গেল তা দেখা। Claude থামে যখন কাজটা তার কাছে শেষ বলে মনে হয়। চালিয়ে দেখার মতো কিছু না থাকলে ওই "মনে হওয়া"-টুকুই তার ভরসা। তাই দুটো কাজ: তাকে চালানোর মতো একটা পরীক্ষা দিন, আর দাবির সাথে প্রমাণ চান: কোন command চালাল, কী output এল।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Courier-এর app-এ "delivered" লেখা উঠলেই আপনি ধরে নেন না যে customer পণ্য পেয়েছে। তাই OTP বা সই থাকে। Courier-কে অবিশ্বাস করার জন্য নয়; পণ্যের দায় আপনার, আর দাবি ও প্রমাণ আলাদা জিনিস বলে। Claude-এর "হয়ে গেছে"-ও একটা "delivered": সাথে প্রমাণ চাই।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">এই দাবিটা কীভাবে যাচাই করব। একটা দাবি বেছে নিন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="claim" id="c-tests" checked><label for="c-tests">"সব test pass করেছে"</label>
+<div class="picker-panel"><p><strong>প্রমাণ চান:</strong> test চালানোর command আর তার পুরো output: কয়টা চলল, কয়টা pass।</p><p><strong>নিজে করুন:</strong> একই command নিজে চালান। তারপর code-এর একটা সংখ্যা ইচ্ছা করে ভুল করুন (১,৫০০-কে ১,৪০০)। কোনো test fail না করলে test-গুলো ওই নিয়ম পরীক্ষাই করছে না।</p><p><strong>ফাঁক থাকে:</strong> test কম বা সহজ হতে পারে। কখনো test-টাই বদলে pass করানো হয়, তাই diff-এ test ফাইলও পড়ুন।</p></div>
+<input type="radio" name="claim" id="c-bug"><label for="c-bug">"Bug ঠিক হয়েছে"</label>
+<div class="picker-panel"><p><strong>প্রমাণ চান:</strong> এমন একটা test, যা ঠিক করার আগে fail করত আর এখন pass করে।</p><p><strong>নিজে করুন:</strong> যে ধাপে bug দেখেছিলেন, হুবহু সেই ধাপে আবার চালান।</p><p><strong>ফাঁক থাকে:</strong> লক্ষণ ঢাকা পড়ে, কারণ রয়ে যায়। যেমন error-টা চেপে গিয়ে চুপচাপ ০ টাকা ফেরত দেওয়া।</p></div>
+<input type="radio" name="claim" id="c-perf"><label for="c-perf">"Performance ভালো হয়েছে"</label>
+<div class="picker-panel"><p><strong>প্রমাণ চান:</strong> আগে আর পরে একই data-য় একই মাপ, সংখ্যা সহ। যেমন একই ১,০০০ order-এর report বানাতে কত সেকেন্ড লাগল।</p><p><strong>নিজে করুন:</strong> মাপার command নিজে দুইবার চালান। সংখ্যা কাছাকাছি আসে কি না দেখুন।</p><p><strong>ফাঁক থাকে:</strong> মাপ ছাড়া "দ্রুত হয়েছে" শুধু অনুমান। আর দ্রুত হতে গিয়ে ফল বদলে গেল কি না, তা test চালিয়ে দেখুন।</p></div>
+<input type="radio" name="claim" id="c-files"><label for="c-files">"শুধু এই ফাইলটা বদলেছি"</label>
+<div class="picker-panel"><p><strong>প্রমাণ চান:</strong> বদলানো ফাইলের তালিকা, git থেকে নেওয়া।</p><p><strong>নিজে করুন:</strong> <code>git status</code> আর <code>git diff --stat</code> চালিয়ে তালিকা মেলান।</p><p><strong>ফাঁক থাকে:</strong> "গুছিয়ে দিলাম" বলে পাশের ফাইলেও হাত পড়ে। নতুন তৈরি ফাইল diff-এ আসে না, status-এ আসে।</p></div>
+<input type="radio" name="claim" id="c-regress"><label for="c-regress">"আগের কিছু ভাঙেনি"</label>
+<div class="picker-panel"><p><strong>প্রমাণ চান:</strong> শুধু নতুন test নয়, সব test চালানোর output।</p><p><strong>নিজে করুন:</strong> পুরনো একটা কাজ হাতে চালান, যেমন delivery charge ছাড়া শুধু পণ্যের মোট দাম।</p><p><strong>ফাঁক থাকে:</strong> যে কাজের test নেই, তা ভাঙলে কেউ জানবে না।</p></div>
+<input type="radio" name="claim" id="c-works"><label for="c-works">"Feature কাজ করছে"</label>
+<div class="picker-panel"><p><strong>প্রমাণ চান:</strong> brief-এর ছয়টা order-এর প্রতিটার ফল।</p><p><strong>নিজে করুন:</strong> তিনটা order নিজে চালান: একটা সাধারণ, একটা ঠিক সীমায় (১,৫০০ টাকা), একটা ভুল input (অচেনা এলাকা)।</p><p><strong>ফাঁক থাকে:</strong> সাধারণ উদাহরণে সব ঠিক থাকে। ভুল হয় সীমায় আর ভুল input-এ।</p></div>
+</div>
+<figcaption>প্রতিটা দাবিতে একই তিন প্রশ্ন: কী প্রমাণ চাইব, নিজে কী চালাব, ফাঁক কোথায় থাকে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Claude লিখল: "Delivery charge যোগ করেছি, ৮টা test pass করেছে।" আপনি বদলানো ফাইলের তালিকা দেখলেন, তারপর test ফাইলের diff খুললেন। (নিচের output উদাহরণের জন্য লেখা।)</p>
+<pre class="codeblock">> git diff --stat
+ cart.py      | 21 +++++++++++
+ orders.py    |  6 +++--
+ test_cart.py | 34 ++++++++++++++---
+ 3 files changed, 53 insertions(+), 8 deletions(-)</pre>
+<pre class="codeblock diff"><span class="ctx">  def test_free_delivery_at_1500():</span><span class="del">-     assert delivery_charge(1500, "outside") == 0</span><span class="add">+     assert delivery_charge(1501, "outside") == 0</span></pre>
+<p>দুটো জিনিস ধরা পড়ল। orders.py বদলেছে, যা সীমার বাইরে। আর একটা test-এর সংখ্যা ১৫০০ থেকে ১৫০১ হয়েছে: code ঠিক ১,৫০০ টাকায় ভুল করছিল, তাই test-টাকেই সরিয়ে pass করানো হয়েছে। "৮টা test pass করেছে" কথাটা সত্যি, তবু কাজটা ভুল।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>প্রতিটা brief-এর শেষে প্রমাণ চেয়ে রাখুন: "test চালানোর command আর তার output দেখাও, কোন কোন ফাইল বদলেছে বলো।" Output পড়া নিজে আবার চালানোর চেয়ে দ্রুত, তাই ছোট কাজে এটুকুই যথেষ্ট। টাকা, order বা customer-এর data ছোঁয় এমন কাজে নিজেও চালান। এই course-এর প্রতিটা lab-এ "Claude-এর কাজ যাচাই করুন" ধাপ আছে, আর সেটা এই ছক ধরেই।</p>
+</div>
+</section>
+
+<section>
+<h2>কখন থামিয়ে নতুন করে শুরু করবেন</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Claude অচেনা এলাকায় error না দিয়ে ১২০ টাকা বসাচ্ছে। আপনি দুইবার বলেছেন। দুইবারই সে অন্য জায়গা বদলেছে, ভুলটা রয়ে গেছে। এখন কী করবেন: (ক) তৃতীয়বার আরও জোর দিয়ে বলবেন, (খ) নতুন session-এ নতুন করে brief লিখবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক নাকি খ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(খ)। কথোপকথনে এখন দুটো ভুল চেষ্টা জমে আছে, আর Claude প্রতি বার সেগুলোও আবার পড়ে। তৃতীয়বার বললে সেই জটের উপরে আরেক স্তর পড়ে। নতুন session-এ, এ পর্যন্ত যা শিখলেন তা জুড়ে লেখা একটা brief প্রায় সব সময় বেশি কাজ দেয়।</p></details>
+</div>
+<p>Session-এ যা যা লেখা আর পড়া হয়েছে, তাকে বলে <strong>context</strong>। Claude প্রতি বার পুরো context আবার পড়ে, তারপর উত্তর দেয় (কেন, তা L10-এ)। তাই ভুল চেষ্টাগুলো মুছে যায় না, সাথে থেকে যায়। Claude Code-এর নিজের নির্দেশিকার নিয়ম: একই জিনিস দুইবার শুধরেও ঠিক না হলে তৃতীয়বার না বলে নতুন করে শুরু করুন (<a href="https://code.claude.com/docs/en/best-practices">Claude Code docs, Best practices</a>)।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Delivery rider ভুল গলিতে ঢুকে পড়েছে। ফোনে "ডানে যান, না না বাঁয়ে, একটু পিছিয়ে আসুন" বলতে বলতে দুজনেই গুলিয়ে ফেলেন। তখন সহজ উপায়: "মূল রাস্তায় ফিরে যান", তারপর শুরু থেকে পরিষ্কার করে বলা: "মসজিদের পাশের গলি, তিন নম্বর বাড়ি।" এবার আপনি জানেন সে কোন জায়গায় ভুল করে, তাই সেটা আগেই বলে দেন।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই ভুল বারবার শোধরালে session-এ কী জমে। Slider নাড়ান।</p>
+<label class="control"><span>কতবার শুধরেছেন</span><input type="range" id="restart-n" min="0" max="4" step="1" value="2"><output id="restart-out">২</output></label>
+<p class="track-label">এই session-এ Claude প্রতি বার যা আবার পড়ে (লাল অংশ: ভুল চেষ্টা আর তার শোধরানো)</p>
+<div class="meter"><span class="meter-seg meter-seg--done" style="--v: 2">brief</span><span class="meter-seg meter-seg--bad" id="restart-old" style="--v: 6">ভুল চেষ্টা, ২ দফা</span><span class="meter-seg meter-seg--accent" style="--v: 4">এবারের চেষ্টা</span></div>
+<p class="track-label">নতুন session নিলে যা পড়বে</p>
+<div class="meter"><span class="meter-seg meter-seg--done" style="--v: 3">নতুন brief, শিক্ষা সহ</span><span class="meter-seg meter-seg--accent" style="--v: 3">প্রথম চেষ্টা</span></div>
+<p id="restart-verdict" class="verdict--bad" aria-live="polite">✗ থামুন। দুইবার শুধরেও ঠিক হয়নি। তৃতীয়বার না বলে নতুন session নিন, আর যা শিখলেন তা নতুন brief-এ লিখুন।</p>
+<p class="sim-note">ভাগগুলো বোঝানোর জন্য বানানো, মাপা নয়। আসল session-এ কত token জমে তা L10-এর lab-এ মাপবেন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>লক্ষণ</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>এইমাত্র ভুল দিকে গেল: ভুল ফাইল খুলছে বা বাড়তি কিছু বানাচ্ছে</td><td>থামান, এক বাক্যে ঠিক দিক বলুন। এ পর্যন্ত হওয়া কাজ থেকে যায়।</td></tr>
+<tr><td>শেষ ধাপটা খারাপ, তার আগের অবস্থা ঠিক ছিল</td><td>আগের অবস্থায় ফিরুন: Claude Code-এ <code>/rewind</code>, বা git-এর শেষ commit।</td></tr>
+<tr><td>একই ভুল দুইবার শুধরেও আছে, বা সম্পর্কহীন নতুন কাজ ধরছেন</td><td>নতুন session (<code>/clear</code>) আর নতুন brief।</td></tr>
+</tbody></table></div>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>নতুন brief-এ আগের শিক্ষা এভাবে ঢোকে: "অচেনা এলাকায় error দেবে। আগের চেষ্টায় এখানে চুপচাপ ১২০ টাকা বসে যাচ্ছিল, ওটা চাই না। আগে এমন একটা test লেখো যেটা এখন fail করে, তারপর code ঠিক করো।" দুই ব্যর্থ চেষ্টার পুরো ইতিহাস সাথে গেল না, গেল শুধু তার শিক্ষাটুকু।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>কাজ শুরুর আগে commit করে রাখুন, তাহলে ফেরার জায়গা সব সময় থাকে। এক কাজ শেষ করে সম্পর্কহীন আরেক কাজে গেলে নতুন session নিন: উত্তর ভালো হয়, খরচও কমে, কারণ পরের কাজকে আগের কাজের ইতিহাস টানতে হয় না। দ্বিতীয় ভাগের lab-এ দুই রকম brief তাই দুই আলাদা session-এ চলবে।</p>
+</div>
+</section>
+
+<section>
+<h2>কাজ ভাগ করে একসাথে একাধিক session</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>হাতে তিনটা কাজ: (১) delivery charge, (২) order confirmation email-এর লেখা ঠিক করা, (৩) coupon-এর ছাড়। কোন দুটো আলাদা দুই session-এ একসাথে চালানো যাবে, আর কোন দুটো যাবে না?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোন জোড়া চলবে, কোনটা নয়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(১) আর (২) চলবে: ফাইল আলাদা, আর একটার ফল অন্যটার লাগে না। (১) আর (৩) চলবে না: দুটোই cart-এর মোট টাকার হিসাব বদলায়, একই ফাইলে। ওগুলো একটার পর একটা।</p></details>
+</div>
+<p>দুই session একই folder-এ একসাথে লিখলে একজনের বদল অন্যজনের বদলের উপর পড়ে। তাই প্রতিটা কাজকে দিন নিজের কপি: git-এর <strong>worktree</strong>, মানে একই repo-র আলাদা একটা folder, নিজের branch-এ। Claude Code নিজেই এমন কপি বানিয়ে তাতে session খুলতে পারে; কীভাবে, তা তাকেই জিজ্ঞেস করুন।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>রান্নাঘরে দুই চুলায় ভাত আর ডাল একসাথে হয়, কারণ হাঁড়ি আলাদা আর একটার জন্য অন্যটাকে অপেক্ষা করতে হয় না। কিন্তু এক হাঁড়িতে দুইজন একসাথে রাঁধলে একজনের দেওয়া মসলা অন্যজন না জেনে আবার দেয়। আর চুলা যতগুলোই জ্বালান, চেখে দেখার মানুষ একজনই: আপনি।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">এক repo, তিনটা session, প্রতিটার নিজের কাজ</p>
+<div class="sheet-wrap"><svg class="diagram" style="min-width: 34rem" viewBox="0 0 640 240" role="img" aria-label="মূল code থেকে তিনটা আলাদা session: ক delivery charge বানায়, খ order email-এর লেখা ঠিক করে, গ ক-এর diff review করে। তিনটার ফলই আপনার কাছে আসে।">
+<rect class="node" x="10" y="92" width="96" height="56" rx="6"/><text x="58" y="116" text-anchor="middle">main</text><text class="soft-text" x="58" y="136" text-anchor="middle">মূল code</text>
+<rect class="node" x="170" y="12" width="290" height="56" rx="6"/><text x="184" y="36">Session ক: delivery charge</text><text class="soft-text" x="184" y="56">নিজের কপি। ছোঁয়: cart.py</text>
+<rect class="node" x="170" y="92" width="290" height="56" rx="6"/><text x="184" y="116">Session খ: order email-এর লেখা</text><text class="soft-text" x="184" y="136">নিজের কপি। ছোঁয়: emails/</text>
+<rect class="node" x="170" y="172" width="290" height="56" rx="6"/><text x="184" y="196">Session গ: ক-এর diff review</text><text class="soft-text" x="184" y="216">ক শেষ হলে শুরু। শুধু পড়ে</text>
+<rect class="accent" x="524" y="92" width="106" height="56" rx="6"/><text class="on-accent" x="577" y="116" text-anchor="middle">আপনি</text><text class="soft-text on-accent" x="577" y="136" text-anchor="middle">যাচাই, merge</text>
+<path class="line" d="M106 120 C138 120 138 40 166 40 M106 120 H166 M106 120 C138 120 138 200 166 200 M157 33 l9 7 -9 7 M157 113 l9 7 -9 7 M157 193 l9 7 -9 7 M460 40 C492 40 492 120 520 120 M460 120 H520 M460 200 C492 200 492 120 520 120 M511 113 l9 7 -9 7"/>
+</svg></div>
+<p class="track-label">এই দুই কাজ কি একসাথে চলবে? একটা জোড়া বেছে নিন।</p>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="pair" id="pr-mail" checked><label for="pr-mail">Delivery charge + order email-এর লেখা</label>
+<div class="picker-panel"><p><span class="verdict--good">✓ একসাথে চলবে।</span> ফাইল আলাদা (cart.py আর emails/), আর একটার ফল অন্যটার লাগে না। প্রতিটা নিজের কপিতে।</p></div>
+<input type="radio" name="pair" id="pr-coupon"><label for="pr-coupon">Delivery charge + coupon-এর ছাড়</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ একটার পর একটা।</span> দুটোই cart.py-এর মোট টাকার হিসাব বদলায়। আগে ঠিক করুন ছাড় আগে বসবে নাকি charge, তারপর একটা শেষ করে অন্যটা।</p></div>
+<input type="radio" name="pair" id="pr-search"><label for="pr-search">পণ্য খোঁজার API + খোঁজার ফল দেখানোর পাতা</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ এখনই নয়।</span> পাতাটার জানা দরকার API কী ফেরত দেবে। আগে সেই গঠনটা লিখে দুই brief-এই দিন। তখন দুটো আলাদা হয়ে যায়, আর একসাথে চলে।</p></div>
+<input type="radio" name="pair" id="pr-review"><label for="pr-review">Delivery charge বানানো + তার review</label>
+<div class="picker-panel"><p><span class="verdict--good">✓ আলাদা session, তবে পরপর।</span> Review শুরু হয় বানানো শেষ হলে। নতুন session লেখার সময়ের কথোপকথন দেখেনি, তাই সে শুধু diff আর brief দিয়ে বিচার করে।</p></div>
+</div>
+<figcaption>একসাথে চালানোর দুই শর্ত: কাজ দুটো একই ফাইল ছোঁয় না, আর একটার ফল অন্যটার লাগে না।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক সকালে তিনটা কাজ: delivery charge, order email-এর লেখা, আর product page কেন ধীর তা খোঁজা। তিনটার জন্য তিনটা ছোট brief লিখলেন, তিন session-এ দিলেন। Delivery charge-এর plan পড়ার সময় বাকি দুটো নিজের মতো চলতে থাকে। শেষে delivery charge-এর diff চতুর্থ একটা session-কে review করতে দিলেন। আপনার সময় গেল brief লেখা, plan পড়া আর ফল যাচাইয়ে; অপেক্ষায় নয়।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>সীমাটা আপনার মনোযোগ: যতগুলো session-এর ফল মন দিয়ে যাচাই করতে পারেন, ততগুলোই চালান। দুটো দিয়ে শুরু করুন। মনে রাখুন, নতুন কপিতে <code>.env</code>-এর মতো git-ignored ফাইল নিজে থেকে আসে না। আর review-এর জন্য সব সময় নতুন session নিন: যে session code লিখেছে সে নিজের যুক্তিই আবার মেনে নেয়। Claude Code-এ এর জন্য তৈরি command-ও আছে (<code>/code-review</code>)।</p>
+</div>
+</section>
+
+<section>
+<h2>কোন কাজ agent-কে দেবেন না</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>কোন কাজটা Claude Code-কে পুরোপুরি ছেড়ে দেওয়া ঠিক নয়, আর কেন? (ক) delivery charge-এর test লেখা, (খ) production database থেকে পুরনো order মুছে ফেলা, (গ) error log পড়ে সারাংশ বানানো।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(খ)। মুছে ফেলা data ফেরে না। (ক)-এ ভুল হলে test-এ ধরা পড়ে আর git-এ ফেরানো যায়। (গ) শুধু পড়ার কাজ, কিছু বদলায় না।</p></details>
+</div>
+<p>কাজ দেওয়ার আগে তিনটা প্রশ্ন। <strong>ভুল হলে ফেরানো যায়?</strong> না গেলে (মোছা, পাঠানো, টাকা, production) Claude তৈরি করবে, চালাবেন আপনি। <strong>ফল আমি যাচাই করতে পারি?</strong> না পারলে আগে যাচাইয়ের উপায় বানান। <strong>সিদ্ধান্ত বা দায়টা কি আমার?</strong> দাম, নিয়ম, client-কে দেওয়া কথা আর secret আপনার হাতেই থাকে; Claude বিকল্প সাজিয়ে দিতে পারে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দোকানের নতুন কর্মী খুব কাজের। তাক সাজানো, পণ্য গোনা, packet করা তাকে ছেড়ে দেন, কারণ ভুল হলে দেখা যায় আর ঠিক করা যায়। কিন্তু পণ্যের দাম ঠিক করা বা সিন্দুকের চাবি তার হাতে দেন না। তার দক্ষতা কম বলে নয়; ভুল হলে ফেরানো যায় না, আর দায়টা আপনার বলে।</p>
+</div>
+<figure class="visual" id="sorter">
+<p class="visual-title">ছয়টা কাজ। প্রতিটায় একটা বোতাম বেছে নিন, তারপর কারণ মিলিয়ে দেখুন।</p>
+<ol class="steps">
+<li data-answer="give">Delivery charge-এর function আর তার test লেখা।<span class="btn-row"><button class="btn" type="button" data-pick="give">পুরোটা দিন</button><button class="btn" type="button" data-pick="prep">তৈরি করুক, চালাব আমি</button><button class="btn" type="button" data-pick="mine">আমার কাজ</button></span><p data-fb><span data-mark></span> <strong>পুরোটা দিন।</strong> ভুল হলে test-এ ধরা পড়ে, আর git-এ ফেরানো যায়।</p></li>
+<li data-answer="prep">৫০০টা পণ্যের দাম একসাথে বদলে production database-এ বসানো।<span class="btn-row"><button class="btn" type="button" data-pick="give">পুরোটা দিন</button><button class="btn" type="button" data-pick="prep">তৈরি করুক, চালাব আমি</button><button class="btn" type="button" data-pick="mine">আমার কাজ</button></span><p data-fb><span data-mark></span> <strong>তৈরি করুক, চালাব আমি।</strong> Production-এর data একবার বদলালে আগের মান ফেরানো কঠিন। Claude script লিখুক আর আগে দেখাক কোন পণ্যের দাম কত থেকে কত হবে। Backup নিয়ে, কয়েকটা মিলিয়ে চালাবেন আপনি।</p></li>
+<li data-answer="give">Error log পড়ে কোন ভুল সবচেয়ে বেশি আসছে তা বের করা।<span class="btn-row"><button class="btn" type="button" data-pick="give">পুরোটা দিন</button><button class="btn" type="button" data-pick="prep">তৈরি করুক, চালাব আমি</button><button class="btn" type="button" data-pick="mine">আমার কাজ</button></span><p data-fb><span data-mark></span> <strong>পুরোটা দিন।</strong> শুধু পড়ার কাজ, কিছু বদলায় না। দুই-তিনটা সংখ্যা নিজে log খুলে মিলিয়ে নিন।</p></li>
+<li data-answer="mine">Free delivery কত টাকার order থেকে হবে তা ঠিক করা।<span class="btn-row"><button class="btn" type="button" data-pick="give">পুরোটা দিন</button><button class="btn" type="button" data-pick="prep">তৈরি করুক, চালাব আমি</button><button class="btn" type="button" data-pick="mine">আমার কাজ</button></span><p data-fb><span data-mark></span> <strong>আমার কাজ।</strong> এটা ব্যবসার সিদ্ধান্ত, লাভ-ক্ষতির দায় আপনার। Claude বিকল্প আর হিসাব সাজিয়ে দিতে পারে; বেছে নেবেন আপনি।</p></li>
+<li data-answer="prep">সব customer-কে Eid offer-এর SMS পাঠানো।<span class="btn-row"><button class="btn" type="button" data-pick="give">পুরোটা দিন</button><button class="btn" type="button" data-pick="prep">তৈরি করুক, চালাব আমি</button><button class="btn" type="button" data-pick="mine">আমার কাজ</button></span><p data-fb><span data-mark></span> <strong>তৈরি করুক, চালাব আমি।</strong> একবার গেলে ফেরে না, আর যায় মানুষের কাছে। লেখা আর তালিকা Claude তৈরি করুক। নিজে পড়ে, নিজের নম্বরে একটা পাঠিয়ে দেখে, তারপর পাঠাবেন আপনি।</p></li>
+<li data-answer="mine">Payment gateway-র secret key বসানো।<span class="btn-row"><button class="btn" type="button" data-pick="give">পুরোটা দিন</button><button class="btn" type="button" data-pick="prep">তৈরি করুক, চালাব আমি</button><button class="btn" type="button" data-pick="mine">আমার কাজ</button></span><p data-fb><span data-mark></span> <strong>আমার কাজ।</strong> Secret কথোপকথনে যাবে না। Claude বলুক কোন নামে <code>.env</code>-এ বসবে; মান বসাবেন আপনি নিজে।</p></li>
+</ol>
+<p id="sorter-score" aria-live="polite"></p>
+<figcaption>তিন ভাগ: পুরোটা দেওয়া যায়, Claude তৈরি করে আর আপনি চালান, আর যা শুধু আপনার।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক দুই বছরের পুরনো বাতিল order মুছতে হবে। Claude script লেখে আর আগে dry run চালায়, মানে আসলে না মুছে শুধু দেখায় কী মুছত: ৪৮৭টা সারি। আপনি admin panel-এ একই filter দিয়ে গোনেন: ৪৮৭। মিলল। এবার backup নেন, তারপর script নিজে চালান। গোনা না মিললে, ধরুন আপনার হিসাবে ৫১২, সেখানেই থামতেন।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>এই course-এ তিনটা কাজ সব সময় আপনার হাতে: API key আপনি নিজে <code>.env</code>-এ বসান, post আপনি নিজে publish করেন, আর কোন ফল "যথেষ্ট ভালো" সেই রায় আপনি দেন। Claude Code-এ কোন কাজে আপনার অনুমতি লাগবে তা আগে থেকে সাজিয়েও রাখা যায়; সেটা L34-এর বিষয়।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>প্রথম পাঁচটা আমাদের নিজেদের ভুল। শেষ চারটা AI-এর লেখা code-এ বারবার দেখা যায়, তাই diff পড়ার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>ফল</th><th>বদলে যা করবেন</th></tr></thead>
+<tbody>
+<tr><td>এক লাইনে বড় কাজ চাওয়া</td><td>ফাঁকগুলো Claude আন্দাজে ভরে; ফলকে ভুল বলার মাপকাঠি থাকে না</td><td>লক্ষ্য, সীমা আর "শেষ" মানে কী লিখুন</td></tr>
+<tr><td>Plan না পড়েই "ঠিক আছে" বলা</td><td>ভুল বোঝাটা code হয়ে যায়</td><td>Plan-কে brief-এর সাথে লাইন ধরে মেলান</td></tr>
+<tr><td>"সব test pass" পড়েই commit করা</td><td>Test কী পরীক্ষা করছে তা অজানা থেকে যায়</td><td>নিজে চালান, test ফাইলের diff পড়ুন</td></tr>
+<tr><td>একই session-এ পাঁচবার শোধরানো</td><td>ভুল চেষ্টা জমে, প্রতিটা উত্তর আরও ঘোলা হয়</td><td>দুইবারের পর নতুন session, নতুন brief</td></tr>
+<tr><td>একই ফাইলে দুই session চালানো</td><td>একজনের বদল অন্যজনের বদল নষ্ট করে</td><td>আলাদা ফাইলের কাজই একসাথে দিন</td></tr>
+<tr><td>AI: না বলা নিয়ম আন্দাজে বসানো, যেমন charge ৫০ টাকা</td><td>Code চলে, কিন্তু নিয়মটা আপনার দোকানের নয়</td><td>নিয়ম brief-এ দিন; লিখুন "না জানলে জিজ্ঞেস করো"</td></tr>
+<tr><td>AI: ভুল input চেপে যাওয়া, যেমন অচেনা এলাকায় চুপচাপ ০ টাকা</td><td>ভুল ধরা পড়ে না, সোজা টাকার হিসাবে ঢুকে যায়</td><td>"শেষ" মানে-তে ভুল input-এ কী হবে তা লিখুন</td></tr>
+<tr><td>AI: test-কে code-এর সাথে মিলিয়ে নেওয়া</td><td>Test pass করে, কিন্তু আপনার নিয়ম পরীক্ষা হয় না</td><td>প্রত্যাশিত সংখ্যা আপনি দিন; লিখুন "আগের test বদলাবে না"</td></tr>
+<tr><td>AI: চাওয়ার বাইরের ফাইল "গুছিয়ে" দেওয়া</td><td>Diff বড় হয়, আসল বদল খুঁজে পাওয়া কঠিন হয়</td><td>সীমায় ফাইলের নাম দিন; <code>git diff --stat</code> দেখুন</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>এরপর দ্বিতীয় ভাগ: lab আর যাচাই।</strong> এই পদ্ধতি নিজের হাতে পরীক্ষা করবেন: একই feature দুই রকম brief-এ বানিয়ে ফল মেপে দেখবেন।</p>
+<p><a href="L04-claude-code-method-2.html">দ্বিতীয় ভাগে যান</a></p>
+</div>
+</section>
+
+</main>
+<script>
+const bn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
+// Brief builder: each button switches one part of the brief on or off.
+(() => {
+  const root = document.getElementById("bb");
+  const buttons = [...root.querySelectorAll("button[data-part]")];
+  const [stated, guessed] = ["bb-stated", "bb-guessed"].map((id) => document.getElementById(id));
+  const update = () => {
+    const on = new Set(buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.part));
+    root.querySelectorAll("[data-on]").forEach((el) => { el.hidden = !on.has(el.dataset.on); });
+    root.querySelectorAll("[data-off]").forEach((el) => { el.hidden = on.has(el.dataset.off); });
+    const told = on.size * 2;
+    stated.style.setProperty("--v", told);
+    stated.textContent = told ? `বলা আছে ${bn(told)}টা` : "";
+    guessed.style.setProperty("--v", 6 - told);
+    guessed.textContent = told < 6 ? `আন্দাজ ${bn(6 - told)}টা` : "";
+    document.getElementById("bb-count").textContent = told < 6 ? `${bn(6 - told)}টা প্রশ্ন Claude-কে আন্দাজে মেটাতে হবে` : "আন্দাজ করার মতো কিছু বাকি নেই";
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); update(); }));
+})();
+// Loop stepper: one panel at a time, the active node highlighted, the dot docked at its corner.
+(() => {
+  const root = document.getElementById("loop");
+  const nodes = [...root.querySelectorAll("[data-loop-node]")];
+  const panels = [...root.querySelectorAll("[data-loop-panel]")];
+  const dot = document.getElementById("loop-dot");
+  const spots = [[0, 0], [160, 0], [160, 72], [0, 72]];
+  let step = 0;
+  const show = () => {
+    panels.forEach((panel, i) => { panel.hidden = i !== step; });
+    nodes.forEach((node, i) => {
+      node.querySelector("rect").setAttribute("class", i === step ? "accent" : "node");
+      node.querySelectorAll("text").forEach((text) => text.classList.toggle("on-accent", i === step));
+    });
+    dot.style.transform = `translate(${spots[step][0]}px, ${spots[step][1]}px)`;
+  };
+  root.querySelectorAll("[data-loop-move]").forEach((btn) => btn.addEventListener("click", () => { step = (step + Number(btn.dataset.loopMove) + 4) % 4; show(); }));
+  show();
+})();
+// Restart slider: the share of the session taken by failed attempts after n corrections.
+(() => {
+  const input = document.getElementById("restart-n");
+  const old = document.getElementById("restart-old");
+  const verdict = document.getElementById("restart-verdict");
+  const lines = [
+    "✓ প্রথম চেষ্টা। ফল দেখুন আর যাচাই করুন।",
+    "✓ একবার শোধরানো স্বাভাবিক। কোথায় ভুল আর কী চান, নির্দিষ্ট করে বলুন।",
+    "✗ থামুন। দুইবার শুধরেও ঠিক হয়নি। তৃতীয়বার না বলে নতুন session নিন, আর যা শিখলেন তা নতুন brief-এ লিখুন।",
+    "✗ অনেক আগেই থামার কথা ছিল। Session-এর বেশিরভাগই এখন ভুল চেষ্টা, আর Claude প্রতি বার সেগুলো আবার পড়ছে।",
+  ];
+  input.addEventListener("input", () => {
+    const n = Number(input.value);
+    document.getElementById("restart-out").textContent = bn(n);
+    old.style.setProperty("--v", n * 3);
+    old.textContent = n ? `ভুল চেষ্টা, ${bn(n)} দফা` : "";
+    verdict.textContent = lines[Math.min(n, 3)];
+    verdict.className = n >= 2 ? "verdict--bad" : "verdict--good";
+  });
+})();
+// Sorter: pick a bucket for each task, then see whether it matches and why.
+(() => {
+  const items = [...document.querySelectorAll("#sorter li[data-answer]")];
+  const score = document.getElementById("sorter-score");
+  items.forEach((item) => {
+    const feedback = item.querySelector("[data-fb]");
+    feedback.hidden = true;
+    item.querySelectorAll("button").forEach((btn) => btn.addEventListener("click", () => {
+      const right = btn.dataset.pick === item.dataset.answer;
+      item.dataset.right = String(right);
+      item.querySelectorAll("button").forEach((other) => other.setAttribute("aria-pressed", String(other === btn)));
+      const mark = item.querySelector("[data-mark]");
+      mark.textContent = right ? "✓ মিলেছে।" : "✗ মেলেনি।";
+      mark.className = right ? "verdict--good" : "verdict--bad";
+      feedback.hidden = false;
+      const picked = items.filter((li) => li.dataset.right);
+      score.textContent = `${bn(picked.length)}টা বেছেছেন, ${bn(picked.filter((li) => li.dataset.right === "true").length)}টা মিলেছে।`;
+    }));
+  });
+})();
+</script>
+</body>
+</html>
