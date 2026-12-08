@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L08: Embedding: অর্থকে সংখ্যায় রূপ দেওয়া: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L08-embeddings-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Embedding: অর্থকে সংখ্যায় রূপ দেওয়া: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L08</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২</span><span>দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: playground-এ embedding tab</h2>
+<p>প্রথম ভাগে হাতে বসানো মানচিত্র দেখেছেন। এবার আসল model দিয়ে নিজের বাক্যের মানচিত্র বানাবেন। Playground app-এ তৃতীয় tab যোগ হবে: <code>lab/playground/tabs/embeddings.py</code>। সময় ৬০–৯০ মিনিট। API-র খরচ শূন্য, কারণ model চলবে আপনার GPU-তে। শুধু প্রথমবার model নামবে: মূল ফাইল প্রায় ২.৩ GB (Hugging Face-এ ৯ ডিসেম্বর ২০২৬-এ দেখা)।</p>
+<figure class="visual">
+<p class="visual-title">যা তৈরি হবে: Embeddings tab-এর নকশা</p>
+<div class="sheet-wrap"><svg class="diagram" style="min-width: 36rem" viewBox="0 0 700 330" role="img" aria-label="Embeddings tab-এর নকশা। উপরে model-এর তথ্য, বাঁয়ে বাক্যের মানচিত্র, ডানে তিনটা ছক।">
+<rect class="node" x="10" y="10" width="680" height="310" rx="6"/>
+<rect class="node" x="24" y="22" width="110" height="30" rx="4"/><text class="soft-text" x="79" y="42" text-anchor="middle">Next token</text>
+<rect class="node" x="140" y="22" width="80" height="30" rx="4"/><text class="soft-text" x="180" y="42" text-anchor="middle">Tokens</text>
+<rect class="accent" x="226" y="22" width="120" height="30" rx="4"/><text class="on-accent" x="286" y="42" text-anchor="middle">Embeddings</text>
+<text class="soft-text" x="24" y="78">GPU-র নাম · model-এর নাম · dimension</text>
+<rect class="node" x="24" y="92" width="320" height="214" rx="4"/><text x="36" y="114">১. মানচিত্র</text>
+<g class="accent"><circle cx="80" cy="150" r="5"/><circle cx="98" cy="162" r="5"/><circle cx="86" cy="178" r="5"/><circle cx="110" cy="148" r="5"/><circle cx="240" cy="160" r="5"/><circle cx="262" cy="172" r="5"/><circle cx="250" cy="190" r="5"/><circle cx="272" cy="154" r="5"/><circle cx="150" cy="252" r="5"/><circle cx="172" cy="264" r="5"/><circle cx="160" cy="280" r="5"/><circle cx="186" cy="250" r="5"/></g>
+<circle class="done" cx="225" cy="218" r="7"/><text class="soft-text" x="238" y="223">প্রশ্ন</text>
+<rect class="node" x="358" y="92" width="318" height="66" rx="4"/><text x="370" y="116">২. প্রশ্ন লিখুন, কাছের ৫টা</text><text class="soft-text" x="370" y="142">বাক্য · score</text>
+<rect class="node" x="358" y="166" width="318" height="66" rx="4"/><text x="370" y="190">৩. বাংলা-ইংরেজি জোড়া</text><text class="soft-text" x="370" y="216">জোড়া · score · সব জোড়ার গড়</text>
+<rect class="node" x="358" y="240" width="318" height="66" rx="4"/><text x="370" y="264">৪. মানচিত্র বনাম আসল score</text><text class="soft-text" x="370" y="290">আসল কাছের বাক্য · score · মানচিত্রে কততম</text>
+</svg></div>
+<figcaption>এটা নকশা, screenshot নয়। আপনার tab দেখতে আলাদা হতে পারে; চারটা অংশ থাকলেই হল।</figcaption>
+</figure>
+
+<h3>আগে দেখে নিন: মানচিত্র কেন পুরো সত্যি বলে না</h3>
+<p>আপনার model প্রতিটা বাক্যের জন্য ১০২৪টা সংখ্যা দেবে, অথচ পর্দায় আঁকা যায় মাত্র দুই মাত্রা। তাই lab-এ PCA নামের একটা তৈরি method ১০২৪ মাত্রাকে চেপে দুইয়ে নামাবে। সেটা ভেতরে কীভাবে কাজ করে, তা এই course-এ লাগবে না। লাগবে শুধু তার ফলটা বোঝা: চ্যাপ্টা করলে তথ্য হারায়। ব্যাপারটা দেয়ালে পড়া ছায়ার মতো: ছায়া দেখে বোঝা যায় না কোন জিনিস সামনে ছিল আর কোনটা পেছনে। নিচে একই ঘটনা ছোট আকারে: দুই মাত্রা থেকে এক মাত্রা।</p>
+<figure class="visual">
+<p class="visual-title">ছায়ায় যারা কাছে, আসলেও কি তারা কাছে? ঘুরিয়ে দেখুন।</p>
+<p class="track-label">উপরে আসল জগৎ (দুই মাত্রা)। নিচের দাগে তার ছায়া, অর্থাৎ মানচিত্র (এক মাত্রা)।</p>
+<svg id="sh-scene" class="diagram" style="max-width: 24rem; margin-inline: auto" viewBox="140 0 340 315" role="img" aria-label="উপরে চারটা বিন্দু, নিচের দাগে তাদের ছায়া। বিন্দুগুলো ঘোরালে ছায়ার অবস্থান বদলায়।">
+<line class="line" x1="150" y1="240" x2="450" y2="240"/>
+<g class="sh-pt" data-t="charger" data-x="-88" data-y="-44"><line class="line sh-drop" x1="212" y1="71" x2="212" y2="240" stroke-dasharray="3 5"/><circle class="node sh-dot" cx="212" cy="71" r="7"/><text class="sh-name" x="223" y="76">charger</text><circle class="accent sh-shadow" cx="212" cy="240" r="6"/><text class="soft-text sh-tag" x="212" y="262" text-anchor="middle">charger</text></g>
+<g class="sh-pt" data-t="cable" data-x="-56" data-y="-6"><line class="line sh-drop" x1="244" y1="109" x2="244" y2="240" stroke-dasharray="3 5"/><circle class="node sh-dot" cx="244" cy="109" r="7"/><text class="sh-name" x="255" y="114">cable</text><circle class="accent sh-shadow" cx="244" cy="240" r="6"/><text class="soft-text sh-tag" x="244" y="277" text-anchor="middle">cable</text></g>
+<g class="sh-pt" data-t="শাড়ি" data-x="94" data-y="-38"><line class="line sh-drop" x1="394" y1="77" x2="394" y2="240" stroke-dasharray="3 5"/><circle class="node sh-dot" cx="394" cy="77" r="7"/><text class="sh-name" x="405" y="82">শাড়ি</text><circle class="accent sh-shadow" cx="394" cy="240" r="6"/><text class="soft-text sh-tag" x="394" y="292" text-anchor="middle">শাড়ি</text></g>
+<g class="sh-pt" data-t="কুকার" data-x="-50" data-y="75"><line class="line sh-drop" x1="250" y1="190" x2="250" y2="240" stroke-dasharray="3 5"/><circle class="node sh-dot" cx="250" cy="190" r="7"/><text class="sh-name" x="261" y="195">কুকার</text><circle class="accent sh-shadow" cx="250" cy="240" r="6"/><text class="soft-text sh-tag" x="250" y="307" text-anchor="middle">কুকার</text></g>
+</svg>
+<label class="control"><span>ঘোরান</span><input id="sh-turn" type="range" min="0" max="180" step="5" value="0"><output id="sh-turn-out">০°</output></label>
+<div class="out"><p class="out-label">ছায়ায় সবচেয়ে কাছের জোড়া</p><p><strong id="sh-pair">cable আর কুকার</strong> <span id="sh-verdict" class="verdict--bad">✗ আসলে এরা সবচেয়ে কাছের জোড়া নয়</span></p></div>
+<p>আসলে সবচেয়ে কাছের জোড়া সব সময় একটাই: <strong>charger আর cable</strong>। ঘোরালে বিন্দুগুলোর নিজেদের দূরত্ব বদলায় না, বদলায় শুধু ছায়া।</p>
+<p class="sim-note">বিন্দুগুলোর অবস্থান হাতে বসানো। ছায়া কোথায় পড়বে, সেই হিসাব আসল জ্যামিতি।</p>
+<figcaption>২৫° থেকে ৭৫°-র মধ্যে ছায়া ঠিক জোড়াটাই দেখায়। বাকি প্রায় সব কোণে দেখায় ভুল জোড়া। Lab-এ কোণটা আপনি বাছবেন না: PCA নিজে এমন দিক বেছে নেয় যাতে যতটা সম্ভব কম হারায়। তবু ১০২৪ মাত্রা থেকে ২-এ নামলে অনেকটাই হারায়, তাই আসল সবচেয়ে কাছের বাক্যটা মানচিত্রে অনেকের পেছনে পড়ে থাকতে পারে।</figcaption>
+</figure>
+
+<h3>ধাপগুলো</h3>
+<ol class="steps">
+<li><strong>অনুমান লিখুন।</strong> চালানোর আগে তিনটা অনুমান। (ক) একই অর্থের বাংলা আর ইংরেজি বাক্যের similarity কি বাকি সব জোড়ার গড়ের চেয়ে অল্প বেশি হবে, নাকি অনেক বেশি? (খ) আপনার ৫০ বাক্য মানচিত্রে কয়টা দলে ভাগ হবে? (গ) "পণ্য ফেরত দিতে চাই" আর "পণ্য ফেরত দিতে চাই না": প্রথম ভাগে পড়েছেন এমন জোড়ার score বেশি আসে। কতটা বেশি? আপনার বাংলা-ইংরেজি জোড়াগুলোর score-এর চেয়েও বেশি হবে, নাকি কম?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="(ক) অল্প নাকি অনেক? (খ) কয়টা দল? (গ) জোড়ার চেয়ে বেশি নাকি কম?"></li>
+<li><strong>নিজের ৫০টা বাক্য লিখুন।</strong> ফাইল: <code>lab/playground/data/embedding_sentences.txt</code>। নিজের দোকান বা চেনা app থেকে নিন, অন্তত চারটা আলাদা বিষয়ের। ৪০ লাইনে একটা করে বাক্য: অর্ধেক পণ্যের নাম, অর্ধেক customer-এর প্রশ্ন। আর ৫ লাইনে একটা করে জোড়া: একই অর্থের বাংলা আর ইংরেজি বাক্য, মাঝে <code> | </code> দিয়ে, যেমন <code>আমার order কোথায়? | where is my order</code>। জোড়ার দুই পাশ দুটো আলাদা বাক্য হিসেবে গোনা হবে, তাই মোট ৫০। Customer-এর নাম, ফোন নম্বর বা ঠিকানা রাখবেন না।</li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L08 lab করছি: playground app-এ embedding tab। আগে docs/syllabus/LABS.md পড়ো আর তার নিয়ম মানো (PowerShell, uv, lab/playground-এর গঠন)।
+
+লক্ষ্য: আমার নিজের ৫০টা বাক্য একটা local multilingual embedding model দিয়ে embed করে চারটা জিনিস দেখা: দুই মাত্রার মানচিত্র, একটা প্রশ্নের সবচেয়ে কাছের ৫টা বাক্য, একই অর্থের বাংলা আর ইংরেজি বাক্য কাছে পড়ে কি না, আর মানচিত্র কোথায় ভুল দেখায়।
+
+আগে plan দেখাও। আমি হ্যাঁ বললে code লেখো। Code-এর আগে একটা ছোট script চালিয়ে দেখাও torch.cuda.is_available() কী বলছে আর device-এর নাম কী। True না হলে সেখানেই থামো আর কারণ বলো।
+
+যা বানাবে:
+- lab/playground/tabs/embeddings.py, তাতে render() function। app.py-তে এক লাইনে tab-টা যোগ করো, নাম "Embeddings"। আগের tab-গুলোর code বদলাবে না।
+- Model: sentence-transformers দিয়ে BAAI/bge-m3, GPU-তে। নামানোর আগে বলো download কত বড় আর কোথায় জমা হবে। Model load হবে lab/playground/models.py-তে, cache করা, যাতে একবারই load হয়। Model-এর নাম code-এ এক জায়গাতেই থাকবে। দরকারি package uv add দিয়ে যোগ করো।
+- Tab-এর উপরে দেখাও: torch.cuda.is_available() সত্যি কি না, GPU-র নাম, model-এর নাম, আর একটা vector-এ কয়টা সংখ্যা (dimension)। GPU না পেলে থেমে আমাকে জানাও; চুপচাপ CPU-তে চালিয়ো না।
+- বাক্য পড়বে lab/playground/data/embedding_sentences.txt থেকে, এক লাইনে এক বাক্য। যে লাইনে " | " আছে সেটা একটা জোড়া: বাঁয়ে বাংলা, ডানে একই অর্থের ইংরেজি। দুই পাশই আলাদা বাক্য হিসেবে তালিকায় যাবে, আর জোড়াটা মনে রাখবে। ফাইলটা আমি নিজে ভরেছি। কোনো বাক্য বানিয়ে যোগ করবে না, বাদও দেবে না।
+- Tab-এ একটা text area রাখো, যাতে আমি বাক্য যোগ বা বদল করে আবার চালাতে পারি।
+
+Tab-এর চার অংশ:
+১. মানচিত্র: সব vector-কে PCA দিয়ে দুই মাত্রায় নামিয়ে scatter plot। বিন্দুর উপর mouse রাখলে বাক্যটা দেখাবে। পাশে এক লাইনে লেখো কোন method-এ দুই মাত্রায় নামানো হয়েছে। একটা বাক্য বেছে নিলে তার vector-এর প্রথম ১০টা সংখ্যা দেখাও।
+২. প্রশ্ন: একটা text box। প্রশ্ন লিখলে সেটা একই model দিয়ে embed হবে। সবচেয়ে কাছের ৫টা বাক্য cosine similarity সহ একটা ছকে দেখাও, বেশি score আগে। প্রশ্নের বিন্দুটাও মানচিত্রে আলাদা চিহ্নে দেখাও।
+৩. বাংলা-ইংরেজি জোড়া: প্রতিটা জোড়ার cosine similarity-র ছক। তুলনার জন্য নিচে দেখাও সব বাক্যের সব জোড়ার similarity-র গড়, সবচেয়ে বেশি আর সবচেয়ে কম।
+৪. মানচিত্র বনাম আসল score: প্রতিটা বাক্যের জন্য একটা সারি। তাতে থাকবে: তার আসল সবচেয়ে কাছের বাক্য (পুরো vector-এর cosine similarity দিয়ে), সেই score, আর মানচিত্রের দূরত্ব ধরলে ওই বাক্য কততম কাছের। যে সারিতে শেষ সংখ্যাটা সবচেয়ে বড়, সেটা উপরে।
+
+নিয়ম:
+- সব similarity আর "কাছের ৫টা" হিসাব হবে পুরো vector থেকে। দুই মাত্রার coordinate শুধু ছবি আঁকার জন্য; চার নম্বর অংশের শেষ কলাম ছাড়া কোনো হিসাবে ঢুকবে না।
+- বাক্যগুলোর vector cache করো। বাক্য না বদলালে প্রশ্ন লেখার সময় সেগুলো আবার embed হবে না। যতবার বাক্যের তালিকা embed হয়, terminal-এ এক লাইন print করো: কয়টা বাক্য, কত সেকেন্ড লাগল।
+- কোনো score, ফল বা বাক্য বানিয়ে দেখাবে না। ফাইল খালি থাকলে সেটাই বলো।
+- কোনো API call নেই, কোনো key লাগবে না।
+- শেষে বলো: কোন command-এ চালাব, কোন কোন package যোগ করেছ, আর আগের tab-গুলো এখনো চলে কি না তা আমি নিজে কীভাবে দেখব।
+
+শেষ মানে: app চলে, Embeddings tab-এর চার অংশই আমার নিজের বাক্য দিয়ে ফল দেখায়, আর আগের tab-গুলো আগের মতোই কাজ করে।</pre></li>
+<li><strong>চালান।</strong> PowerShell-এ repo-র মূল folder থেকে <code>uv run streamlit run lab/playground/app.py</code>। Embeddings tab খুলে উপরের লাইনটা পড়ুন: GPU-র নাম আছে তো? Dimension ১০২৪ দেখাচ্ছে তো?</li>
+<li><strong>দেখুন আর লিখে রাখুন।</strong>
+<ul>
+<li><strong>মানচিত্র:</strong> কয়টা দল দেখছেন? কোন বাক্য এমন জায়গায় পড়েছে যা আপনি ভাবেননি? একটা বাক্য বেছে তার প্রথম ১০টা সংখ্যা দেখুন: এগুলোই তার ঠিকানার শুরু।</li>
+<li><strong>প্রশ্ন:</strong> তিনটা প্রশ্ন করুন। একটার শব্দ কোনো বাক্যে নেই, কিন্তু অর্থ মেলে। একটা ইংরেজিতে, যার মিল আছে বাংলা বাক্যে। একটা একদম অপ্রাসঙ্গিক, যেমন "আজ বৃষ্টি হবে?"। প্রতিবার প্রথম আর পঞ্চম ফলের score লিখুন। অপ্রাসঙ্গিক প্রশ্নেও ৫টা ফল আসে; তাদের score কত?</li>
+<li><strong>জোড়া:</strong> ৫টা জোড়ার score আর সব জোড়ার গড় পাশাপাশি লিখুন। অনুমান (ক) মিলল? সবচেয়ে কম score কত, শূন্যের নিচে নেমেছে?</li>
+<li><strong>মানচিত্র বনাম আসল score:</strong> ছকের উপরের সারিটা নিন। ওই দুই বাক্য মানচিত্রে খুঁজে বের করুন। Score বলছে এরা একে অপরের সবচেয়ে কাছের; মানচিত্রে কততম কাছের দেখাচ্ছে? শেষ কলামের সংখ্যাটা লিখুন। সংখ্যাটা ১ না হলে মানচিত্র এখানে ভুল দেখাচ্ছে: এটাই চ্যাপ্টা করার দাম। সব সারিতে ১ এলে আরও ১০টা বাক্য যোগ করে আবার দেখুন।</li>
+</ul></li>
+<li><strong>একটা জিনিস বদলান।</strong> Text area-য় দুটো বাক্য যোগ করুন: আপনার একটা বাক্য, আর তাতে "না" বসানো রূপ। যেমন "পণ্য ফেরত দিতে চাই" আর "পণ্য ফেরত দিতে চাই না"। আবার চালান, তারপর প্রশ্নের ঘরে প্রথমটা লিখে দেখুন দ্বিতীয়টা কত score পায়। অনুমান (গ) মিলল? এই একটা সংখ্যা দেখায় score কী মাপে আর কী মাপে না।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong>
+<ul>
+<li>তালিকার একটা বাক্য হুবহু প্রশ্নের ঘরে লিখুন। প্রথম ফল ওই বাক্যই হওয়ার কথা, score ১.০০ বা তার খুব কাছে। না হলে similarity-র হিসাবে ভুল আছে।</li>
+<li>Code-এ নিজে দেখুন, দরকারে Claude-কে লাইনটা দেখাতে বলুন: "কাছের ৫টা" বের হচ্ছে পুরো ১০২৪ মাত্রার vector থেকে, নাকি মানচিত্রের দুই মাত্রা থেকে? দ্বিতীয়টা হলে ভুল।</li>
+<li>একটা জোড়ার এক পাশ প্রশ্নের ঘরে লিখুন। অন্য পাশ যে score পায়, তা তিন নম্বর ছকের score-এর সাথে মেলে?</li>
+<li>পরপর তিনটা প্রশ্ন করুন আর terminal-এ চোখ রাখুন। বাক্য embed হওয়ার নতুন কোনো লাইন আসার কথা নয়। প্রতিটা প্রশ্নে একটা করে নতুন লাইন এলে সব বাক্য বারবার embed হচ্ছে; Claude-কে cache ঠিক করতে বলুন।</li>
+<li>আগের দুই tab (next token আর tokens) খুলে একবার করে চালান। আগের মতোই কাজ করছে?</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> Embeddings tab আপনার নিজের ৫০ বাক্যের মানচিত্র দেখায়, একটা প্রশ্নে score সহ কাছের ৫টা দেয়, আপনি জোড়ার score আর গড় লিখে রেখেছেন, মানচিত্র ভুল দেখায় এমন একটা জোড়া নিজে খুঁজে পেয়েছেন, আর আগের দুই tab ঠিক চলছে।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Embedding: অর্থকে সংখ্যায় রূপ দেওয়া" lesson আর তার lab শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। যেখানে পারো, আমার lab-এর আসল সংখ্যা জিজ্ঞেস করো। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. Embedding কী, আর তাকে "অর্থের ঠিকানা" বলা হয় কেন।
+২. কাছাকাছি অর্থের লেখা কেন কাছাকাছি পড়ে, আমার lab-এর একটা বাংলা-ইংরেজি জোড়ার উদাহরণ সহ।
+৩. Cosine similarity কী মাপে, কী মাপে না, আর score কীভাবে পড়তে হয়।
+৪. Embedding model আর chat model-এর পার্থক্য, আর কোন কাজে কোনটা।
+৫. Embedding-এর চার ব্যবহার দোকানের উদাহরণ সহ, আর তিনটা জায়গা যেখানে এটা ভুল পথে নেয়।
+
+যাচাইয়ের মূল কথা:
+- Embedding: লেখার অর্থ প্রকাশ করা সংখ্যার তালিকা (vector)। একটা লেখা, একটা vector, নির্দিষ্ট মাত্রার (bge-m3-এ ১০২৪)।
+- কাছাকাছি অর্থ মানে কাছাকাছি vector। শব্দ বা ভাষা না মিললেও অর্থ মিললে কাছে পড়ে।
+- Cosine similarity: দুই vector-এর মাঝের কোণ থেকে পাওয়া সংখ্যা। একই দিক ১, সমকোণ ০। দৈর্ঘ্য ধরে না। বেশি score মানে "একই বিষয়", "একই কথা" নয়: বাক্যে "না" বসালেও score বেশি থাকতে পারে। কোন score যথেষ্ট, তা নিজের data-য় মেপে ঠিক করতে হয়।
+- Chat model লেখা পড়ে নতুন লেখা বানায়। Embedding model লেখা পড়ে একটা vector দেয়, কথা বলে না। খোঁজা আর মিল মাপায় embedding model, উত্তর লেখায় chat model। Anthropic নিজে embedding model দেয় না।
+- ব্যবহার: search, RAG-এর খোঁজার ধাপ, clustering, classification।
+- ভুল পথ: দুই মাত্রার মানচিত্রকে সত্যি ধরা; "কাছের ৫টা" সবসময় আসে, মিল না থাকলেও; হুবহু মিলের কাজে (order নম্বর, SKU) embedding; দুই আলাদা model-এর vector মেলানো।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>Customer লিখল "হেডফোন", অথচ পণ্যের নাম "wireless earbuds"। Keyword search কিছু পেল না। কী বদলাবেন, আর কেন কাজ হওয়ার কথা?</summary><p>অর্থ দিয়ে খোঁজা: পণ্যের নাম আর প্রশ্ন দুটোই embed করে সবচেয়ে কাছের ঠিকানাগুলো দেখানো। শব্দ আলাদা হলেও অর্থ কাছাকাছি, তাই vector-ও কাছাকাছি পড়ার কথা। তারপর নিজের পণ্যে মেপে দেখবেন সত্যিই পড়ে কি না।</p></details></li>
+<li><details class="ask"><summary>দুটো বাক্যের cosine similarity ০.৯২। এর মানে কি তারা একই কথা বলছে?</summary><p>না-ও হতে পারে। বেশি score মানে একই বিষয়ের লেখা। "ফেরত দিতে চাই" আর "ফেরত দিতে চাই না" একই বিষয়ের, অথচ অর্থ উল্টো। আর ০.৯২ বেশি নাকি সাধারণ, তা model ভেদে আলাদা; নিজের data-র অন্য জোড়ার score-এর পাশে রেখে বুঝতে হয়।</p></details></li>
+<li><details class="ask"><summary>Claude Code পণ্যগুলো embed করেছে এক model দিয়ে, আর customer-এর প্রশ্ন আরেক model দিয়ে। Code চলছে, error নেই। সমস্যা কোথায়?</summary><p>দুই model-এর ঠিকানা দুই আলাদা মানচিত্রের, তাই তাদের তুলনার কোনো মানে নেই। দুই model-এর মাত্রা এক হলে error-ও আসে না, শুধু এলোমেলো ফল আসে। সব লেখা একই model দিয়ে embed করতে হবে।</p></details></li>
+<li><details class="ask"><summary>মানচিত্রে দুটো বিন্দু একদম গায়ে গায়ে। আপনি কি ধরে নেবেন বাক্য দুটোর অর্থ কাছাকাছি?</summary><p>না। মানচিত্র অনেক মাত্রার চ্যাপ্টা ছায়া, তাতে দূরের জিনিসও পাশাপাশি দেখাতে পারে। আসল similarity score দেখে তবেই সিদ্ধান্ত।</p></details></li>
+<li><details class="ask"><summary>Customer order নম্বর "48213" লিখে খুঁজছে। এখানে embedding search বসাবেন?</summary><p>না। এখানে দরকার হুবহু মিল, অর্থের মিল নয়। Order নম্বরের জন্য সাধারণ database query। Embedding কাছাকাছি দেখতে অন্য একটা নম্বর এনে দিতে পারে।</p></details></li>
+<li><details class="ask"><summary>Support chatbot-এ একজন লিখল "আজ বৃষ্টি হবে?"। আপনার search তবু ৫টা "কাছের" লেখা ফেরত দিল। কেন, আর কী করবেন?</summary><p>কাছের ৫টা চাইলে সবসময় ৫টাই আসে; প্রশ্ন অপ্রাসঙ্গিক হলেও কোনো না কোনো লেখা তো সবচেয়ে কাছে থাকবেই। তাই score দেখুন। নিজের data-য় মেপে একটা সীমা ঠিক করুন, তার নিচে হলে বলুন "এ বিষয়ে কিছু পাইনি"।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>যা করবেন</th></tr></thead>
+<tbody>
+<tr><td>শব্দ না মিললেও অর্থ মিললে খুঁজে পেতে হবে</td><th>Embedding দিয়ে search</th></tr>
+<tr><td>হুবহু মিল লাগবে: order নম্বর, SKU, ফোন নম্বর</td><th>Keyword বা database query, embedding নয়</th></tr>
+<tr><td>খুঁজে পাওয়া লেখা থেকে উত্তরও লিখতে হবে</td><th>খোঁজায় embedding model, লেখায় chat model (RAG, সপ্তাহ ৬–৯)</th></tr>
+<tr><td>অনেক লেখা আছে, শ্রেণী নেই, বিষয়গুলো জানতে চান</td><th>Clustering</th></tr>
+<tr><td>শ্রেণী ঠিক করা আছে, নতুন লেখা ভাগ করতে হবে</td><th>Classification: প্রতি শ্রেণীর নমুনার সাথে তুলনা</th></tr>
+<tr><td>"কত score হলে মিল ধরব" ঠিক করতে হবে</td><th>নিজের ২০–৩০টা জোড়ায় মেপে; অন্যের সংখ্যা টুকে নয়</th></tr>
+<tr><td>লেখা বাংলা আর ইংরেজি দুই ভাষাতেই</td><th>Multilingual model, আর নিজের কয়েকটা জোড়ায় যাচাই</th></tr>
+<tr><td>Embedding model বদলাচ্ছেন</td><th>সব vector নতুন করে বানান; পুরনো আর নতুন মেশাবেন না</th></tr>
+<tr><td>মানচিত্র দেখে সিদ্ধান্ত নিতে ইচ্ছা করছে</td><th>মানচিত্র ধারণা পেতে; সিদ্ধান্ত আসল score থেকে</th></tr>
+</tbody></table></div>
+<p>Claude-এর লেখা embedding code-এ তিনটা জিনিস সব সময় দেখুন: <strong>সব লেখায় একই model, হিসাব পুরো vector থেকে, আর vector cache করা।</strong></p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই lab থেকে একটা post বানাতে পারেন:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> নিজের ৫০ বাক্যের মানচিত্রের screenshot, পাশে জোড়ার ছক। Customer-এর কোনো তথ্য থাকলে ঢেকে দিন।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> নিজের আসল সংখ্যা। বাংলা-ইংরেজি জোড়ার score বনাম সব জোড়ার গড়, অথবা "না" বসানো বাক্যটার score। যেটা আপনাকে বেশি অবাক করেছে, সেটা।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "নিজের দোকানের ৫০টা বাক্য নিজের GPU-তে একটা embedding model-কে দিলাম। দেখতে চেয়েছিলাম বাংলা আর ইংরেজিতে লেখা একই প্রশ্ন সে পাশাপাশি বসায় কি না।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I gave 50 sentences from my own shop to an embedding model running on my own GPU, to see whether the same question in Bangla and in English would land side by side."</li>
+</ul>
+<p>ফল যা-ই আসুক, সেটাই লিখুন। জোড়া কাছে না পড়লে সেটাও একটা খোঁজ।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L09, Attention ও Transformer, অঙ্ক ছাড়া।</strong> এগোনোর আগে দেখে নিন: Embeddings tab চার অংশ সহ চলছে, আগের দুই tab ঠিক আছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="L09-attention.html">L09-এ যান</a> · <a href="L08-embeddings-1.html">প্রথম ভাগে ফিরুন</a> · <a href="../tracker.html">সব ধাপের তালিকা</a></p>
+</div>
+</section>
+
+<script>
+/* Shadow widget: turning the points never changes their own distances; only their shadows on the line move. */
+(function () {
+  var scene = document.getElementById("sh-scene"), turn = document.getElementById("sh-turn");
+  var turnOut = document.getElementById("sh-turn-out"), pairOut = document.getElementById("sh-pair"), verdict = document.getElementById("sh-verdict");
+  if (!scene || !turn || !turnOut || !pairOut || !verdict) return;
+  var CENTRE_X = 300, CENTRE_Y = 115;
+  var points = Array.prototype.slice.call(scene.querySelectorAll(".sh-pt")).map(function (group) {
+    return {
+      name: group.dataset.t, x: Number(group.dataset.x), y: Number(group.dataset.y), shadowX: 0,
+      drop: group.querySelector(".sh-drop"), dot: group.querySelector(".sh-dot"), label: group.querySelector(".sh-name"),
+      shadow: group.querySelector(".sh-shadow"), tag: group.querySelector(".sh-tag")
+    };
+  });
+  function bn(text) { return String(text).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); }
+  function closestPair(distance) {
+    var best = null;
+    for (var i = 0; i < points.length; i++) {
+      for (var j = i + 1; j < points.length; j++) {
+        var gap = distance(points[i], points[j]);
+        if (!best || gap < best.gap) best = { first: points[i], second: points[j], gap: gap };
+      }
+    }
+    return best;
+  }
+  var realPair = closestPair(function (a, b) { return Math.hypot(a.x - b.x, a.y - b.y); });
+  function draw() {
+    var radians = Number(turn.value) * Math.PI / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+    points.forEach(function (point) {
+      var x = (CENTRE_X + point.x * cos - point.y * sin).toFixed(1), y = (CENTRE_Y + point.x * sin + point.y * cos).toFixed(1);
+      point.shadowX = Number(x);
+      point.dot.setAttribute("cx", x); point.dot.setAttribute("cy", y);
+      point.drop.setAttribute("x1", x); point.drop.setAttribute("x2", x); point.drop.setAttribute("y1", y);
+      point.label.setAttribute("x", Number(x) + 11); point.label.setAttribute("y", Number(y) + 5);
+      point.shadow.setAttribute("cx", x); point.tag.setAttribute("x", x);
+    });
+    var shadowPair = closestPair(function (a, b) { return Math.abs(a.shadowX - b.shadowX); });
+    var same = shadowPair.first === realPair.first && shadowPair.second === realPair.second;
+    turnOut.textContent = bn(turn.value) + "°";
+    pairOut.textContent = shadowPair.first.name + " আর " + shadowPair.second.name;
+    verdict.textContent = same ? "✓ আসলেও এরাই সবচেয়ে কাছের জোড়া" : "✗ আসলে এরা সবচেয়ে কাছের জোড়া নয়";
+    verdict.className = same ? "verdict--good" : "verdict--bad";
+  }
+  turn.addEventListener("input", draw);
+})();
+</script>
+
+</main>
+</body>
+</html>

@@ -34,7 +34,7 @@ export default {
 
     { id: "L06", phase: 1, week: 2, depth: "concept", status: "written", file: "lessons/L06-next-token.html", title: "LLM মানে পরের token অনুমান করার যন্ত্র" },
     { id: "L07", phase: 1, week: 2, depth: "deep", status: "written", file: "lessons/L07-tokens-1.html", title: "Token ও tokenization" },
-    { id: "L08", phase: 1, week: 2, depth: "deep", status: "pending", file: "", title: "Embedding: অর্থকে সংখ্যায় রূপ দেওয়া" },
+    { id: "L08", phase: 1, week: 2, depth: "deep", status: "written", file: "lessons/L08-embeddings-1.html", title: "Embedding: অর্থকে সংখ্যায় রূপ দেওয়া" },
     { id: "L09", phase: 1, week: 2, depth: "concept", status: "pending", file: "", title: "Attention ও Transformer, অঙ্ক ছাড়া" },
     { id: "L10", phase: 1, week: 3, depth: "deep", status: "pending", file: "", title: "Context window ও model-এর স্মৃতি" },
     { id: "L11", phase: 1, week: 3, depth: "deep", status: "pending", file: "", title: "Sampling: temperature ও top-p" },

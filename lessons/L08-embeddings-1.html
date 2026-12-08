@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L08: Embedding: অর্থকে সংখ্যায় রূপ দেওয়া</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L08 only: point states of the meaning map, ink-coloured arrow parts, and width limits for wide or tall visuals. */
+.wide { min-width: 36rem; }
+.vec { max-width: 27rem; }
+.near-list > li { grid-template-columns: minmax(0, 13rem) minmax(3rem, 1fr) max-content; }
+.diagram .ink { fill: var(--ink); }
+.diagram .soft { fill: var(--ink-soft); }
+.diagram .ink-line { fill: none; stroke: var(--ink); stroke-width: 3; }
+.mmap text { font-size: 13px; font-weight: 400; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.mmap .pt { cursor: pointer; }
+.mmap .pt-mark { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.mmap .is-near .pt-mark { fill: var(--done); stroke: var(--done); }
+.mmap .is-picked .pt-mark { fill: var(--next); stroke: var(--next); }
+.mmap .is-near text, .mmap .is-picked text { font-weight: 700; }
+.mmap .link { stroke: var(--done); stroke-width: 2; stroke-dasharray: 5 4; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Embedding: অর্থকে সংখ্যায় রূপ দেওয়া</h1>
+<p class="lesson-meta"><span>L08</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Embedding কী: একটা লেখার অর্থকে সংখ্যার তালিকায় (vector) বদলানো। কাছাকাছি অর্থের লেখা কেন কাছাকাছি পড়ে, মিল কীভাবে মাপা হয় (cosine similarity), embedding model আর chat model-এর তফাত, আর এটা কোন কোন কাজে লাগে।</dd>
+<dt>কেন দরকার</dt><dd>শব্দ না মিললেও অর্থ মিললে খুঁজে পাওয়া, এই ক্ষমতার ভিত্তি embedding। সপ্তাহ ৬–৯-এর RAG পুরোটা এর উপর দাঁড়িয়ে। এটা বুঝলে Claude Code-এর লেখা search-এর code-এ ভুল ধরতে পারবেন।</dd>
+<dt>কোথায় লাগে</dt><dd>আইনি প্রতিষ্ঠানে হাজার হাজার চুক্তির মধ্যে একই রকম ধারা খুঁজে বের করা। ব্যাংকের support-এ জমে থাকা অভিযোগ বিষয় অনুযায়ী নিজে থেকে দলে ভাগ করা।</dd>
+<dt>সময়</dt><dd>এই পাতা পড়া ৩০–৪০ মিনিট। পরের পাতার lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>API-র খরচ শূন্য, কারণ embedding model চলবে আপনার নিজের GPU-তে। প্রথমবার প্রায় ২.৩ GB-র model নামবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে মিলিয়ে দেখুন।</p>
+<details class="ask"><summary>L07 থেকে: একই বাক্য বাংলায় লিখলে ইংরেজির চেয়ে বেশি token লাগে। তাতে আপনার কী আসে যায়?</summary>
+<p>Token বেশি মানে খরচ বেশি, উত্তর আসতে সময় বেশি, আর context window তাড়াতাড়ি ভরে। তাই বাংলা লেখার কাজে খরচের হিসাব করতে হয় token গুনে, শব্দ গুনে নয়।</p></details>
+<details class="ask"><summary>L04 থেকে: Claude Code বলল "কাজ শেষ, সব ঠিক চলছে।" এই দাবি আপনি কীভাবে যাচাই করবেন?</summary>
+<p>নিজে চালিয়ে দেখে, test চালিয়ে আর diff পড়ে। আজকের lab-এও তাই করবেন: Claude-এর দেখানো score নিজে মিলিয়ে দেখবেন।</p></details>
+<details class="ask"><summary>L01 থেকে: RAG কোন সমস্যা মেটায়?</summary>
+<p>Model আপনার company-র তথ্য জানে না, বা তথ্য বদলায়। RAG প্রশ্নের মুহূর্তে মেলে এমন তথ্য খুঁজে model-এর হাতে দেয়। সেই "মেলে এমন তথ্য খোঁজা" কাজটা কীসের উপর দাঁড়িয়ে, আজ সেটাই শিখবেন।</p></details>
+</section>
+
+<section>
+<h2>Embedding মানে অর্থের ঠিকানা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার দোকানে একটা পণ্যের নাম "ফোনের charger"। একজন customer search box-এ লিখল "mobile charging cable"। দুই লেখায় একটা শব্দও মেলে না। সাধারণ keyword search কি পণ্যটা খুঁজে পাবে? খুঁজে পেতে হলে computer-কে কী জানতে হবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আপনার অনুমান এখানে লিখুন">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>পাবে না। Keyword search অক্ষর মেলায়, অর্থ বোঝে না। খুঁজে পেতে হলে computer-কে জানতে হবে দুই লেখার অর্থ কাছাকাছি। Embedding এই কাজটাই করে: প্রতিটা লেখাকে এমন একটা সংখ্যার তালিকায় বদলায়, যাতে অর্থ কাছাকাছি হলে সংখ্যাগুলোও কাছাকাছি হয়।</p></details>
+</div>
+<p><strong>Embedding</strong> হলো একটা লেখার অর্থ প্রকাশ করা সংখ্যার তালিকা। এই তালিকার নাম <strong>vector</strong>। তালিকায় কয়টা সংখ্যা আছে, সেটা তার <strong>মাত্রা (dimension)</strong>। লেখাকে vector-এ বদলানোকে বলে embed করা, আর যে model এটা করে তার নাম embedding model।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>মানচিত্রে প্রতিটা জায়গার ঠিকানা দুটো সংখ্যা: অক্ষাংশ আর দ্রাঘিমাংশ। ঢাকা আর নারায়ণগঞ্জের সংখ্যা কাছাকাছি, কারণ জায়গা দুটো কাছাকাছি। নাম দেখে এটা বোঝা যায় না, সংখ্যা দেখে যায়। Embedding একই কাজ করে অর্থের জন্য। তফাত দুটো: জায়গার বদলে লেখা, আর দুটো সংখ্যার বদলে কয়েকশো থেকে কয়েক হাজার সংখ্যা।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">তিনটা লেখা, তিনটা সংখ্যার তালিকা। কোন দুটো সারি দেখতে একরকম?</p>
+<p class="track-label">ফোনের charger</p>
+<div class="heat vec" style="--cols: 9"><span style="--v: 0.6">০.৬</span><span style="--v: 0.1">০.১</span><span style="--v: 0.5">০.৫</span><span style="--v: 0.7">০.৭</span><span style="--v: 0.1">০.১</span><span style="--v: 0.4">০.৪</span><span style="--v: 0">০.০</span><span style="--v: 0.3">০.৩</span><span style="--v: 0">…</span></div>
+<p class="track-label">mobile charging cable</p>
+<div class="heat vec" style="--cols: 9"><span style="--v: 0.5">০.৫</span><span style="--v: 0.1">০.১</span><span style="--v: 0.6">০.৬</span><span style="--v: 0.7">০.৭</span><span style="--v: 0.2">০.২</span><span style="--v: 0.4">০.৪</span><span style="--v: 0.1">০.১</span><span style="--v: 0.3">০.৩</span><span style="--v: 0">…</span></div>
+<p class="track-label">জামদানি শাড়ি</p>
+<div class="heat vec" style="--cols: 9"><span style="--v: 0.1">০.১</span><span style="--v: 0.7">০.৭</span><span style="--v: 0">০.০</span><span style="--v: 0.2">০.২</span><span style="--v: 0.6">০.৬</span><span style="--v: 0.1">০.১</span><span style="--v: 0.5">০.৫</span><span style="--v: 0.4">০.৪</span><span style="--v: 0">…</span></div>
+<p class="sim-note">সংখ্যাগুলো বানানো, শুধু ধারণা দিতে, আর অনেক সংখ্যার মধ্যে মাত্র ৮টা দেখানো হয়েছে। আসল vector-এর সংখ্যা ছোট দশমিক, কোনোটা ধনাত্মক, কোনোটা ঋণাত্মক। Lab-এ নিজের বাক্যের আসল সংখ্যা দেখবেন।</p>
+<figcaption>প্রতিটা ঘর vector-এর একটা সংখ্যা, গাঢ় মানে বড়। প্রথম দুই সারিতে গাঢ় আর হালকা ঘর প্রায় একই জায়গায়, তৃতীয় সারি আলাদা। "ঠিকানা কাছাকাছি" বলতে এটাই বোঝায়।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>এই course-এর lab-এ ব্যবহার হবে <code>BAAI/bge-m3</code> নামের একটা open embedding model। <a href="https://huggingface.co/BAAI/bge-m3">Model-এর পাতা</a> অনুযায়ী এটা প্রতিটা লেখাকে ১০২৪টা সংখ্যায় বদলায়। "ফোনের charger" দিন বা এক পাতার পণ্যের বর্ণনা দিন, দুই ক্ষেত্রেই ফেরত আসে ঠিক ১০২৪টা সংখ্যা। অর্থাৎ একটা লেখা মানে একটা ঠিকানা। ৫০টা পণ্যের নাম embed করলে পাবেন ৫০ সারি আর ১০২৪ কলামের একটা সংখ্যার ছক।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code যখন search বা RAG-এর code লেখে, তাতে <code>encode</code> বা <code>embed</code> নামের একটা ধাপ থাকে। এখন আপনি জানেন ওই ধাপে কী হয়: লেখা ঢোকে, সংখ্যার তালিকা বের হয়। তাই তিনটা প্রশ্ন করতে পারবেন: কোন model, কত মাত্রা, আর vector-গুলো কোথায় জমা থাকছে।</p>
+</div>
+</section>
+
+<section>
+<h2>কাছাকাছি অর্থ মানে কাছাকাছি vector</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>নিচের মানচিত্রে ২১টা লেখা আছে: পণ্যের নাম আর customer-এর প্রশ্ন, বাংলা আর ইংরেজিতে। দুটো অনুমান লিখুন। (১) "আমার order কোথায়?" লেখাটার সবচেয়ে কাছে কোনটা পড়বে: "পার্সেল এখনো পাইনি" নাকি "where is my order"? (২) "চার্জার কত ওয়াটের?" প্রশ্নটা কোন দলে পড়বে: অন্য প্রশ্নগুলোর সাথে, নাকি ফোনের পণ্যগুলোর সাথে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="(১) কোনটা? (২) কোন দলে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(১) "where is my order"। ভাষা আলাদা, কিন্তু অর্থ হুবহু এক। (২) ফোনের পণ্যগুলোর সাথে। Embedding দেখে লেখাটা কী নিয়ে; সেটা প্রশ্ন নাকি পণ্যের নাম, তা পরের কথা। বহু ভাষা জানা (multilingual) একটা ভালো embedding model-এ এমনই হওয়ার কথা। সত্যিই হয় কি না, lab-এ নিজের বাক্য দিয়ে মেপে দেখবেন।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>বড় দোকানে চাল-ডাল এক সারিতে থাকে, সাবান-shampoo আরেক সারিতে। একটা পণ্য কোথায় আছে জানলে তার পাশে কী আছে তাও আন্দাজ করা যায়। তফাত একটাই: দোকানের তাক সাজায় মানুষ, আর embedding model বিপুল পরিমাণ লেখা পড়ে নিজেই শিখেছে কোন লেখা কার পাশে বসবে। সে কীভাবে শিখেছে, তা আমাদের জানার দরকার নেই।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">অর্থের মানচিত্র: ২১টা লেখা। যেকোনো বিন্দুতে click করুন।</p>
+<div class="sheet-wrap"><svg id="mmap" class="diagram mmap wide" viewBox="0 0 720 505" role="group" aria-label="একুশটা লেখার অর্থের মানচিত্র। কাছাকাছি অর্থের লেখা কাছাকাছি বসানো। একটা বিন্দু বেছে নিলে তার সবচেয়ে কাছের পাঁচটা লেখা দেখায়।">
+<g id="mmap-links"><line class="link" x1="70" y1="60" x2="92" y2="92"/><line class="link" x1="70" y1="60" x2="120" y2="150"/><line class="link" x1="70" y1="60" x2="230" y2="55"/><line class="link" x1="70" y1="60" x2="270" y2="80"/><line class="link" x1="70" y1="60" x2="150" y2="355"/></g>
+<g aria-hidden="true"><text class="soft-text" x="20" y="20">ফোনের জিনিস</text><text class="soft-text" x="600" y="182">পোশাক</text><text class="soft-text" x="20" y="335">রান্নাঘর</text><text class="soft-text" x="290" y="200">order ও delivery</text><text class="soft-text" x="600" y="492">ফেরত ও টাকা</text></g>
+<g class="pt is-picked" tabindex="0" role="button" aria-pressed="true" data-x="70" data-y="60" data-t="ফোনের charger"><circle class="pt-mark" cx="70" cy="60" r="7"/><text x="62" y="44">ফোনের charger</text></g>
+<g class="pt is-near" tabindex="0" role="button" aria-pressed="false" data-x="92" data-y="92" data-t="mobile charging cable"><circle class="pt-mark" cx="92" cy="92" r="7"/><text x="105" y="97">mobile charging cable</text></g>
+<g class="pt is-near" tabindex="0" role="button" aria-pressed="false" data-x="230" data-y="55" data-t="power bank"><circle class="pt-mark" cx="230" cy="55" r="7"/><text x="243" y="60">power bank</text></g>
+<g class="pt is-near" tabindex="0" role="button" aria-pressed="false" data-x="120" data-y="150" data-t="চার্জার কত ওয়াটের?"><rect class="pt-mark" x="113" y="143" width="14" height="14"/><text x="133" y="155">চার্জার কত ওয়াটের?</text></g>
+<g class="pt is-near" tabindex="0" role="button" aria-pressed="false" data-x="270" data-y="80" data-t="wireless earbuds"><circle class="pt-mark" cx="270" cy="80" r="7"/><text x="283" y="85">wireless earbuds</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="560" data-y="58" data-t="নীল সুতির শার্ট"><circle class="pt-mark" cx="560" cy="58" r="7"/><text x="547" y="63" text-anchor="end">নীল সুতির শার্ট</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="575" data-y="88" data-t="blue cotton shirt"><circle class="pt-mark" cx="575" cy="88" r="7"/><text x="588" y="93">blue cotton shirt</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="640" data-y="45" data-t="পুরুষের পাঞ্জাবি"><circle class="pt-mark" cx="640" cy="45" r="7"/><text x="627" y="38" text-anchor="end">পুরুষের পাঞ্জাবি</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="650" data-y="135" data-t="জামদানি শাড়ি"><circle class="pt-mark" cx="650" cy="135" r="7"/><text x="637" y="140" text-anchor="end">জামদানি শাড়ি</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="500" data-y="150" data-t="শার্টের size chart আছে?"><rect class="pt-mark" x="493" y="143" width="14" height="14"/><text x="487" y="155" text-anchor="end">শার্টের size chart আছে?</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="60" data-y="380" data-t="blender"><circle class="pt-mark" cx="60" cy="380" r="7"/><text x="73" y="385">blender</text></g>
+<g class="pt is-near" tabindex="0" role="button" aria-pressed="false" data-x="150" data-y="355" data-t="রাইস কুকার"><circle class="pt-mark" cx="150" cy="355" r="7"/><text x="163" y="360">রাইস কুকার</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="170" data-y="395" data-t="প্রেশার কুকার"><circle class="pt-mark" cx="170" cy="395" r="7"/><text x="183" y="400">প্রেশার কুকার</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="85" data-y="440" data-t="non-stick frying pan"><circle class="pt-mark" cx="85" cy="440" r="7"/><text x="98" y="445">non-stick frying pan</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="330" data-y="255" data-t="আমার order কোথায়?"><rect class="pt-mark" x="323" y="248" width="14" height="14"/><text x="343" y="260">আমার order কোথায়?</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="352" data-y="285" data-t="where is my order"><rect class="pt-mark" x="345" y="278" width="14" height="14"/><text x="365" y="290">where is my order</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="340" data-y="325" data-t="delivery কত দিনে হবে?"><rect class="pt-mark" x="333" y="318" width="14" height="14"/><text x="353" y="330">delivery কত দিনে হবে?</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="420" data-y="222" data-t="পার্সেল এখনো পাইনি"><rect class="pt-mark" x="413" y="215" width="14" height="14"/><text x="433" y="227">পার্সেল এখনো পাইনি</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="520" data-y="390" data-t="পণ্য ফেরত দিতে চাই"><rect class="pt-mark" x="513" y="383" width="14" height="14"/><text x="533" y="395">পণ্য ফেরত দিতে চাই</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="560" data-y="420" data-t="refund policy"><rect class="pt-mark" x="553" y="413" width="14" height="14"/><text x="573" y="425">refund policy</text></g>
+<g class="pt" tabindex="0" role="button" aria-pressed="false" data-x="505" data-y="455" data-t="টাকা ফেরত কবে পাব?"><rect class="pt-mark" x="498" y="448" width="14" height="14"/><text x="518" y="460">টাকা ফেরত কবে পাব?</text></g>
+</svg></div>
+<p>বেছে নেওয়া লেখা: <strong id="mmap-picked">ফোনের charger</strong>। নিচে তার সবচেয়ে কাছের ৫টা, কাছেরটা আগে। ডানের সংখ্যা মানচিত্রে দূরত্ব: bar যত ছোট, লেখাটা তত কাছে।</p>
+<ul class="hbars near-list" id="mmap-list">
+<li><span class="hbar-label">১. mobile charging cable</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 11"></span></span><span class="hbar-value">৩৯</span></li>
+<li><span class="hbar-label">২. চার্জার কত ওয়াটের?</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 29"></span></span><span class="hbar-value">১০৩</span></li>
+<li><span class="hbar-label">৩. power bank</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 46"></span></span><span class="hbar-value">১৬০</span></li>
+<li><span class="hbar-label">৪. wireless earbuds</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 57"></span></span><span class="hbar-value">২০১</span></li>
+<li><span class="hbar-label">৫. রাইস কুকার</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 87"></span></span><span class="hbar-value">৩০৬</span></li>
+</ul>
+<p class="sim-note">এই মানচিত্রের অবস্থান হাতে বসানো, কোনো model-এর মাপ নয়। দূরত্বের সংখ্যা মানচিত্রের দাগ থেকে হিসাব করা। আসল embedding-এ দুটো নয়, কয়েকশো থেকে কয়েক হাজার মাত্রা থাকে, তাই সেটা সরাসরি আঁকা যায় না। Lab-এ আসল model দিয়ে নিজের বাক্যের মানচিত্র দেখবেন।</p>
+<figcaption>গোল বিন্দু পণ্যের নাম, চৌকো বিন্দু customer-এর প্রশ্ন। বেগুনি আপনার বেছে নেওয়া লেখা, সবুজ তার প্রতিবেশী। দলের নামগুলো পড়ার সুবিধার জন্য লেখা: model কোনো দলের নাম জানে না, সে শুধু ঠিকানা দেয়।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>মানচিত্রে তিনটা জিনিস নিজে করে দেখুন। "নীল সুতির শার্ট"-এ click করুন: সবচেয়ে কাছে আসে "blue cotton shirt", যদিও একটা অক্ষরও মেলে না। "রাইস কুকার"-এ click করুন: প্রথম তিনটা রান্নাঘরের জিনিস, তারপর দূরত্ব এক লাফে প্রায় দ্বিগুণ, কারণ ৪ আর ৫ নম্বর এসেছে অন্য দল থেকে। অর্থাৎ "কাছের ৫টা" চাইলে সবসময় ৫টাই আসে, মিল থাকুক বা না থাকুক।</p>
+<p>এবার দোকানের search-এ বসান। ধরা যাক ৫০০টা পণ্যের নাম একবার embed করে রাখলেন: ৫০০টা ঠিকানা। Customer লিখল "mobile charging cable"। এই লেখাটাও embed হল: আরেকটা ঠিকানা। ৫০০টার মধ্যে যেগুলো এই ঠিকানার সবচেয়ে কাছে, সেগুলোই search-এর ফল। "ফোনের charger" উপরে আসবে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>শুধু "search ভালো করো" বললে Claude Code keyword search-ই একটু ঘষামাজা করে দিতে পারে। এখন আপনি বলতে পারবেন: "অর্থ দিয়ে খোঁজো। পণ্যের নাম embed করে রাখো, প্রশ্নটাও embed করো, কাছের ৫টা score সহ দেখাও।" আর ফল দেখে জিজ্ঞেস করতে পারবেন: ৫ নম্বর ফলটা কি সত্যিই মেলে, নাকি শুধু সংখ্যা পূরণ করতে এসেছে?</p>
+</div>
+</section>
+
+<section>
+<h2>Cosine similarity: মিল মাপার সংখ্যা</h2>
+<p>মানচিত্রে আমরা দূরত্ব মেপেছি। আসল embedding-এ সবচেয়ে চলতি মাপ <strong>cosine similarity</strong>: দুই vector-এর মাঝের কোণ থেকে পাওয়া একটা সংখ্যা। দুটো মাপই একই প্রশ্নের উত্তর দেয়: কে কার কাছে। শুধু পড়ার নিয়ম উল্টো। দূরত্বে ছোট সংখ্যা মানে কাছে, similarity-তে বড় সংখ্যা মানে কাছে।</p>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>প্রতিটা vector-কে একটা তীর ভাবুন, সবগুলো একই বিন্দু থেকে বেরিয়েছে। দুই তীর একদম একই দিকে গেলে মিল ১। (১) দুই তীর সমকোণে (৯০°) থাকলে মিল কত হওয়া উচিত? (২) একটা তীরকে দিক না বদলে ছোট করে অর্ধেক করলে মিল কি বদলাবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="(১) কত? (২) বদলাবে, নাকি না?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(১) শূন্য: দুই লেখার অর্থে কোনো সম্পর্ক নেই। (২) বদলাবে না। Cosine similarity শুধু দিক দেখে, দৈর্ঘ্য দেখে না। নিচে দুটো slider নেড়ে মিলিয়ে নিন।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>দুজন মানুষ একই মোড় থেকে হাঁটা শুরু করল। একজন গেল ১০০ মিটার, আরেকজন ৫০০ মিটার। দুজন একই রাস্তা ধরলে আমরা বলি "ওরা একই দিকে গেছে"; কে কত দূর গেল, তা ধরি না। Cosine similarity এটুকুই জিজ্ঞেস করে: দুজনের দিক কতটা এক?</p>
+</div>
+<figure class="visual">
+<p class="visual-title">দুই তীরের কোণ থেকে similarity। Slider নাড়ুন।</p>
+<svg class="diagram" style="max-width: 26rem; margin-inline: auto" viewBox="0 0 380 200" role="img" aria-label="একই বিন্দু থেকে বেরোনো দুটো তীর: বাক্য ক আর বাক্য খ। তাদের মাঝের কোণ slider দিয়ে বদলায়।">
+<defs><marker id="cos-head-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="ink" d="M0 0 L10 5 L0 10 z"/></marker><marker id="cos-head-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="accent" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<line class="line" x1="60" y1="170" x2="190" y2="170" stroke-dasharray="3 6"/>
+<path id="cos-arc" class="line" d="M 230.0 170.0 A 40 40 0 0 0 224.6 150.0"/>
+<text id="cos-deg" class="soft-text" x="249.9" y="154.0">৩০°</text>
+<line class="ink-line" x1="190" y1="170" x2="310" y2="170" marker-end="url(#cos-head-a)"/>
+<text x="318" y="190">বাক্য ক</text>
+<line id="cos-b" class="accent-line" x1="190" y1="170" x2="293.9" y2="110.0" marker-end="url(#cos-head-b)"/>
+<text id="cos-b-label" x="309.5" y="101.0" text-anchor="start">বাক্য খ</text>
+</svg>
+<label class="control"><span>কোণ</span><input id="cos-angle" type="range" min="0" max="180" step="5" value="30"><output id="cos-angle-out">৩০°</output></label>
+<label class="control"><span>খ-এর দৈর্ঘ্য (ক-এর কত গুণ)</span><input id="cos-len" type="range" min="40" max="120" step="10" value="120"><output id="cos-len-out">১.০০ গুণ</output></label>
+<div class="out"><p class="out-label">Cosine similarity</p><p><strong id="cos-value">০.৮৭</strong> <span id="cos-read">দিক কাছাকাছি। অর্থে ভালো মিল আছে।</span></p></div>
+<p class="sim-note">কোণ থেকে similarity-র সংখ্যাটা আসল অঙ্কের হিসাব। পাশের ব্যাখ্যাটা মোটা দাগের: কোন মান "যথেষ্ট কাছে", তা model ভেদে আলাদা, আর সেটা নিজের data-য় মেপে ঠিক করতে হয়।</p>
+<figcaption>দৈর্ঘ্যের slider নাড়লে similarity বদলায় না, কোণের slider নাড়লে বদলায়। ছবিতে তীর দুই মাত্রার; আসল vector-এ মাত্রা অনেক, কিন্তু দুটো vector-এর মাঝে কোণ একটাই থাকে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>কোণ থেকে similarity-র কয়েকটা মান (অঙ্কের হিসাব, উপরের slider-এ মিলিয়ে নিতে পারেন): ০° হলে ১.০০, ৩০° হলে ০.৮৭, ৬০° হলে ০.৫০, ৯০° হলে ০.০০, ১৮০° হলে −১.০০। খেয়াল করুন, ০° থেকে ৩০°-তে গেলে মান কমে মাত্র ০.১৩, অথচ ৬০° থেকে ৯০°-তে গেলে কমে ০.৫০। তাই উপরের দিকের score-এ ছোট ফারাকও বড় কথা: ০.৯০ আর ০.৮০ শুনতে কাছাকাছি, কিন্তু কোণের হিসাবে প্রায় ২৬° আর ৩৭°।</p>
+<p>আরেকটা জিনিস: আসল লেখার embedding-এ ঋণাত্মক মান সাধারণত খুব কম আসে। একদম সম্পর্কহীন দুটো বাক্যও শূন্যের কিছুটা উপরে থাকতে পারে। আপনার model-এ কত থাকে, lab-এ নিজের ৫০ বাক্যের সবচেয়ে কম score দেখে জানবেন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude-এর লেখা code-এ similarity হিসাবের জায়গায় দুটো জিনিস দেখুন। এক: vector-গুলো normalize করা হয়েছে কি না। Normalize মানে সব তীরকে একই দৈর্ঘ্যে আনা। না করলে কোনো কোনো হিসাবে লম্বা তীর অকারণে বেশি score পায়। দুই: "কত score হলে মিল ধরব" সেই সীমা (threshold) কোথা থেকে এল। অন্য কোথাও থেকে টুকে আনা ০.৮ আপনার model আর data-য় ভুল হতে পারে।</p>
+</div>
+</section>
+
+<section>
+<h2>Embedding model বনাম chat model</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Claude-কে জিজ্ঞেস করলে সে বলে দিতে পারে "ফোনের charger" আর "mobile charging cable" একই জিনিস। তাহলে ৫০,০০০ পণ্যের মধ্যে খোঁজার জন্য আলাদা embedding model কেন লাগে? প্রতিটা search-এ Claude-কে ৫০,০০০ বার জিজ্ঞেস করলে সমস্যা কোথায়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="সমস্যা কোথায়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>প্রতিটা search-এ ৫০,০০০ বার chat model ডাকা মানে বিপুল token, আর L07-এ দেখেছেন token মানে খরচ আর সময়। Embedding model প্রতিটা পণ্যের ঠিকানা একবার বানিয়ে রাখে। Search-এর সময় শুধু প্রশ্নটা embed হয়, তারপর চলে সংখ্যার তুলনা, যা computer-এর জন্য দ্রুত আর সস্তা কাজ।</p></details>
+</div>
+<p>দুটো model দুই রকম কাজের জন্য বানানো। <strong>Chat model</strong> (যেমন Claude) লেখা পড়ে নতুন লেখা বানায়, একটা একটা token করে (L06)। <strong>Embedding model</strong> লেখা পড়ে একটাই জিনিস ফেরত দেয়: ওই লেখার vector। সে কথা বলতে পারে না, প্রশ্নের উত্তরও দিতে পারে না।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Chat model একজন দক্ষ বিক্রয়কর্মী: প্রশ্ন শুনে ভেবে উত্তর দেয়, কিন্তু প্রতিটা কথায় সময় লাগে। Embedding model গুদামের সেই লোক, যে প্রতিটা পণ্যের গায়ে তাকের নম্বর লিখে রাখে। সে কথা বলে না, কিন্তু তার নম্বর থাকলে যেকোনো জিনিস মুহূর্তে খুঁজে পাওয়া যায়। ভালো দোকানে দুজনই লাগে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই লেখা, দুই model: কী ঢোকে, কী বের হয়</p>
+<div class="sheet-wrap"><svg class="diagram wide" viewBox="0 0 700 220" role="img" aria-label="একই লেখা দুই model-এ ঢুকছে। Chat model থেকে বের হয় নতুন লেখা। Embedding model থেকে বের হয় সংখ্যার তালিকা।">
+<defs><marker id="mc-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="soft" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<text class="soft-text" x="100" y="72" text-anchor="middle">একই লেখা ঢোকে</text>
+<rect class="node" x="10" y="80" width="180" height="60" rx="6"/><text x="100" y="115" text-anchor="middle">নীল সুতির শার্ট আছে?</text>
+<path class="line" d="M190 100 L252 54" marker-end="url(#mc-head)"/><path class="line" d="M190 120 L252 166" marker-end="url(#mc-head)"/>
+<rect class="node" x="255" y="20" width="170" height="60" rx="6"/><text x="340" y="55" text-anchor="middle">Chat model</text>
+<rect class="accent" x="255" y="140" width="170" height="60" rx="6"/><text class="on-accent" x="340" y="175" text-anchor="middle">Embedding model</text>
+<path class="line" d="M425 50 L472 50" marker-end="url(#mc-head)"/><path class="line" d="M425 170 L472 170" marker-end="url(#mc-head)"/>
+<rect class="node" x="475" y="20" width="215" height="60" rx="6"/><text x="582" y="46" text-anchor="middle">হ্যাঁ, M আর L size-এ আছে।</text><text class="soft-text" x="582" y="68" text-anchor="middle">নতুন লেখা, token ধরে ধরে</text>
+<rect class="node" x="475" y="140" width="215" height="60" rx="6"/><text x="582" y="166" text-anchor="middle">[০.০২, −০.১৪, ০.০৯, …]</text><text class="soft-text" x="582" y="188" text-anchor="middle">একটা vector, এক বারে</text>
+</svg></div>
+<p class="sim-note">ছবির উত্তর আর সংখ্যাগুলো নমুনা, কোনো model-এর আসল output নয়।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th></th><th>Chat model</th><th>Embedding model</th></tr></thead>
+<tbody>
+<tr><th>কী ঢোকে</th><td>লেখা</td><td>লেখা</td></tr>
+<tr><th>কী বের হয়</th><td>নতুন লেখা</td><td>একটা vector: নির্দিষ্ট সংখ্যক সংখ্যার তালিকা</td></tr>
+<tr><th>কোন কাজে</th><td>উত্তর দেওয়া, লেখা, সারাংশ করা</td><td>খোঁজা, মিল মাপা, দলে ভাগ করা</td></tr>
+<tr><th>এই course-এ</th><td>Claude, API দিয়ে</td><td><code>bge-m3</code>, নিজের GPU-তে</td></tr>
+</tbody></table></div>
+<figcaption>দুই model একই লেখা পড়ে, কিন্তু ফেরত দেয় দুই রকম জিনিস। তাই একটা দিয়ে অন্যটার কাজ হয় না।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Anthropic নিজে কোনো embedding model দেয় না; এটা তাদের <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">embedding-এর documentation</a>-এই লেখা আছে। তাই Claude দিয়ে বানানো system-এও খোঁজার অংশে আলাদা একটা embedding model বসে। এই course-এ সেটা <code>bge-m3</code>: open model, আপনার নিজের GPU-তে চলে, আর model-এর পাতা অনুযায়ী ১০০-র বেশি ভাষা সমর্থন করে। বাংলায় কেমন করে, তা lab-এ নিজে মাপবেন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা code-এ দুই রকম model call আলাদা করে চিনুন। যেখানে উত্তর বা লেখা তৈরি হচ্ছে, সেখানে chat model। যেখানে খোঁজা বা মিল মাপা হচ্ছে, সেখানে embedding model। Claude যদি শত শত জোড়ার মিল মাপতে প্রতিবার chat model ডাকে, জিজ্ঞেস করুন: embedding দিয়ে কেন নয়?</p>
+</div>
+</section>
+
+<section>
+<h2>কোথায় লাগে: search, RAG, clustering, classification</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার দোকানে ১০,০০০ customer review জমেছে। কেউ কোনো শ্রেণী দেয়নি। আপনি জানতে চান মানুষ মূলত কোন কোন বিষয়ে লিখছে। Embedding দিয়ে এটা কীভাবে করা যেতে পারে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কীভাবে করবেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সব review embed করুন। যেগুলোর ঠিকানা কাছাকাছি, সেগুলো এক দল। দলগুলো খুলে পড়লেই বিষয় বেরিয়ে আসে: delivery-তে দেরি, size মেলেনি, মান ভালো। এই কাজের নাম clustering। নিচে এমন চারটা কাজ আছে, সবগুলোর ভিত্তি একই: কাছাকাছি অর্থ মানে কাছাকাছি vector।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>একবার সব বইয়ের গায়ে তাকের নম্বর বসে গেলে একই নম্বর দিয়ে অনেক কাজ হয়: একটা বই খোঁজা, পাশের বইগুলো দেখা, নতুন বই কোন তাকে যাবে ঠিক করা, কোন তাক বেশি ভরছে দেখা। Embedding-ও তাই: vector একবার বানালে তা দিয়ে চার রকম কাজ চলে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">চারটা কাজ, একই ভিত্তি। একটা বেছে নিন।</p>
+<div class="picker" style="--picker-cols: 4">
+<input type="radio" name="l08-use" id="l08-use-search" checked><label for="l08-use-search">Search</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> শব্দ না মিললেও অর্থ মিললে খুঁজে দেয়।</p><ol class="flow"><li>প্রশ্ন embed করা</li><li>সব পণ্যের vector-এর সাথে তুলনা</li><li>কাছের কয়েকটা দেখানো</li></ol><p><strong>দোকানে:</strong> Customer লিখল "mobile charging cable", ফলে উপরে এল "ফোনের charger"।</p></div>
+<input type="radio" name="l08-use" id="l08-use-rag"><label for="l08-use-rag">RAG</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> প্রশ্নের সাথে মেলে এমন লেখা খুঁজে chat model-এর হাতে দেয়। খোঁজার ধাপটাই embedding।</p><ol class="flow"><li>প্রশ্ন embed করা</li><li>নিয়মের লেখা থেকে কাছের অংশ বের করা</li><li>Chat model সেটা পড়ে উত্তর লেখে</li></ol><p><strong>দোকানে:</strong> "ফেরত দিতে কত দিন সময় পাব?" প্রশ্নে return policy-র ঠিক অংশটা খুঁজে Claude-কে দেওয়া। পুরোটা শিখবেন সপ্তাহ ৬–৯-এ।</p></div>
+<input type="radio" name="l08-use" id="l08-use-cluster"><label for="l08-use-cluster">Clustering</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> কেউ শ্রেণী না দিলেও কাছাকাছি লেখাগুলোকে নিজে থেকে দলে ভাগ করে।</p><ol class="flow"><li>সব লেখা embed করা</li><li>কাছাকাছিগুলো এক দলে</li><li>প্রতিটা দল পড়ে নাম দেওয়া</li></ol><p><strong>দোকানে:</strong> ১০,০০০ review থেকে বেরিয়ে আসে মানুষ কোন কোন বিষয়ে লিখছে, আর কোন বিষয়ে সবচেয়ে বেশি।</p></div>
+<input type="radio" name="l08-use" id="l08-use-class"><label for="l08-use-class">Classifi&shy;cation</label>
+<div class="picker-panel"><p><strong>কী করে:</strong> নতুন লেখা আগে থেকে ঠিক করা কোন শ্রেণীতে পড়ে তা বলে, প্রতিটা শ্রেণীর নমুনার সাথে তুলনা করে।</p><ol class="flow"><li>নতুন ticket embed করা</li><li>প্রতি শ্রেণীর নমুনার সাথে তুলনা</li><li>সবচেয়ে কাছের শ্রেণী বেছে নেওয়া</li></ol><p><strong>দোকানে:</strong> "টাকা কাটা গেছে কিন্তু order হয়নি" লেখা ticket নিজে থেকে payment দলের কাছে যায়।</p></div>
+</div>
+<figcaption>চার কাজের প্রথম ধাপ একই: embed করা। তফাত শুধু তুলনাটা কার সাথে হচ্ছে আর ফল দিয়ে কী করা হচ্ছে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক ২,০০০টা পুরনো support ticket embed করে রাখলেন। (১) নতুন ticket এলে মেলে এমন পুরনো ৫টা ticket আর তাদের সমাধান দেখানো: search। (২) সেই সমাধান Claude-এর হাতে দিয়ে উত্তরের খসড়া বানানো: RAG। (৩) মাস শেষে দেখা কোন বিষয়ে ticket বাড়ছে: clustering। (৪) নতুন ticket ঠিক দলের কাছে পাঠানো: classification। কাজ চারটা, vector একই।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>কোনো সমস্যার বর্ণনায় "একই রকম", "মেলে এমন", "কাছাকাছি" বা "দলে ভাগ" কথাগুলো শুনলে embedding-এর কথা ভাবুন। আর brief-এ বলে দিন চারটার কোনটা চান, কারণ ভিত্তি এক হলেও code আলাদা। উল্টো নিয়মটাও কাজের: হুবহু মিল লাগলে (order নম্বর, SKU, ফোন নম্বর) embedding নয়, সাধারণ database query।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>নিচের ভুলগুলো মানুষ করে, AI-এর লেখা code-ও করে। Lab-এ এর কয়েকটা নিজে ধরবেন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>কেন ভুল</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><th>মানচিত্র দেখে সিদ্ধান্ত নেওয়া</th><td>দুই মাত্রার ছবি অনেক মাত্রার চ্যাপ্টা ছায়া। দূরের জিনিস কাছে, কাছের জিনিস দূরে দেখাতে পারে।</td><td>মানচিত্র শুধু ধারণা পেতে। সিদ্ধান্ত আসল similarity score দেখে।</td></tr>
+<tr><th>Score বেশি মানেই একই কথা ভাবা</th><td>"পণ্য ফেরত দিতে চাই" আর "পণ্য ফেরত দিতে চাই না" একই বিষয়ের লেখা, তাই কাছে পড়ে। অথচ অর্থ উল্টো।</td><td>Score-কে পড়ুন "একই বিষয়" হিসেবে, "একই কথা" হিসেবে নয়।</td></tr>
+<tr><th>কাছের ৫টাকেই ভালো মিল ধরা</th><td>"কাছের ৫টা" চাইলে সবসময় ৫টাই আসে, কিছু না মিললেও।</td><td>তালিকার সাথে score-ও দেখুন। খুব কম হলে "কিছু পাইনি" বলাই ঠিক উত্তর।</td></tr>
+<tr><th>অন্যের threshold টুকে আনা</th><td>কোন score "যথেষ্ট কাছে", তা model আর data ভেদে আলাদা।</td><td>নিজের ২০–৩০টা জোড়ায় মেপে সীমা ঠিক করুন।</td></tr>
+<tr><th>দুই model-এর vector মেলানো</th><td>পণ্য এক model-এ আর প্রশ্ন আরেক model-এ embed হলে ঠিকানাগুলো দুই আলাদা মানচিত্রের।</td><td>সব লেখা একই model-এ। Model বদলালে পুরনো সব vector নতুন করে বানান।</td></tr>
+<tr><th>হুবহু মিলের কাজে embedding</th><td>Order নম্বর বা SKU-তে অর্থ নেই, আছে শুধু অক্ষর। Embedding এখানে কাছাকাছি কিন্তু ভুল জিনিস এনে দিতে পারে।</td><td>হুবহু মিলের জন্য keyword বা database query।</td></tr>
+<tr><th>প্রতিবার সব নতুন করে embed করা</th><td>AI-এর লেখা code-এ প্রায়ই প্রতিটা search-এ পুরো তালিকা আবার embed হয়। ধীর, আর অকারণ।</td><td>Vector একবার বানিয়ে জমা রাখুন। Search-এ শুধু নতুন প্রশ্নটা embed হবে।</td></tr>
+<tr><th>খুব লম্বা লেখা এক vector-এ ভরা</th><td>Model-এর সীমার বেশি অংশ চুপচাপ বাদ পড়ে, কোনো error আসে না। <code>bge-m3</code>-এ সীমা ৮১৯২ token।</td><td>লম্বা document ভাগ করে embed করতে হয়। সেটা সপ্তাহ ৬-এর কাজ।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>এরপর: দ্বিতীয় ভাগ, lab আর যাচাই।</strong> এবার নিজের ৫০টা বাক্য আসল model দিয়ে embed করবেন, আসল মানচিত্র দেখবেন, আর উপরের কয়েকটা ভুল নিজের চোখে ধরবেন।</p>
+<p><a href="L08-embeddings-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+<script>
+/* Meaning map: distances come from the points' own coordinates (data-x, data-y). */
+(function () {
+  var map = document.getElementById("mmap"), links = document.getElementById("mmap-links");
+  var list = document.getElementById("mmap-list"), picked = document.getElementById("mmap-picked");
+  if (!map || !links || !list || !picked) return;
+  var points = Array.prototype.slice.call(map.querySelectorAll(".pt"));
+  function bn(text) { return String(text).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); }
+  function span(className, text) { var node = document.createElement("span"); node.className = className; if (text) node.textContent = text; return node; }
+  function pick(point) {
+    var x = Number(point.dataset.x), y = Number(point.dataset.y);
+    var nearest = points.filter(function (other) { return other !== point; }).map(function (other) {
+      return { node: other, distance: Math.hypot(other.dataset.x - x, other.dataset.y - y) };
+    }).sort(function (a, b) { return a.distance - b.distance; }).slice(0, 5);
+    points.forEach(function (other) { other.classList.remove("is-picked", "is-near"); other.setAttribute("aria-pressed", "false"); });
+    point.classList.add("is-picked"); point.setAttribute("aria-pressed", "true");
+    picked.textContent = point.dataset.t; links.textContent = ""; list.textContent = "";
+    nearest.forEach(function (item, index) {
+      item.node.classList.add("is-near");
+      var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("class", "link"); line.setAttribute("x1", x); line.setAttribute("y1", y);
+      line.setAttribute("x2", item.node.dataset.x); line.setAttribute("y2", item.node.dataset.y);
+      links.appendChild(line);
+      var row = document.createElement("li"), track = span("hbar-track"), fill = span("hbar-fill hbar-fill--done");
+      fill.style.setProperty("--v", Math.min(100, Math.round(item.distance / 3.5)));
+      track.appendChild(fill);
+      row.appendChild(span("hbar-label", bn(index + 1) + ". " + item.node.dataset.t));
+      row.appendChild(track); row.appendChild(span("hbar-value", bn(Math.round(item.distance))));
+      list.appendChild(row);
+    });
+  }
+  points.forEach(function (point) {
+    point.addEventListener("click", function () { pick(point); });
+    point.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(point); }
+    });
+  });
+})();
+
+/* Cosine widget: similarity is the cosine of the angle; the length slider never enters the calculation. */
+(function () {
+  var angle = document.getElementById("cos-angle"), length = document.getElementById("cos-len");
+  var arrow = document.getElementById("cos-b"), arc = document.getElementById("cos-arc");
+  var arrowLabel = document.getElementById("cos-b-label"), degrees = document.getElementById("cos-deg");
+  var angleOut = document.getElementById("cos-angle-out"), lengthOut = document.getElementById("cos-len-out");
+  var value = document.getElementById("cos-value"), reading = document.getElementById("cos-read");
+  if (!angle || !length || !arrow || !arc || !arrowLabel || !degrees || !angleOut || !lengthOut || !value || !reading) return;
+  var ORIGIN_X = 190, ORIGIN_Y = 170, FIRST_ARROW_LENGTH = 120, ARC_RADIUS = 40;
+  function bn(text) { return String(text).replace("-", "−").replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); }
+  function pointAt(radius, radians) { return [(ORIGIN_X + radius * Math.cos(radians)).toFixed(1), (ORIGIN_Y - radius * Math.sin(radians)).toFixed(1)]; }
+  function describe(similarity) {
+    if (similarity >= 0.95) return "দুই তীর প্রায় এক দিকে। অর্থ প্রায় একই।";
+    if (similarity >= 0.7) return "দিক কাছাকাছি। অর্থে ভালো মিল আছে।";
+    if (similarity >= 0.3) return "দিকে কিছুটা মিল। বিষয় কাছাকাছি হতে পারে।";
+    if (similarity > -0.3) return "প্রায় সমকোণ। অর্থে সম্পর্ক নেই বললেই চলে।";
+    return "উল্টো দিক। আসল লেখার embedding-এ এমন মান খুব কম আসে।";
+  }
+  function draw() {
+    var deg = Number(angle.value), radians = deg * Math.PI / 180, arrowLength = Number(length.value), similarity = Math.cos(radians);
+    var tip = pointAt(arrowLength, radians), labelAt = pointAt(arrowLength + 18, radians);
+    var arcStart = pointAt(ARC_RADIUS, 0), arcEnd = pointAt(ARC_RADIUS, radians), degreesAt = pointAt(62, radians / 2);
+    arrow.setAttribute("x2", tip[0]); arrow.setAttribute("y2", tip[1]);
+    arrowLabel.setAttribute("x", labelAt[0]); arrowLabel.setAttribute("y", labelAt[1]);
+    arrowLabel.setAttribute("text-anchor", similarity > 0.3 ? "start" : similarity < -0.3 ? "end" : "middle");
+    arc.setAttribute("d", "M " + arcStart.join(" ") + " A " + ARC_RADIUS + " " + ARC_RADIUS + " 0 0 0 " + arcEnd.join(" "));
+    degrees.setAttribute("x", degreesAt[0]); degrees.setAttribute("y", degreesAt[1]); degrees.textContent = bn(deg) + "°";
+    angleOut.textContent = bn(deg) + "°"; lengthOut.textContent = bn((arrowLength / FIRST_ARROW_LENGTH).toFixed(2)) + " গুণ";
+    value.textContent = bn(similarity.toFixed(2)); reading.textContent = describe(similarity);
+  }
+  angle.addEventListener("input", draw); length.addEventListener("input", draw);
+})();
+</script>
+
+</main>
+</body>
+</html>
