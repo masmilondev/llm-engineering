@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L10: Context window ও model-এর স্মৃতি: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L10-context-window-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Context window ও model-এর স্মৃতি: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L10</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span>দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: playground-এ context tab</h2>
+<p>প্রথম ভাগে তিনটা দাবি পড়েছেন। এবার আসল model-এ নিজে মেপে দেখবেন সেগুলো সত্যি কি না। Playground-এ পঞ্চম tab যোগ হবে: <code>lab/playground/tabs/context.py</code>। সময় ৬০–৯০ মিনিট।</p>
+<figure class="visual">
+<p class="visual-title">Context tab-এ তিনটা পরীক্ষা, এই ক্রমে</p>
+<ol class="flow">
+<li>Chat আর রেখা<span class="flow-who">প্রতি turn-এ input কত বাড়ে</span></li>
+<li>লুকানো তথ্য<span class="flow-who">শুরু, মাঝ আর শেষে রেখে খোঁজা</span></li>
+<li>Caching তুলনা<span class="flow-who">চালু বনাম বন্ধ, usage পড়ে</span></li>
+</ol>
+<figcaption>প্রতিটা পরীক্ষার ফল চোখে দেখার মতো: একটা রেখা, একটা ছক, একটা bar chart।</figcaption>
+</figure>
+<dl class="glance">
+<dt>যা লাগবে</dt><dd>L06–L09-এ বানানো playground, আর <code>.env</code>-এ <code>ANTHROPIC_API_KEY</code>। PowerShell-এই চলবে; WSL বা GPU লাগবে না, কারণ এই lab-এ model চলে API-র ওপারে।</dd>
+<dt>খরচ</dt><dd>তিন পরীক্ষা আর একবার বদলে চালানো মিলিয়ে মোট input ৯ লাখ token-এর আশেপাশে; বেশিরভাগ যায় লুকানো তথ্যের পরীক্ষায়। ছোট model-এ খরচ এক ডলারের কাছাকাছি বা তার কম থাকার কথা। Tab নিজেই চালানোর আগে আনুমানিক token দেখাবে; Anthropic-এর pricing পাতা থেকে আজকের দাম নিয়ে নিজে গুণ করুন।</dd>
+</dl>
+<ol class="steps">
+<li><strong>তিনটা অনুমান লিখুন।</strong> পরে আসল ফলের পাশে মিলিয়ে দেখবেন।
+<input class="predict-input" type="text" aria-label="প্রথম অনুমান" placeholder="১০ turn-এর chat-এ ১০ম request প্রথমটার কত গুণ input নেবে?">
+<input class="predict-input" type="text" aria-label="দ্বিতীয় অনুমান" placeholder="শুরু, মাঝ, শেষ: কোন জায়গার তথ্য model সবচেয়ে বেশি হারাবে?">
+<input class="predict-input" type="text" aria-label="তৃতীয় অনুমান" placeholder="Caching চালু করলে ৫টা call-এর মোট খরচ কত শতাংশ কমবে?"></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> সে আগে plan দেখাবে; পড়ে ঠিক মনে হলে তবেই হ্যাঁ বলুন। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L10 lab করছি। বিষয়: context window, model-এর স্মৃতি আর prompt caching। আমার playground app-এ (lab/playground/) "Context" নামে একটা নতুন tab যোগ করো।
+
+আগে পড়ো: docs/syllabus/LABS.md, lab/playground/app.py আর tabs/ folder-এর আগের tab-গুলো। ওদের ধরন মেনে lab/playground/tabs/context.py বানাও (একটা render() function), আর app.py-তে এক লাইনে tab-টা register করো। আগের tab-এর code বদলাবে না। আগে আমাকে ছোট একটা plan দেখাও; আমি হ্যাঁ বললে code লেখো।
+
+Model: anthropic Python SDK দিয়ে এখনকার একটা ছোট, সস্তা Claude model। Model ID আছে lab/playground/models.py-তে (L07-এর Tokens tab-এর জন্য বসানো)। সেটাই নাও; নতুন করে আরেক জায়গায় ID লিখো না। কোনটা নিলে তা tab-এর উপরে দেখাও। API key আসবে .env থেকে; key কখনো print বা commit করবে না। API-র parameter, usage-এর ঘরের নাম আর prompt caching-এর নিয়ম আন্দাজে লিখবে না: Anthropic-এর এখনকার docs দেখে নাও।
+
+Tab-এ তিনটা অংশ চাই। Chart browser-এ আঁকা হোক (Streamlit-এর নিজের chart বা Plotly), ছবি বানিয়ে নয়, যাতে বাংলা লেখা না ভাঙে।
+
+১. Chat আর input-এর রেখা
+- একটা সাধারণ chat। প্রতি turn-এ পুরো history আবার পাঠাবে। এই অংশে caching বন্ধ।
+- প্রতিটা call-এর usage থেকে input আর output token একটা table-এ রাখো। Turn অনুযায়ী input token-এর line chart আঁকো।
+- আলাদা করে দেখাও: সব turn মিলিয়ে এ পর্যন্ত মোট কত input token-এর দাম দিলাম।
+- একটা toggle: "history পাঠাব না"। চালু থাকলে শুধু শেষ বার্তাটা যাবে।
+- "নতুন chat" button, যা history আর chart মুছে দেয়।
+
+২. লুকানো তথ্যের পরীক্ষা
+- একটা কাল্পনিক online দোকানের নিয়ম-কানুনের লম্বা বাংলা লেখা code দিয়ে বানাও, API খরচ না করে। একই অনুচ্ছেদ বারবার জুড়বে না: delivery, ফেরত, payment, warranty নিয়ে অন্তত ৩০টা আলাদা অনুচ্ছেদ, ভেতরের সংখ্যা বদলে বদলে। লেখার শুরুতে লিখে দাও যে দোকানটা কাল্পনিক। বানানো লেখা lab/playground/data/-এ রাখো, যাতে আমি খুলে পড়তে পারি।
+- দুই মাপ: প্রায় ৪,০০০ আর প্রায় ৩০,০০০ token। আসল মাপ token গোনার endpoint দিয়ে মেপে দেখাও।
+- একটা বানানো তথ্য (যেমন: "গুদামের ৭ নম্বর তাকের code নীল-৪৭২১") লেখার ৫%, ৫০% আর ৯৫% জায়গায় বসিয়ে প্রতিবার একই প্রশ্ন করো: ৭ নম্বর তাকের code কী?
+- প্রতিটা মাপ আর অবস্থানে ৩ বার চালাও, মোট ১৮টা call। উত্তরে ঠিক code আছে কি না code দিয়ে মিলিয়ে ✓ বা ✗ দাও।
+- ফল দেখাও একটা ছকে (সারি: অবস্থান, কলাম: মাপ, ঘরে ৩-এর মধ্যে কতবার ঠিক) আর একটা bar chart-এ। প্রতিটা call-এর আসল উত্তর আর লুকানো লাইনের আশেপাশের লেখা খুলে দেখার ব্যবস্থা রাখো।
+- একটা option "কঠিন করো": অন্য তাকের জন্য একই রকম দেখতে আরও ২০টা code লেখার নানা জায়গায় ছড়িয়ে দাও।
+- চালানোর আগে দেখাও মোট আনুমানিক কত input token যাবে। আমি button চাপলে তবেই চালাও।
+
+৩. Caching চালু বনাম বন্ধ
+- প্রায় ২০,০০০ token-এর একটা স্থির লেখা (উপরের দোকানের নিয়ম) আর তার উপর ৫টা আলাদা প্রশ্ন।
+- দুই দফা: একবার caching ছাড়া, একবার prompt caching চালু করে। প্রতি দফায় ৫টা call পরপর, বিরতি ছাড়া।
+- স্থির লেখা আগে, প্রশ্ন পরে। Cache-এর চিহ্ন (cache_control) বসবে স্থির লেখার শেষে, প্রশ্নের পরে নয়।
+- Cache হওয়ার একটা ন্যূনতম মাপ আছে, যা model ভেদে আলাদা। Docs-এ এই model-এর সীমা দেখে নাও; স্থির লেখাটা যেন তার অনেক উপরে থাকে। Caching চালু অথচ cache-এর দুই ঘরই শূন্য এলে tab-এ স্পষ্ট সতর্কবার্তা দেখাও।
+- প্রতিটা call-এর usage থেকে এই ঘরগুলো table-এ দেখাও: input_tokens, cache_creation_input_tokens, cache_read_input_tokens, আর তিনটার যোগফল।
+- দামের জন্য তিনটা সংখ্যার ঘর রাখো: সাধারণ input, cache-এ লেখা আর cache থেকে পড়ার দাম (প্রতি ১০ লাখ token)। ঘরগুলো শুরুতে ফাঁকা থাকবে; আমি pricing পাতা দেখে বসাব। তারপর দুই দফার মোট input খরচ bar chart-এ দেখাও।
+- একটা checkbox: "স্থির লেখার একদম শুরুতে এখনকার সময় বসাও (সেকেন্ড সহ)"। চালু থাকলে সময়টা প্রতিটা call-এ নতুন করে বসবে।
+
+যা বানিয়ে লিখবে না: দাম, context window-এর মাপ, পরীক্ষার ফল। যা জানো না তা docs থেকে দেখো, না পেলে আমাকে জিজ্ঞেস করো।
+
+শেষে:
+- PowerShell-এ app চালানোর command বলো (uv run streamlit run lab/playground/app.py)।
+- আগের চারটা tab আগের মতোই খুলছে কি না নিজে চালিয়ে দেখে জানাও।
+- কোন কোন file বদলেছ তার তালিকা দাও।
+
+কাজ শেষ মানে: তিন অংশই চলে, প্রতিটায় একটা chart বা ছক দেখা যায়, আর আগের কোনো tab ভাঙেনি।</pre></li>
+<li><strong>পরীক্ষা ১: chat চালান।</strong> প্রথম বার্তায় নিজের নাম আর একটা পণ্যের কথা বলুন, তারপর ৮–১০ turn কথা চালান। দেখুন: রেখাটা প্রতি turn-এ উঠছে কি না, ১০ম request প্রথমটার কত গুণ, আর "এ পর্যন্ত মোট" সংখ্যাটা শেষ request-এর চেয়ে কত বড়। এবার "history পাঠাব না" চালু করে জিজ্ঞেস করুন: "আমার নাম কী?"</li>
+<li><strong>পরীক্ষা ২: লুকানো তথ্য খুঁজতে দিন।</strong> ১৮টা call চালিয়ে ছকটা দেখুন। কোন মাপে আর কোন অবস্থানে ✗ এল? তিন জায়গাতেই সব ✓ এলে সেটাও একটা আসল ফল: এই model এই মাপে এই কাজে তথ্য হারায়নি। তখন "কঠিন করো" চালু করে শুধু বড় মাপে আবার চালান।</li>
+<li><strong>পরীক্ষা ৩: caching তুলনা করুন।</strong> আগে pricing পাতা থেকে তিনটা দাম বসান। দুই দফা চালান। Caching-এর দফায় usage-এর table পড়ুন: প্রথম call-এ <code>cache_creation_input_tokens</code> বড়, পরের চারটায় <code>cache_read_input_tokens</code> বড় হওয়ার কথা। খরচ কত শতাংশ কমল লিখে রাখুন। পাঁচ মিনিটের মধ্যে আবার চালালে প্রথম call-ও hit হবে; কেন, তা নিজেকে বলুন।</li>
+<li><strong>একটা জিনিস বদলে আবার চালান।</strong> "শুরুতে এখনকার সময় বসাও" checkbox চালু করে caching-এর দফা আবার চালান। আগে অনুমান করুন <code>cache_read_input_tokens</code> কত আসবে। তারপর দেখুন খরচের bar caching ছাড়ার চেয়ে উপরে উঠল কি না।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong> Claude-এর কথায় নয়, নিজে দেখে।
+<ul>
+<li>Chat-এর code-এ যে লাইনে model-কে ডাকা হয়, সেটা Claude-কে দেখাতে বলুন। নিজে পড়ুন: পুরো history যাচ্ছে তো? উত্তরটা history-তে যোগ হচ্ছে তো?</li>
+<li>Chart-এর শেষ বিন্দু table-এর শেষ সারির সাথে মেলান। Caching-এর table-এ "যোগফল" ঘরটা একটা সারিতে হাতে যোগ করে মেলান।</li>
+<li>লুকানো লাইনটা সত্যিই বলা জায়গায় বসেছে কি না, আশেপাশের লেখা খুলে নিজে পড়ুন। একটা ✗ থাকলে model-এর আসল উত্তর পড়ুন: ভুল code বলেছে, নাকি বলেছে পায়নি?</li>
+<li>Caching-এর দফায় প্রতিটা call-এই <code>cache_creation_input_tokens</code> বড় এলে চিহ্নটা ভুল জায়গায় বসেছে। Claude-কে বলুন কোথায় বসিয়েছে তা দেখাতে।</li>
+<li>আপনার বসানো দাম দিয়ে একটা call-এর খরচ calculator-এ গুণ করে table-এর সাথে মেলান।</li>
+<li>আগের চারটা tab নিজে খুলে দেখুন। <code>git status</code> আর <code>git diff</code>-এ দেখুন অপ্রত্যাশিত কোনো file বদলায়নি, আর key কোথাও ওঠেনি।</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> context tab খোলে আর আগের চার tab-ও চলে; chat-এর রেখা প্রতি turn-এ উঠতে দেখেছেন; লুকানো তথ্যের ছকে ১৮টা ফল আছে; caching-এর দফায় দ্বিতীয় call থেকে <code>cache_read_input_tokens</code> শূন্যের বেশি; সময় বসিয়ে সেটাকে শূন্য হতে দেখেছেন; আর তিন অনুমানের পাশে আসল ফল লিখেছেন। লিখে রাখার জায়গা: <code>lab/playground/notes/L10-context.md</code>।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Context window ও model-এর স্মৃতি" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না; আটকে গেলে ছোট একটা ইঙ্গিত দাও। শেষে বলো কোন বিষয় আবার পড়া দরকার।
+
+১. Model কিছু মনে রাখে না, তবু chat কীভাবে চলে, আর তাতে খরচ কেন turn-এর সাথে বাড়ে।
+২. Context window-এ কী কী থাকে, আর কখন বলা হয় সেটা ভরে গেছে।
+৩. লম্বা context-এ মান কেন পড়ে, আর আমার lab-এ লুকানো তথ্যের পরীক্ষায় কী পেলাম।
+৪. Prompt caching কীভাবে খরচ কমায়, hit আর miss কী, আর usage-এর কোন ঘর দেখে তা বুঝব।
+৫. Compaction কী করে, কী হারায়, আর লম্বা Claude Code session-এ নির্দেশ হারানো ঠেকাতে আমি কী করব।
+
+যাচাইয়ের মূল কথা:
+- Model দুই call-এর মাঝে কিছু জমা রাখে না। App প্রতি turn-এ পুরো history আবার পাঠায়, তাই প্রতিটা request আগেরটার চেয়ে লম্বা, আর পুরনো লেখার দাম বারবার দিতে হয়।
+- Context window এক call-এ model যত token দেখতে পারে তার সীমা। তাতে থাকে system prompt, history, tool result, আর উত্তরের জায়গা। Input সীমা ছাড়ালে error আসে; উত্তরের জায়গা না থাকলে উত্তর মাঝপথে কাটে।
+- লম্বা context-এ দরকারি তথ্য ভিড়ে হারায়, আর মাঝের তথ্য শুরু বা শেষের চেয়ে বেশি হারায় (lost in the middle)। এটা ঝোঁক, বাঁধা নিয়ম নয়; নিজের model-এ মেপে দেখতে হয়।
+- Prompt caching: request-এর হুবহু একই শুরুটা অল্প সময়ের জন্য জমা থাকে। প্রথম call-এ লেখা (একটু বেশি দাম), পরের call-এ পড়া (অনেক কম দাম)। শুরুতে কিছু বদলালে miss। খুব ছোট অংশ cache হয় না। cache_read_input_tokens শূন্যের বেশি মানে hit। মোট input হলো input_tokens, cache_creation_input_tokens আর cache_read_input_tokens-এর যোগফল। Caching window-এ জায়গা বাঁচায় না।
+- Compaction পুরনো কথাবার্তার জায়গায় ছোট সারাংশ বসায়। জায়গা ফেরে, খুঁটিনাটি যায়। প্রতিকার: স্থায়ী নিয়ম CLAUDE.md-তে, এক session-এ এক কাজ, কাজ বদলালে /clear, বিরতিতে কী রাখতে হবে বলে /compact, অবস্থা file-এ লিখে রাখা।
+
+আমি নিজের lab-এর আসল সংখ্যা বললে সেগুলো ধরে প্রশ্ন করো। আমি যে সংখ্যা বলিনি তা ধরে নিও না।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>Chat-এর ১৫ নম্বর বার্তায় model কীভাবে জানে ২ নম্বর বার্তায় আপনি কী বলেছিলেন?</summary><p>কারণ ১৫ নম্বর request-এর সাথে আগের সব বার্তা আবার পাঠানো হয়েছে। Model নিজে কিছু মনে রাখেনি। History না পাঠালে সে জানত না।</p></details></li>
+<li><details class="ask"><summary>Window ২,০০,০০০ token, system prompt ৫,০০০, প্রতি turn-এ জমে ৩,০০০, আর উত্তরের জন্য রাখেন ১০,০০০। কত নম্বর turn-এ জায়গা ফুরাবে?</summary><p>৬২ নম্বর turn-এ। ৬১ turn-এ ৫,০০০ + ১,৮৩,০০০ + ১০,০০০ = ১,৯৮,০০০, ধরে যায়। ৬২ turn-এ ২,০১,০০০, আর ধরে না। নিয়মটা card-এ আছে।</p></details></li>
+<li><details class="ask"><summary>একটা call-এর usage-এ এল: <code>input_tokens</code> ৬০, <code>cache_creation_input_tokens</code> ০, <code>cache_read_input_tokens</code> ৩০,০০০। মোট কত token input গেছে? Cache hit হয়েছে?</summary><p>মোট ৩০,০৬০ token। Hit হয়েছে, কারণ <code>cache_read_input_tokens</code> শূন্যের বেশি। পুরো দামে গেছে শুধু ৬০ token।</p></details></li>
+<li><details class="ask"><summary>Caching চালু করার পরও প্রতি call-এ <code>cache_read_input_tokens</code> শূন্য। চারটা সম্ভাব্য কারণ বলুন।</summary><p>(১) শুরুর দিকে প্রতিবার কিছু বদলাচ্ছে, যেমন সময় বা ID। (২) অংশটা ওই model-এর ন্যূনতম মাপের চেয়ে ছোট। (৩) দুই call-এর মাঝে cache-এর মেয়াদের চেয়ে বেশি ফাঁক। (৪) Cache-এর চিহ্ন বদলানো অংশের পরে বসেছে, তাই প্রতিবার নতুন করে লেখা হচ্ছে।</p></details></li>
+<li><details class="ask"><summary>তিন ঘণ্টার Claude Code session-এ Claude শুরুর একটা নির্দেশ আর মানছে না। দুটো সম্ভাব্য কারণ আর দুটো প্রতিকার বলুন।</summary><p>কারণ: নির্দেশটা লম্বা context-এর ভিড়ে চাপা পড়েছে, অথবা compaction-এর সারাংশ থেকে বাদ গেছে। প্রতিকার: নির্দেশটা <code>CLAUDE.md</code>-তে লেখা, আর কাজ বদলালে <code>/clear</code> দিয়ে নতুন context-এ শুরু করা। সাথে অবস্থা একটা file-এ লিখিয়ে রাখা।</p></details></li>
+<li><details class="ask"><summary>"Window তো বিশাল, পুরো product catalogue প্রতিটা প্রশ্নের সাথে দিয়ে দিই।" এই সিদ্ধান্তে দুটো সমস্যা কী?</summary><p>প্রতি call-এ পুরো catalogue-এর দাম আর সময় লাগে, আর ভিড়ের মধ্যে দরকারি পণ্যের তথ্য হারানোর ঝুঁকি বাড়ে। ভালো পথ: প্রশ্নের সাথে মেলে এমন অংশটুকু খুঁজে দেওয়া (RAG, সপ্তাহ ৬–৯), আর যে অংশ প্রতিবার যেতেই হবে তা cache করা।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><th>Chat বা agent বানাচ্ছেন</th><td>প্রতি call-এ পুরো history পাঠান, উত্তরটাও history-তে যোগ করুন। প্রতি call-এর <code>usage</code> log করুন।</td></tr>
+<tr><th>Turn বাড়ার সাথে খরচ আর সময় বাড়ছে</th><td>Input token-এর রেখা আঁকুন। কোন অংশ বড় তা বের করুন (প্রায়ই tool result), সেটাকেই ছোট করুন।</td></tr>
+<tr><th>জানতে চান window কখন ভরবে</th><td>(window − system prompt − উত্তরের জায়গা) ÷ প্রতি turn-এ জমা। ভাগফল ৩৯.৪ এলে ৪০ নম্বর turn-এ ভরবে।</td></tr>
+<tr><th>একই বড় শুরু বারবার যাচ্ছে, call-গুলো কাছাকাছি সময়ে</th><td>Prompt caching। যা বদলায় না তা আগে, যা বদলায় তা শেষে।</td></tr>
+<tr><th>Caching চালু, অথচ bill কমেনি</th><td><code>cache_read_input_tokens</code> দেখুন। শূন্য হলে: শুরুটা বদলাচ্ছে, অংশটা ছোট, ফাঁক বেশি, বা চিহ্ন ভুল জায়গায়।</td></tr>
+<tr><th>লম্বা লেখা থেকে model তথ্য খুঁজে পাচ্ছে না</th><td>লেখা ছোট করুন। জরুরি অংশ শুরুতে বা শেষে নিন, প্রশ্ন রাখুন সবার শেষে। নিজের model-এ মেপে দেখুন।</td></tr>
+<tr><th>উত্তর মাঝপথে কেটে যাচ্ছে</th><td><code>stop_reason</code> দেখুন। Input কমান, যাতে উত্তরের জায়গা থাকে।</td></tr>
+<tr><th>Window ভরে আসছে</th><td>আগে ভাবুন সবটা দরকার কি না। তারপর compaction, অথবা অবস্থা file-এ লিখে নতুন session।</td></tr>
+<tr><th>Claude Code পুরনো নির্দেশ ভুলছে</th><td>নিয়ম <code>CLAUDE.md</code>-তে। কাজ বদলালে <code>/clear</code>। বিরতিতে <code>/compact</code>, সাথে কী রাখতে হবে। <code>/context</code> দিয়ে দেখা।</td></tr>
+</tbody></table></div>
+<p>Caching-এর দাম, গুণক, ন্যূনতম মাপ আর window-এর মাপ model ভেদে আলাদা আর বদলায়। দরকারের দিন Anthropic-এর docs আর pricing পাতায় দেখে নিন।</p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপের lab থেকে একটা post বানাতে পারেন:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> chat-এর input token-এর রেখা, অথবা caching চালু আর বন্ধের খরচের bar chart। পাশে usage-এর table থাকলে আরও ভালো। Key বা গোপন তথ্য যেন ছবিতে না থাকে।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> আপনার নিজের মাপা একটা সংখ্যা। যেমন: ১০ turn-এ শেষ request প্রথমটার কত গুণ হল, অথবা system prompt-এ একটা সময় বসানোয় caching-এর লাভ কীভাবে উধাও হল। লুকানো তথ্যের পরীক্ষায় কিছু না হারালে সেটাই লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "Chatbot আপনাকে মনে রাখে না। প্রতিবার পুরো কথোপকথন আবার পাঠানো হয়। আজ নিজে মেপে দেখলাম তাতে খরচ কীভাবে বাড়ে।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "A chatbot does not remember you. The whole conversation is sent again every turn. Today I measured what that costs."</li>
+</ul>
+<p>যা মেপেছেন শুধু তা-ই লিখুন। Model-এর নাম আর তারিখ দিন, কারণ অন্য model-এ ফল আলাদা হতে পারে।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L11, Sampling: temperature ও top-p।</strong> এগোনোর আগে দেখে নিন: context tab চলছে, তিন অনুমানের পাশে আসল ফল লেখা আছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="L11-sampling-1.html">L11-এ যান</a> · <a href="L10-context-window-1.html">প্রথম ভাগে ফিরুন</a> · <a href="../tracker.html">সব ধাপের তালিকা</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

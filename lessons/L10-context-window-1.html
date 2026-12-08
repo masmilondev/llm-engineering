@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L10: Context window ও model-এর স্মৃতি</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L10 only: a striped meter part for the room kept for the answer, wrapping for chat lines shown as a diff,
+   meter parts used as colour keys in a table, and SVG text that stays readable on a phone. */
+.meter-seg--hold { background: repeating-linear-gradient(45deg, var(--ink-soft) 0 6px, var(--mark-empty) 6px 12px); color: var(--panel); }
+.diff--wrap { white-space: pre-wrap; }
+.diff.diff--wrap > span { min-width: 0; padding-left: calc(0.4rem + 1.2em); text-indent: -1.2em; }
+#win-meter .meter-seg { transition: none; }
+.sheet .meter-seg { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.4rem; border-radius: 2px; vertical-align: -1px; }
+@media (max-width: 34rem) { #mid .diagram text { font-size: 22px; } }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Context window ও model-এর স্মৃতি</h1>
+<p class="lesson-meta"><span>L10</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model-এর কাজের স্মৃতি বলতে একটাই জিনিস: context window, মানে এক call-এ সে যতটুকু লেখা একসাথে দেখতে পায়। কেন প্রতি turn-এ পুরো কথোপকথন আবার পাঠাতে হয়, window ভরলে কী হয়, লম্বা context-এ মান কেন পড়ে, prompt caching কীভাবে খরচ কমায়, আর compaction কী করে।</dd>
+<dt>কেন দরকার</dt><dd>লম্বা chat-এ খরচ বাড়া, উত্তর ধীর হওয়া, আর "Claude আগের কথা ভুলে গেল": তিন সমস্যার কারণ একই জায়গায়। সেটা বুঝলে নিজের app-এ কোন তথ্য model-কে দেবেন আর কোনটা দেবেন না, তা হিসাব করে ঠিক করতে পারবেন।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এর support chat, যেখানে এক customer-এর সাথে অনেক turn কথা চলে আর প্রতিবার order-এর তথ্য জোড়া হয়। আইন বা bank-এর কাজ, যেখানে শত পাতার চুক্তি বা নথি একসাথে model-কে পড়তে দিতে হয়।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে ৩০–৪০ মিনিট। দ্বিতীয় ভাগের lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>ছোট Claude model-এ মোট input ৯ লাখ token-এর আশেপাশে। খরচ এক ডলারের কাছাকাছি বা তার কম থাকার কথা। ঠিক অঙ্কটা lab-এ আজকের দাম দিয়ে নিজে হিসাব করবেন।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলো থেকে তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<ol class="quiz">
+<li><details class="ask"><summary>L09 থেকে: attention কী করে, এক লাইনে বলুন।</summary><p>প্রতিটা token ঠিক করে, সে আগের কোন token-এর দিকে কতটা তাকাবে, মানে কার কাছ থেকে কতটা তথ্য নেবে। আজ দেখবেন, তাকানোর মতো token খুব বেশি হয়ে গেলে কী হয়।</p></details></li>
+<li><details class="ask"><summary>L07 থেকে: token বাড়লে কোন তিনটা জিনিসে চাপ পড়ে?</summary><p>খরচ বাড়ে, উত্তর আসতে সময় বাড়ে, আর context-এর সীমা ফুরিয়ে আসে। আজকের পুরো lesson ওই তৃতীয়টা নিয়ে।</p></details></li>
+<li><details class="ask"><summary>L01 থেকে: model আর harness-এর পার্থক্য এক লাইনে বলুন।</summary><p>Model লেখা পড়ে আর লেখা বানায়। Harness তাকে ঘিরে থাকা ব্যবস্থা, যা ধাপ চালায়, tool দেয়, অনুমতি আর স্মৃতি সামলায়। Claude Code নিজেও একটা harness। আজ দেখবেন স্মৃতির কাজটা কেন model-এর নয়, তার চারপাশের ব্যবস্থার।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Model কিছু মনে রাখে না</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা দোকানের chatbot-কে লিখলেন: "আমার রান্নাঘর ছোট। ৫০০ ওয়াটের blender নেব, নাকি ৭৫০?" উত্তর পেয়ে আবার লিখলেন: "ওটা দিয়ে কি বরফ ভাঙা যাবে?" Model কীভাবে জানল "ওটা" মানে কোনটা? (ক) model আগের বার্তাটা নিজে মনে রেখেছে, (খ) server-এ আপনার নামে একটা স্মৃতির খাতা আছে, model সেটা পড়ে নিয়েছে, (গ) আগের সব বার্তা নতুন প্রশ্নের সাথে আবার পাঠানো হয়েছে।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(গ)। দুই call-এর মাঝে model-এর ভেতরে কিছুই জমা থাকে না। মনে রাখার কাজটা chat app-এর: সে প্রতিবার আগের সব বার্তা জুড়ে পুরোটা আবার পাঠায়।</p></details>
+</div>
+<p>Model একটা function-এর মতো: লেখা ঢোকে, লেখা বেরোয়, তারপর তার কাছে আর কিছু থাকে না। তাই কথোপকথন চালাতে হলে প্রতি turn-এ পুরো কথোপকথন আবার দিতে হয়। এক <strong>turn</strong> মানে আপনার একটা বার্তা আর তার উত্তর।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>একজন খুব দক্ষ পরামর্শদাতা, যাঁর স্মৃতি প্রতিটা সাক্ষাতের পর মুছে যায়। তাই প্রতিবার আপনি পুরো ফাইল নিয়ে যান: আগের সব চিঠি, তাঁর আগের সব উত্তর, আর সবার উপরে নতুন প্রশ্ন। তিনি প্রথম পাতা থেকে পড়ে উত্তর দেন। ফাইল যত মোটা হয়, পড়তে তত সময় আর খরচ লাগে।</p>
+</div>
+<figure class="visual" id="resend">
+<p class="visual-title">তিন turn-এর chat: প্রতিটা request-এ আসলে কী যায়</p>
+<div class="turn"><p><strong>Turn ১-এর request:</strong> সবটাই নতুন, মোট ১৫০ token।</p>
+<pre class="codeblock diff diff--wrap"><span class="add">+ system: তুমি একটা online দোকানের support সহকারী। ছোট আর ভদ্র উত্তর দেবে। (১২০)</span><span class="add">+ user: আমার রান্নাঘর ছোট। ৫০০ ওয়াটের blender নেব, নাকি ৭৫০? (৩০)</span></pre></div>
+<div class="turn"><p><strong>Turn ২-এর request:</strong> আগের ১৫০ token আবার, সাথে নতুন ৫৫। মোট ২০৫ token।</p>
+<pre class="codeblock diff diff--wrap"><span class="ctx">  system: তুমি একটা online দোকানের support সহকারী। ছোট আর ভদ্র উত্তর দেবে। (১২০)</span><span class="ctx">  user: আমার রান্নাঘর ছোট। ৫০০ ওয়াটের blender নেব, নাকি ৭৫০? (৩০)</span><span class="add">+ assistant: রোজকার কাজে ৫০০ ওয়াটই যথেষ্ট, জায়গাও কম নেয়। (৪০)</span><span class="add">+ user: ওটা দিয়ে কি বরফ ভাঙা যাবে? (১৫)</span></pre></div>
+<div class="turn"><p><strong>Turn ৩-এর request:</strong> আগের ২০৫ token আবার, সাথে নতুন ৪৭। মোট ২৫২ token।</p>
+<pre class="codeblock diff diff--wrap"><span class="ctx">  system: তুমি একটা online দোকানের support সহকারী। ছোট আর ভদ্র উত্তর দেবে। (১২০)</span><span class="ctx">  user: আমার রান্নাঘর ছোট। ৫০০ ওয়াটের blender নেব, নাকি ৭৫০? (৩০)</span><span class="ctx">  assistant: রোজকার কাজে ৫০০ ওয়াটই যথেষ্ট, জায়গাও কম নেয়। (৪০)</span><span class="ctx">  user: ওটা দিয়ে কি বরফ ভাঙা যাবে? (১৫)</span><span class="add">+ assistant: ৫০০ ওয়াটে বরফ ভাঙা কঠিন। বরফের জন্য ৭৫০ ওয়াট নিন। (৩৫)</span><span class="add">+ user: তাহলে দ্বিতীয়টাই নেব। (১২)</span></pre></div>
+<div id="resend-ctl" hidden><div class="btn-row"><button class="btn" type="button" id="resend-prev">আগের turn</button><button class="btn" type="button" id="resend-next">পরের turn</button><span id="resend-now">Turn ১ / ৩</span></div></div>
+<p class="track-label">প্রতিটা request-এর input token</p>
+<ul class="hbars">
+<li><span class="hbar-label">Request ১</span><span class="hbar-track"><span class="hbar-fill" style="--v: 60"></span></span><span class="hbar-value">১৫০</span></li>
+<li><span class="hbar-label">Request ২</span><span class="hbar-track"><span class="hbar-fill" style="--v: 81"></span></span><span class="hbar-value">২০৫</span></li>
+<li><span class="hbar-label">Request ৩</span><span class="hbar-track"><span class="hbar-fill" style="--v: 100"></span></span><span class="hbar-value">২৫২</span></li>
+</ul>
+<p class="sim-note">বন্ধনীর token সংখ্যাগুলো বোঝানোর জন্য ধরে নেওয়া, মাপা নয়। আসল সংখ্যা দ্বিতীয় ভাগের lab-এ নিজের chat-এ দেখবেন।</p>
+<figcaption><code>+</code> চিহ্নের লাইন নতুন। বাকি লাইন আগেরবারও গিয়েছিল, এবারও যাচ্ছে। এখানে system মানে স্থায়ী নির্দেশ, user মানে customer-এর বার্তা, assistant মানে model-এর উত্তর। Model-এর কাছে প্রতিটা request একদম নতুন।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>উপরের তিন request যোগ করুন: ১৫০ + ২০৫ + ২৫২ = ৬০৭ token-এর দাম দিতে হল। অথচ পুরো কথোপকথনে আলাদা লেখা আছে মাত্র ২৫২ token। System prompt-এর ১২০ token গেছে তিনবার।</p>
+<p>এবার এটাকে বড় করুন। প্রতি turn-এ সমান লেখা যোগ হলে ২০ turn-এর chat-এ শেষ request প্রথমটার প্রায় ২০ গুণ লম্বা। আর সব request মিলিয়ে এক turn-এর লেখার দাম দিতে হয় ১ + ২ + … + ২০ = ২১০ বার, ২০ বার নয়। তাই লম্বা chat-এর খরচ সোজা রেখায় বাড়ে না, বাঁক নিয়ে উপরে ওঠে।</p>
+<p>আর history না পাঠালে? Turn ২-এ model-এর কাছে যেত শুধু "ওটা দিয়ে কি বরফ ভাঙা যাবে?" সে জানতই না "ওটা" কী। কোনো app যখন বলে সে আপনাকে "মনে রাখে", কৌশল সেখানেও একই: app কিছু নোট জমিয়ে রাখে আর নতুন chat-এর শুরুতে সেগুলো বসিয়ে দেয়। কোনো কোনো API-ও history নিজের কাছে জমা রাখতে পারে। তাতে আপনার পাঠানো কমে, কিন্তু model তখনো প্রতিবার পুরোটা পড়ে, আর দামও পুরোটার।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-ও এভাবেই চলে। প্রতিটা ধাপে model-এর কাছে পুরো session আবার যায়: আপনার নির্দেশ, পড়া সব file, চালানো সব command-এর output। নতুন session খুললে আগের session-এর কিছুই থাকে না। থাকে শুধু যা file-এ লেখা, যেমন <code>CLAUDE.md</code>, যা প্রতি session-এর শুরুতে আবার পড়া হয়। আর Claude যখন আপনার জন্য chat-এর code লেখে, দুটো জিনিস নিজে দেখে নিন: model-এর প্রতিটা উত্তর history-তে যোগ হচ্ছে কি না, আর প্রতি call-এ পুরো history যাচ্ছে কি না।</p>
+</div>
+</section>
+
+<section>
+<h2>Context window: যে পাত্রে সব ধরতে হয়</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা support agent-এর context window ২,০০,০০০ token। System prompt ৩,০০০। প্রতি turn-এ প্রশ্ন আর উত্তর মিলে ৮০০, আর খুঁজে আনা order আর পণ্যের তথ্য ৪,০০০ token। উত্তর লেখার জন্য ৮,০০০ খালি রাখতে হয়। কত নম্বর turn-এ জায়গা ফুরাবে? আর জায়গাটা বেশি খাবে কে: কথাবার্তা, নাকি খুঁজে আনা তথ্য?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কত নম্বর turn? কে বেশি খাবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>৪০ নম্বর turn-এ। প্রতি turn-এ জমে ৪,৮০০ token। ৩৯ turn-এ ৩,০০০ + ১,৮৭,২০০ + ৮,০০০ = ১,৯৮,২০০, ধরে যায়। ৪০ turn-এ ২,০৩,০০০, আর ধরে না। আর প্রতি turn-এ যা জমে, তার ছয় ভাগের পাঁচ ভাগই খুঁজে আনা তথ্য, কথাবার্তা নয়। নিচের widget-এ মিলিয়ে দেখুন।</p></details>
+</div>
+<p><strong>Context window</strong> হলো এক call-এ model যত token একসাথে দেখতে পারে তার সীমা। আপনার পাঠানো সব input আর model-এর লেখা output, দুটোই এই এক সীমার ভেতরে ধরতে হয়। এর বাইরে model-এর কাছে আর কিছু নেই। এটাই তার একমাত্র কাজের স্মৃতি।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>একটা কাজের টেবিল। যা টেবিলে আছে, model শুধু তা-ই দেখে: নিয়মের কাগজ, এতক্ষণের চিঠিপত্র, খুঁজে আনা ফাইল। উত্তর লেখার খাতার জন্যও টেবিলে জায়গা লাগে। টেবিল ভরে গেলে নতুন কাগজ রাখতে পুরনো কিছু সরাতে হয়। আলমারিতে রাখা কাগজ (database, file) model দেখে না, যতক্ষণ না কেউ তা টেবিলে তোলে।</p>
+</div>
+<p>পাত্রে সাধারণত চার রকম জিনিস থাকে:</p>
+<ul>
+<li><strong>System prompt:</strong> model-কে দেওয়া স্থায়ী নির্দেশ। প্রতি call-এ যায়।</li>
+<li><strong>History:</strong> এতক্ষণের সব প্রশ্ন আর উত্তর।</li>
+<li><strong>Tool result:</strong> model-এর চাওয়া কাজের ফল। যেমন খুঁজে আনা order-এর তথ্য, কিংবা Claude Code-এ পড়া একটা file বা command-এর output। একবার এলে এগুলোও প্রতি turn-এ আবার যায়।</li>
+<li><strong>উত্তরের জায়গা:</strong> model যে উত্তর লিখবে তার জন্য খালি রাখা অংশ।</li>
+</ul>
+<figure class="visual" id="win">
+<p class="visual-title">Context window ভরতে দেখুন: turn বাড়ান, মাপ বদলান</p>
+<label class="control"><span>কত turn হল</span><input type="range" id="win-turns" min="0" max="80" step="1" value="10"><output id="win-turns-out">১০</output></label>
+<div class="meter" id="win-meter" role="img" aria-label="Context window-এর ভাগ, বাঁ থেকে ডানে: system prompt, history, tool result, উত্তরের জায়গা, খালি, ঘাটতি">
+<span class="meter-seg meter-seg--done" style="--v: 3000"></span><span class="meter-seg" style="--v: 8000"></span><span class="meter-seg meter-seg--accent" style="--v: 40000">tool result</span><span class="meter-seg meter-seg--hold" style="--v: 8000"></span><span class="meter-seg meter-seg--empty" style="--v: 141000">খালি</span><span class="meter-seg meter-seg--bad" style="--v: 0"></span>
+</div>
+<div class="out"><p class="out-label">হিসাব</p><p id="win-say"><span class="verdict--good">✓ জায়গা আছে।</span> ১০ turn শেষে জমেছে ৫১,০০০ token, খালি ১,৪১,০০০। এই হারে ৪০ নম্বর turn-এ window ভরে যাবে।</p></div>
+<div id="win-ctl" hidden><div class="btn-row"><button class="btn" type="button" id="win-jump">Window ভরার turn-এ যান</button></div></div>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>অংশ (উপরের দাগে বাঁ থেকে ডানে)</th><th>Token</th><th>Window-এর কত ভাগ</th></tr></thead>
+<tbody id="win-rows">
+<tr><th><span class="meter-seg meter-seg--done"></span>System prompt</th><td>৩,০০০</td><td>১.৫%</td></tr>
+<tr><th><span class="meter-seg"></span>History: প্রশ্ন আর উত্তর</th><td>৮,০০০</td><td>৪%</td></tr>
+<tr><th><span class="meter-seg meter-seg--accent"></span>Tool result</th><td>৪০,০০০</td><td>২০%</td></tr>
+<tr><th><span class="meter-seg meter-seg--hold"></span>উত্তরের জন্য রাখা</th><td>৮,০০০</td><td>৪%</td></tr>
+<tr><th>খালি</th><td>১,৪১,০০০</td><td>৭০.৫%</td></tr>
+</tbody></table></div>
+<label class="control"><span>Window-এর মাপ (token)</span><input type="number" id="win-size" min="1000" step="1000" value="200000"></label>
+<label class="control"><span>System prompt (token)</span><input type="number" id="win-sys" min="0" step="500" value="3000"></label>
+<label class="control"><span>প্রতি turn-এ প্রশ্ন আর উত্তর (token)</span><input type="number" id="win-hist" min="0" step="100" value="800"></label>
+<label class="control"><span>প্রতি turn-এ tool result (token)</span><input type="number" id="win-tool" min="0" step="500" value="4000"></label>
+<label class="control"><span>উত্তরের জন্য রাখা (token)</span><input type="number" id="win-out" min="0" step="1000" value="8000"></label>
+<p class="sim-note">মাপগুলো উদাহরণ, কোনো আসল app থেকে মাপা নয়; হিসাবটা আসল। Window-এর মাপ model ভেদে আলাদা আর সময়ের সাথে বদলায়। নিজের model-এর মাপ তার docs-এ, বা API-র model তালিকার <code>max_input_tokens</code> ঘরে দেখে এখানে বসান।</p>
+<figcaption>Tool result শূন্য করে দেখুন window কত ধীরে ভরে। তারপর ২০,০০০ করুন: একটা বড় file পড়ার মতো। পাত্র কে ভরায়, তা এখানেই বোঝা যায়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Window ভরে গেলে দুই রকম ঘটনা ঘটে। Input নিজেই সীমা ছাড়ালে API request-টা নেয় না, একটা error ফেরত দেয়, যার বার্তায় লেখা থাকে prompt is too long। আর input ধরেছে কিন্তু উত্তর লিখতে লিখতে জায়গা ফুরালে উত্তর মাঝপথে থেমে যায়। নতুন Claude model-এ তখন L02-এ দেখা <code>stop_reason</code> ঘরে আসে <code>model_context_window_exceeded</code>। দুই ক্ষেত্রেই কাজটা আপনার code-কে সামলাতে হয়; model নিজে থেকে পুরনো কিছু ফেলে দেয় না।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এ <code>/context</code> লিখলে এই পাত্রেরই আসল ছবি দেখায়: কোন অংশ কত জায়গা নিয়েছে। সেখানেও বড় অংশ সাধারণত tool result: পড়া file আর command-এর output। তাই "পুরো folder পড়ো" না বলে "এই দুটো file পড়ো" বললে window ধীরে ভরে। নিজের agent-এর brief লেখার সময়ও একই হিসাব করুন: tool যেন দরকারি অংশটুকু ফেরত দেয়, পুরো table নয়।</p>
+</div>
+</section>
+
+<section>
+<h2>লম্বা context-এ মান পড়ে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>৫০ পাতার একটা return policy model-কে দিলেন। একটা জরুরি ব্যতিক্রম লেখা আছে মাত্র এক লাইনে। লাইনটা কোথায় থাকলে model-এর চোখ এড়ানোর ঝুঁকি সবচেয়ে বেশি: একদম শুরুতে, মাঝখানে, নাকি একদম শেষে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="শুরু, মাঝ, নাকি শেষ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>মাঝখানে। এই ঝোঁকের চলতি নাম lost in the middle। এটা একটা জানা ঝোঁক, বাঁধা নিয়ম নয়।</p></details>
+</div>
+<p>লেখা window-এ ধরে গেলেই model সবটা সমান মন দিয়ে পড়ে, তা নয়। দুটো ঝোঁক জানা আছে:</p>
+<ul>
+<li><strong>অবস্থানের ঝোঁক (lost in the middle):</strong> লম্বা লেখার শুরু আর শেষের তথ্য model তুলনায় ভালো ধরে, মাঝের তথ্য বেশি হারায়।</li>
+<li><strong>দৈর্ঘ্যের ঝোঁক:</strong> context যত লম্বা হয়, দরকারি লাইনের চারপাশে একই রকম দেখতে অদরকারি লেখা তত বাড়ে। তখন ভুল লাইন তুলে আনা বা পুরনো নির্দেশ এড়িয়ে যাওয়ার ঝুঁকি বাড়ে। L09-এর ভাষায়: তাকানোর মতো token যত বেশি, ঠিক token-এ নজর পড়া তত কঠিন।</li>
+</ul>
+<p>দুটোই ঝোঁক। Model, কাজ আর লেখার ধরন ভেদে কম-বেশি হয়। আপনার model-এ কতটা, তা মেপে না দেখলে জানার উপায় নেই; lab-এ সেটাই করবেন।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দুই ঘণ্টার একটা meeting। শুরুর ঘোষণা আর শেষের সিদ্ধান্ত সবার মনে থাকে। মাঝের চল্লিশ মিনিটে কে কী বলেছিল, তা ঝাপসা। Meeting যত লম্বা, ঝাপসা অংশ তত বড়।</p>
+</div>
+<figure class="visual" id="mid">
+<p class="visual-title">তথ্যটা কোথায় আছে, আর context কত লম্বা: দুটো slider নাড়ান</p>
+<svg class="diagram" viewBox="0 0 600 262" role="img" aria-label="একটা বাঁকা রেখা: লম্বা context-এর শুরু আর শেষে তথ্য ধরা পড়ার সম্ভাবনা বেশি, মাঝখানে কম">
+<line class="line" x1="40" y1="26" x2="40" y2="190"/>
+<text x="50" y="36" class="soft-text">তথ্য ধরা পড়ে: বেশি</text>
+<text x="50" y="186" class="soft-text">কম</text>
+<path id="mid-curve" class="accent-line" d="M40 60 Q300 167 560 50"/>
+<line id="mid-drop" class="line" x1="300" y1="111" x2="300" y2="200" stroke-dasharray="4 4"/>
+<rect class="node" x="40" y="200" width="520" height="22" rx="4"/>
+<rect id="mid-mark" class="accent" x="294" y="200" width="12" height="22"/>
+<circle id="mid-dot" class="accent" cx="300" cy="111" r="8"/>
+<text x="40" y="248">শুরু</text><text x="300" y="248" text-anchor="middle">মাঝ</text><text x="560" y="248" text-anchor="end">শেষ, প্রশ্নের ঠিক আগে</text>
+</svg>
+<label class="control"><span>তথ্যটা কোথায়</span><input type="range" id="mid-pos" min="0" max="100" value="50"><output id="mid-pos-out">মাঝ</output></label>
+<label class="control"><span>Context কত লম্বা</span><input type="range" id="mid-len" min="0" max="100" value="70"><output id="mid-len-out">লম্বা</output></label>
+<div class="out"><p class="out-label">এই অবস্থানে</p><p id="mid-say">মাঝামাঝি: হারানোর ঝুঁকি এখানেই সবচেয়ে বেশি।</p></div>
+<p class="sim-note">রেখাটা ধারণা বোঝানোর ছবি, কোনো model থেকে মাপা নয়, তাই এতে কোনো সংখ্যা নেই। আসল model-এ ঝোঁকটা কতটা, তা দ্বিতীয় ভাগের lab-এ নিজে মাপবেন।</p>
+<figcaption>নিচের লম্বা দাগটা পুরো context: একটা document, বা একটা লম্বা chat-এর history। বিন্দুটা আপনার দরকারি তথ্য। Context ছোট করলে রেখা প্রায় সোজা হয়ে যায়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন সকাল ১০টায় Claude Code-এর session শুরু করে বললেন: "দাম সব সময় টাকায় দেখাবে, ডলারে নয়।" দুপুর ১টায় window-এ জমেছে ৩০টা file আর ৪০টা command-এর output, ধরা যাক ১,২০,০০০ token। আপনার নির্দেশটা তার শুরুর দিকের ২০ token-এর একটা লাইন। এরপর নতুন একটা পাতায় দাম ডলারে এলে অবাক হওয়ার কিছু নেই: নির্দেশটা মুছে যায়নি, ভিড়ে চাপা পড়েছে।</p>
+<p><strong>নিয়ম:</strong> (১) যা লাগবে না তা context-এ দেবেন না। (২) জরুরি নির্দেশ শুরুতে রাখুন, আর লম্বা লেখার পরে শেষে আরেকবার মনে করিয়ে দিন। (৩) লম্বা document আগে, প্রশ্ন তার পরে।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>লম্বা session-এ Claude শুরুর নির্দেশ ভুলে যাওয়ার প্রথম কারণ এটাই। তাই স্থায়ী নিয়ম chat-এ না বলে <code>CLAUDE.md</code>-তে লিখুন। এক session-এ একটা কাজ রাখুন, আর কাজ বদলালে <code>/clear</code> দিয়ে খালি context-এ নতুন করে শুরু করুন। L04-এ শিখেছিলেন কখন থামিয়ে নতুন করে শুরু করবেন; তার পেছনের কারণ এটা। দ্বিতীয় কারণ compaction, যা নিচে আসছে।</p>
+</div>
+</section>
+
+<section>
+<h2>Prompt caching: একই শুরুর দাম বারবার না দেওয়া</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার support bot প্রতিটা প্রশ্নের সাথে একই ৪০,০০০ token-এর নিয়ম আর পণ্যের তালিকা পাঠায়। ব্যস্ত সময়ে পরপর ২০টা প্রশ্ন এলে ওই একই লেখার দাম ২০ বার দিতে হয়। API-কে যদি বলা যায় "এই শুরুটা আগেরবারের মতোই", খরচ কতটা কমতে পারে: ১০%, ৫০%, নাকি ৮০%-এর বেশি?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কত শতাংশ কমবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>৮০%-এর বেশি কমতে পারে, যদি call-গুলো কাছাকাছি সময়ে আসে আর শুরুটা হুবহু একই থাকে। নিচের হিসাবে শুরুর সংখ্যাগুলোয় ৮৪%। কিন্তু শুরুটা প্রতিবার একটু বদলালে খরচ উল্টো বাড়ে।</p></details>
+</div>
+<p><strong>Prompt caching</strong> মানে: request-এর যে শুরুটা হুবহু আগের মতো, API সেটা একবার প্রস্তুত করে অল্প সময়ের জন্য জমা রাখে (cache)। পরের request-এ শুরুটা মিলে গেলে সে জমানোটাই কাজে লাগায়, আর ওই অংশের দাম অনেক কম নেয়। মিলে যাওয়াকে বলে <strong>cache hit</strong>, না মেলাকে <strong>cache miss</strong>। চারটা নিয়ম জানলেই চলে:</p>
+<ul>
+<li><strong>মেলে শুধু শুরু থেকে।</strong> শুরুর দিকে একটা অক্ষর বদলালেও তার পরের সবটা miss। তাই যা বদলায় না (নিয়ম, তালিকা) তা আগে, যা বদলায় (প্রশ্ন, সময়, customer-এর নাম) তা শেষে।</li>
+<li><strong>প্রথমবার লিখতে হয়।</strong> প্রথম call-এ অংশটা cache-এ লেখা হয়, আর লেখার দাম সাধারণ input-এর চেয়ে কিছুটা বেশি। লাভ আসে পরের hit-গুলো থেকে।</li>
+<li><strong>জমা থাকে অল্প সময়।</strong> Default ৫ মিনিট, আর প্রতিটা hit-এ সময়টা নতুন করে শুরু হয়। বেশি দামে ১ ঘণ্টার cache-ও আছে।</li>
+<li><strong>খুব ছোট অংশ cache হয় না।</strong> একটা ন্যূনতম মাপ আছে, model ভেদে কয়েকশ থেকে কয়েক হাজার token। তার নিচে হলে API চুপচাপ cache বাদ দেয়, কোনো error দেয় না।</li>
+</ul>
+<p>Caching শুধু দাম আর গতির ব্যাপার। এতে model কিছু মনে রাখে না, পুরো লেখা তখনো প্রতিবার পাঠাতে হয়, আর cache হওয়া token-ও context window-এ পুরো জায়গা নেয়।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দোকানের counter-এ ২০০ পণ্যের দামের তালিকা। প্রতিটা customer-এর জন্য তালিকা নতুন করে ছাপালে কাগজ আর সময় নষ্ট। একবার ছেপে counter-এ রেখে দিলে শুধু নতুন প্রশ্নটুকু সামলাতে হয়। কিন্তু প্রথম পাতার একটা দাম বদলালে পুরোটা আবার ছাপতে হয়। আর অনেকক্ষণ কেউ না এলে তালিকাটা তুলে ফেলা হয়।</p>
+</div>
+<figure class="visual" id="cache">
+<p class="visual-title">Cache hit বনাম miss: একই শুরু বারবার পাঠানোর খরচ</p>
+<div class="meter" role="img" aria-label="Request-এর বড় শুরুটা প্রতিবার একই, শেষের ছোট অংশ নতুন"><span class="meter-seg meter-seg--done" style="--v: 78">প্রতিবার একই শুরু: নিয়ম আর তালিকা</span><span class="meter-seg meter-seg--accent" style="--v: 22">নতুন প্রশ্ন</span></div>
+<label class="control"><span>একই শুরুর মাপ (token)</span><input type="number" id="cache-size" min="0" step="1000" value="40000"></label>
+<label class="control"><span>পরপর কতটা call</span><input type="range" id="cache-calls" min="1" max="50" step="1" value="20"><output id="cache-calls-out">২০</output></label>
+<label class="control"><span>Input-এর দাম ($, প্রতি ১০ লাখ token)</span><input type="number" id="cache-price" min="0" step="0.05" value="1"></label>
+<label class="control"><span>Cache-এ লেখার গুণক (× input-এর দাম)</span><input type="number" id="cache-write" min="0" step="0.05" value="1.25"></label>
+<label class="control"><span>Cache থেকে পড়ার গুণক (× input-এর দাম)</span><input type="number" id="cache-read" min="0" step="0.005" value="0.1"></label>
+<p class="track-label">এক call-এ ওই শুরুটার খরচ</p>
+<ul class="hbars" id="cache-one">
+<li><span class="hbar-label">Caching ছাড়া</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 80"></span></span><span class="hbar-value">$০.০৪</span></li>
+<li><span class="hbar-label">Miss: cache-এ লেখা</span><span class="hbar-track"><span class="hbar-fill" style="--v: 100"></span></span><span class="hbar-value">$০.০৫</span></li>
+<li><span class="hbar-label">Hit: cache থেকে পড়া</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 8"></span></span><span class="hbar-value">$০.০০৪</span></li>
+</ul>
+<p class="track-label">সব call মিলিয়ে</p>
+<ul class="hbars" id="cache-all">
+<li><span class="hbar-label">Caching ছাড়া</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 80"></span></span><span class="hbar-value">$০.৮০</span></li>
+<li><span class="hbar-label">প্রথমটা miss, বাকি hit</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 12.6"></span></span><span class="hbar-value">$০.১২৬</span></li>
+<li><span class="hbar-label">প্রতিবার miss</span><span class="hbar-track"><span class="hbar-fill" style="--v: 100"></span></span><span class="hbar-value">$১.০০</span></li>
+</ul>
+<div class="out"><p class="out-label">ফল</p><p id="cache-say">২০টা call-এ caching ছাড়া $০.৮০, caching-এ $০.১২৬: ৮৪% কম। প্রতিবার miss হলে $১.০০।</p></div>
+<p class="sim-note">দামটা উদাহরণ: প্রতি ১০ লাখ token-এ $১ ধরা। দুই গুণকের শুরুর মান (১.২৫ আর ০.১) Anthropic-এর prompt caching docs-এ ৫ মিনিটের cache-এর জন্য দেওয়া মান, এই lesson লেখার সময়কার (ডিসেম্বর ২০২৬); কিছু নতুন model-এ পড়ার গুণক আরও কম। নিজের model-এর আজকের দাম আর গুণক Anthropic-এর pricing পাতা থেকে নিয়ে বসান।</p>
+<figcaption>Call সংখ্যা ১ করুন: caching তখন লোকসান, কারণ লেখার বাড়তি দাম তোলার মতো hit নেই। ২ করুন: তখনই লাভ শুরু।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">Hit হওয়া একটা call-এর <code>usage</code> (response-এর যে অংশ token-এর হিসাব দেয়): তিনটা ঘর আলাদা করে পড়ুন</p>
+<dl class="annotated">
+<dt>"input_tokens": 38</dt><dd>Cache-এর বাইরের অংশ, এখানে নতুন প্রশ্নটা। পুরো দামে।</dd>
+<dt>"cache_creation_input_tokens": 0</dt><dd>এই call-এ cache-এ নতুন লেখা token। প্রথম call-এ এখানে থাকত ৪০,০০০।</dd>
+<dt>"cache_read_input_tokens": 40000</dt><dd>Cache থেকে পড়া token, কম দামে। শূন্যের বেশি মানেই hit।</dd>
+</dl>
+<p class="sim-note">ঘরের নামগুলো আসল, Claude API-র। সংখ্যাগুলো উপরের উদাহরণের সাথে মেলানো, মাপা নয়।</p>
+<figcaption>এই call-এ মোট input গেছে তিনটার যোগফল: ৩৮ + ০ + ৪০,০০০ = ৪০,০৩৮ token। Caching চালু থাকলে শুধু <code>input_tokens</code> দেখে মোট ভাবলে ভুল হবে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>AI-এর লেখা code-এ একটা ভুল প্রায়ই দেখা যায়: system prompt-এর প্রথম লাইনে "এখন সময়: ১০:৪২:১৭" বসানো। দেখতে নিরীহ, কিন্তু প্রতি call-এ শুরুটা বদলে যায়, তাই প্রতিটা call miss। উপরের widget-এ এটাই "প্রতিবার miss" সারি: caching না থাকার চেয়েও ২৫% বেশি খরচ, আর কোনো error নেই। ধরা পড়ে শুধু <code>usage</code> পড়লে।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code নিজেই prompt caching ব্যবহার করে, কারণ সে প্রতি ধাপে একই লম্বা শুরু আবার পাঠায়। আপনার কাজ নিজের app-এ। Claude-কে caching যোগ করতে বলার পর তিনটা জিনিস নিজে দেখুন: বদলায় না এমন অংশ আগে আছে কি না, শুরুতে সময় বা ID-র মতো কিছু বসানো হয়নি তো, আর পরপর দুই call-এর দ্বিতীয়টায় <code>cache_read_input_tokens</code> শূন্যের বেশি আসছে কি না। শূন্য মানে cache কাজ করছে না, আর bill চুপচাপ বেশি আসছে।</p>
+</div>
+</section>
+
+<section>
+<h2>Context ভরে গেলে: compaction</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Claude Code-এ তিন ঘণ্টা ধরে একটা session চলছে, window প্রায় ভরা। তবু session বন্ধ হয় না, কাজ চলতেই থাকে। কীভাবে? আর এতে কী হারানোর ঝুঁকি আছে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কীভাবে জায়গা হয়? কী হারাতে পারে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>পুরনো কথাবার্তার জায়গায় তার একটা ছোট সারাংশ বসানো হয়। এর নাম compaction। জায়গা ফাঁকা হয়, কিন্তু সারাংশে যা ওঠেনি তা model-এর কাছে আর নেই।</p></details>
+</div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>খাতা ভরে গেছে, তাই নতুন খাতা নিলেন। প্রথম পাতায় পুরনো খাতার সারকথা এক পাতায় টুকে নিলেন, তারপর পুরনো খাতা সরিয়ে রাখলেন। কাজ এগোয়। কিন্তু যে খুঁটিনাটি সারকথায় ওঠেনি, তা আর চোখের সামনে নেই।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">Compaction-এর আগে আর পরে: একই ২,০০,০০০ token-এর window</p>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="compact-view" id="cv-before" checked><label for="cv-before">আগে: প্রায় ভরা</label>
+<div class="picker-panel"><p class="track-label">বাঁ থেকে ডানে: নিয়ম ৫,০০০ · পুরনো কথাবার্তা ৬০,০০০ · tool result (পড়া file, command-এর output) ১,১৫,০০০ · খালি ২০,০০০</p><div class="meter" role="img" aria-label="আগে: নিয়ম ৫ হাজার, পুরনো কথাবার্তা ৬০ হাজার, tool result ১ লাখ ১৫ হাজার, খালি ২০ হাজার token"><span class="meter-seg meter-seg--done" style="--v: 5"></span><span class="meter-seg" style="--v: 60">কথাবার্তা</span><span class="meter-seg meter-seg--accent" style="--v: 115">tool result</span><span class="meter-seg meter-seg--empty" style="--v: 20">খালি</span></div><p>১,৮০,০০০ token ভরা, খালি ২০,০০০। আর দু-তিনটা বড় file পড়লেই জায়গা শেষ। প্রতিটা ধাপে এই পুরো ১,৮০,০০০ আবার যাচ্ছে, তাই ধাপগুলো ধীর আর দামি।</p></div>
+<input type="radio" name="compact-view" id="cv-after"><label for="cv-after">পরে: সারাংশ বসেছে</label>
+<div class="picker-panel"><p class="track-label">বাঁ থেকে ডানে: নিয়ম ৫,০০০ · সারাংশ ৪,০০০ · আবার পড়া file ১৫,০০০ · খালি ১,৭৬,০০০</p><div class="meter" role="img" aria-label="পরে: নিয়ম ৫ হাজার, সারাংশ ৪ হাজার, আবার পড়া কয়েকটা file ১৫ হাজার, খালি ১ লাখ ৭৬ হাজার token"><span class="meter-seg meter-seg--done" style="--v: 5"></span><span class="meter-seg" style="--v: 4"></span><span class="meter-seg meter-seg--accent" style="--v: 15"></span><span class="meter-seg meter-seg--empty" style="--v: 176">খালি</span></div><p>পুরনো ১,৭৫,০০০ token-এর জায়গায় ৪,০০০ token-এর সারাংশ আর আবার পড়া কয়েকটা file। খালি ১,৭৬,০০০।</p>
+<div class="compare">
+<div><p class="compare-head compare-head--accent">যা থাকে</p><ul><li>System prompt আর project-এর মূল <code>CLAUDE.md</code></li><li>কাজের লক্ষ্য আর এ পর্যন্ত কী হয়েছে তার সারাংশ</li><li>সবচেয়ে সম্প্রতি বদলানো কয়েকটা file</li></ul></div>
+<div><p class="compare-head">যা হারাতে পারে</p><ul><li>শুধু chat-এ বলা নির্দেশ আর পছন্দ</li><li>পুরনো file আর error-এর হুবহু লেখা</li><li>কোন পথ কেন বাদ দিয়েছিলেন তার খুঁটিনাটি</li></ul></div>
+</div></div>
+</div>
+<p class="sim-note">Token সংখ্যাগুলো বোঝানোর জন্য ধরে নেওয়া। নিজের session-এর আসল সংখ্যা দেখতে compaction-এর আগে আর পরে <code>/context</code> চালান।</p>
+<figcaption>দুই অবস্থার মধ্যে click করে তুলনা করুন। জায়গা ফেরত আসে, বিনিময়ে খুঁটিনাটি যায়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p><a href="https://code.claude.com/docs/en/context-window">Claude Code-এর docs</a> অনুযায়ী (২০২৬-এর ডিসেম্বরে দেখা): window ভরে আসলে Claude Code নিজে থেকেই compact করে। তখন পুরো কথোপকথনের জায়গায় একটা সারাংশ বসে, project-এর মূল <code>CLAUDE.md</code> disk থেকে আবার পড়ে বসানো হয়, আর Claude-এর পড়া বা বদলানো file-এর মধ্যে সবচেয়ে সম্প্রতি বদলানো পাঁচটা পর্যন্ত আবার পড়া হয়। যে নির্দেশ শুধু chat-এ দিয়েছিলেন, সেটা টিকবে কি না তা সারাংশের উপর নির্ভর করে।</p>
+<p>নিজের app-এ এই কাজ আপনাকেই ভাবতে হয়: কখন সারাংশ হবে, আর তাতে কী অবশ্যই থাকবে। Claude API-তে server-এর দিকে compaction-এর সুবিধাও আছে (লেখার সময় beta)। Agent-এর context সামলানোর পুরো কৌশল আসবে সপ্তাহ ১০-এ।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>এবার পুরো উত্তর: লম্বা session-এ Claude শুরুর নির্দেশ ভোলে দুই কারণে। নির্দেশটা ভিড়ে চাপা পড়েছে, অথবা compaction-এর সারাংশ থেকে বাদ গেছে। করণীয়:</p>
+<ul>
+<li>স্থায়ী নিয়ম <code>CLAUDE.md</code>-তে লিখুন। Chat-এ বলা কথা টেকে না, file-এ লেখা কথা টেকে।</li>
+<li>কাজের মাঝে স্বাভাবিক বিরতিতে নিজে <code>/compact</code> চালান, সাথে বলে দিন কী রাখতে হবে। যেমন: <code>/compact payment bug-এর সিদ্ধান্তগুলো রাখো</code>।</li>
+<li>সিদ্ধান্ত আর অগ্রগতি একটা plan file-এ লিখিয়ে রাখুন। নতুন session সেটা পড়ে শুরু করবে।</li>
+<li>বড় খোঁজাখুঁজি subagent-কে দিন। তার পড়া file তার নিজের window-এ থাকে, আপনার window-এ আসে শুধু সারাংশ।</li>
+<li>সন্দেহ হলে <code>/context</code> দিয়ে দেখুন কতটা ভরেছে, আর জরুরি নির্দেশটা আবার বলে দিন।</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এগুলো মানুষও করে, AI-এর লেখা code-এও থাকে। Claude-এর কাজ review করার সময় এই তালিকা মিলিয়ে দেখুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><th>"Model আগের কথা মনে রাখে"</th><td>দুই call-এর মাঝে কিছু থাকে না। Code-এ উত্তরটা history-তে যোগ না হলে পরের turn-এ model জানেই না সে কী বলেছিল।</td><td>Code-এ দেখুন প্রশ্ন আর উত্তর দুটোই history-তে যোগ হচ্ছে, আর পুরো history যাচ্ছে।</td></tr>
+<tr><th>History অনন্তকাল জমতে দেওয়া</th><td>প্রতি turn-এ খরচ আর সময় বাড়ে, একদিন window ভরে error আসে।</td><td>প্রতি call-এর <code>usage</code> log করান। একটা সীমা ঠিক করুন, আর সীমায় পৌঁছালে কী হবে তা brief-এ লিখুন।</td></tr>
+<tr><th>"Window বড়, সব ঢেলে দিই"</th><td>ধরে গেলেই ভালো পড়া হয় না। ভিড়ে দরকারি তথ্য হারায়, আর প্রতি call-এ পুরোটার দাম লাগে।</td><td>যা লাগবে শুধু তা দিন। জরুরি কথা শুরুতে বা শেষে।</td></tr>
+<tr><th>উত্তরের জায়গা হিসাবে না ধরা</th><td>Input window-এর গা ঘেঁষে গেলে উত্তর মাঝপথে কাটা পড়ে।</td><td><code>stop_reason</code> দেখান। Input-এর সীমা window-এর চেয়ে কম ধরুন।</td></tr>
+<tr><th>Cache-এর শুরুতে বদলানো জিনিস</th><td>প্রতিটা call miss, লেখার বাড়তি দাম প্রতিবার। কোনো error নেই।</td><td>সময়, ID, নাম শেষে নিন। <code>cache_read_input_tokens</code> দেখুন।</td></tr>
+<tr><th>Caching-এ শুধু <code>input_tokens</code> দেখা</th><td>ওটা তখন শুধু cache-এর বাইরের অংশ। মোট input অনেক বেশি।</td><td>তিন ঘর যোগ করে মোট দেখান।</td></tr>
+<tr><th>"Cache করলে window-এ জায়গা বাঁচে"</th><td>বাঁচে না। Cache হওয়া token-ও পুরো জায়গা নেয়। আর ন্যূনতম মাপের নিচে cache হয়ই না।</td><td>জায়গার জন্য লেখা কমান বা compact করুন। Caching শুধু দামের জন্য।</td></tr>
+<tr><th>Compaction-এর পর সব মনে আছে ধরে নেওয়া</th><td>সারাংশে যা নেই, তা model-এর কাছে নেই।</td><td>জরুরি নিয়ম আর অবস্থা file-এ রাখুন।</td></tr>
+<tr><th>অন্য tokenizer দিয়ে Claude-এর token গোনা</th><td>সংখ্যা মেলে না, বাংলায় আরও কম মেলে। Window আর খরচের হিসাব ভুল হয়।</td><td>Claude API-র token গোনার endpoint ব্যবহার করান।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>এরপর দ্বিতীয় ভাগ: lab আর যাচাই।</strong> সেখানে playground-এ context tab বানিয়ে এই পাতার তিনটা দাবি আসল model-এ নিজে মাপবেন: input প্রতি turn-এ বাড়ে, মাঝের তথ্য হারাতে পারে, caching খরচ কমায়।</p>
+<p><a href="L10-context-window-2.html">দ্বিতীয় ভাগে যান</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var val = function (id) { return Math.max(0, Number($(id).value) || 0); };
+  var bn = function (n, digits) { return n.toLocaleString('bn-BD', { maximumFractionDigits: digits || 0 }); };
+  var usd = function (n) { return '$' + n.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); };
+  var set = function (id, attrs) { Object.keys(attrs).forEach(function (name) { $(id).setAttribute(name, attrs[name]); }); };
+  var watch = function (ids, draw) { ids.forEach(function (id) { $(id).addEventListener('input', draw); }); draw(); };
+
+  // Three-turn chat: show one request at a time.
+  var turns = document.querySelectorAll('#resend .turn'), fills = document.querySelectorAll('#resend .hbar-fill'), now = 0;
+  function showTurn(i) {
+    now = i;
+    turns.forEach(function (turn, k) { turn.hidden = k !== i; });
+    fills.forEach(function (fill, k) { fill.classList.toggle('hbar-fill--muted', k > i); });
+    $('resend-prev').disabled = i === 0;
+    $('resend-next').disabled = i === turns.length - 1;
+    $('resend-now').textContent = 'Turn ' + bn(i + 1) + ' / ' + bn(turns.length);
+  }
+  $('resend-prev').onclick = function () { showTurn(now - 1); };
+  $('resend-next').onclick = function () { showTurn(now + 1); };
+  $('resend-ctl').hidden = false;
+  showTurn(0);
+
+  // Context window: what fits is drawn in order, what does not fit is the last (red) part.
+  var segs = $('win-meter').children, rows = $('win-rows').rows, names = ['system', 'history', 'tool result', 'উত্তর', 'খালি', 'ঘাটতি'];
+  function drawWindow() {
+    var t = val('win-turns'), size = Math.max(1, val('win-size')), sys = val('win-sys'), keep = val('win-out');
+    var perTurn = val('win-hist') + val('win-tool'), hist = val('win-hist') * t, tool = val('win-tool') * t;
+    var used = sys + hist + tool, free = size - used - keep, room = size;
+    var fits = [sys, hist, tool, keep].map(function (part) { var fit = Math.min(part, room); room -= fit; return fit; });
+    fits.concat(room, Math.max(0, -free)).forEach(function (part, i) { segs[i].style.setProperty('--v', part); segs[i].textContent = names[i]; });
+    names.forEach(function (name, i) { if (segs[i].scrollWidth > segs[i].clientWidth) segs[i].textContent = ''; });
+    [sys, hist, tool, keep, Math.abs(free)].forEach(function (part, i) {
+      rows[i].cells[1].textContent = bn(part);
+      rows[i].cells[2].textContent = bn(part / size * 100, 1) + '%';
+    });
+    rows[4].cells[0].textContent = free < 0 ? 'ঘাটতি' : 'খালি';
+    $('win-turns-out').textContent = bn(t);
+    var fullAt = perTurn > 0 ? Math.max(0, Math.floor((size - sys - keep) / perTurn) + 1) : null, say;
+    if (used > size) say = '<span class="verdict--bad">✗ Input নিজেই window ছাড়িয়েছে</span> ' + bn(used - size) + ' token। এই request model নেবে না, error ফিরবে।';
+    else if (free < 0) say = '<span class="verdict--bad">✗ Window ভরে গেছে।</span> উত্তরের জন্য রাখা জায়গা থেকে ' + bn(-free) + ' token কম পড়ছে। উত্তর মাঝপথে কাটা পড়তে পারে।';
+    else say = '<span class="verdict--good">✓ জায়গা আছে।</span> ' + bn(t) + ' turn শেষে জমেছে ' + bn(used) + ' token, খালি ' + bn(free) + '।' + (fullAt === null ? '' : ' এই হারে ' + bn(fullAt) + ' নম্বর turn-এ window ভরে যাবে।');
+    $('win-say').innerHTML = say;
+    $('win-jump').disabled = fullAt === null || fullAt > Number($('win-turns').max);
+    $('win-jump').dataset.at = fullAt === null ? '' : fullAt;
+  }
+  $('win-jump').onclick = function () { $('win-turns').value = this.dataset.at; drawWindow(); };
+  $('win-ctl').hidden = false;
+  watch(['win-turns', 'win-size', 'win-sys', 'win-hist', 'win-tool', 'win-out'], drawWindow);
+
+  // Lost in the middle: an illustrative curve whose dip grows with the length of the context.
+  var places = ['শুরুর দিকে: সাধারণত ভালো ধরা পড়ে।', 'মাঝামাঝি: হারানোর ঝুঁকি এখানেই সবচেয়ে বেশি।', 'শেষের দিকে: সাধারণত ভালো ধরা পড়ে, কারণ প্রশ্নের ঠিক আগে আছে।'];
+  function drawMiddle() {
+    var t = val('mid-pos') / 100, length = val('mid-len'), dip = 55 + 1.6 * length, zone = t < 0.25 ? 0 : t > 0.75 ? 2 : 1;
+    var x = 40 + 520 * t, y = (1 - t) * (1 - t) * 60 + 2 * (1 - t) * t * dip + t * t * 50;
+    set('mid-curve', { d: 'M40 60 Q300 ' + dip + ' 560 50' });
+    set('mid-dot', { cx: x, cy: y });
+    set('mid-drop', { x1: x, x2: x, y1: y });
+    set('mid-mark', { x: x - 6 });
+    $('mid-pos-out').textContent = ['শুরু', 'মাঝ', 'শেষ'][zone];
+    $('mid-len-out').textContent = length < 30 ? 'ছোট' : length < 65 ? 'মাঝারি' : 'লম্বা';
+    $('mid-say').textContent = places[zone] + (length < 30 ? ' তবে context ছোট হলে অবস্থানের পার্থক্য প্রায় থাকে না।' : '');
+  }
+  watch(['mid-pos', 'mid-len'], drawMiddle);
+
+  // Prompt caching: cost of the repeated start with no cache, all hits after one write, and all misses.
+  function drawBars(listId, values) {
+    var top = Math.max.apply(null, values) || 1;
+    $(listId).querySelectorAll('li').forEach(function (row, i) {
+      row.querySelector('.hbar-fill').style.setProperty('--v', values[i] / top * 100);
+      row.querySelector('.hbar-value').textContent = usd(values[i]);
+    });
+  }
+  function drawCache() {
+    var calls = Math.max(1, val('cache-calls')), base = val('cache-size') / 1e6 * val('cache-price'), write = val('cache-write'), read = val('cache-read');
+    var none = base * calls, hit = base * (write + (calls - 1) * read), miss = base * write * calls;
+    var change = none ? bn(Math.abs(1 - hit / none) * 100) : bn(0);
+    $('cache-calls-out').textContent = bn(calls);
+    drawBars('cache-one', [base, base * write, base * read]);
+    drawBars('cache-all', [none, hit, miss]);
+    $('cache-say').textContent = bn(calls) + 'টা call-এ caching ছাড়া ' + usd(none) + ', caching-এ ' + usd(hit) + ': ' + change + (hit <= none ? '% কম।' : '% বেশি, কারণ লেখার বাড়তি দাম তোলার মতো hit হয়নি।') + ' প্রতিবার miss হলে ' + usd(miss) + '।';
+  }
+  watch(['cache-size', 'cache-calls', 'cache-price', 'cache-write', 'cache-read'], drawCache);
+})();
+</script>
+</body>
+</html>
