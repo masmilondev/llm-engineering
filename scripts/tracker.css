@@ -1,0 +1,239 @@
+/* Tracker page layout, inlined into tracker.html by build-tracker.mjs. Tokens come from course.css. */
+
+.page {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem) 4rem;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+}
+
+.summary {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 1.2rem;
+}
+
+/* Step mark: square = lesson, circle = project; filled = written, ringed = next. */
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--mark-empty);
+  border-radius: 3px;
+}
+
+.mark--project {
+  border-radius: 50%;
+}
+
+.mark.is-written {
+  border-color: var(--done);
+  background: var(--done);
+}
+
+.mark.is-next {
+  border-color: var(--next);
+  background: var(--next);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--next);
+}
+
+/* The whole course as one row of marks, grouped by phase. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.1rem;
+  margin-top: 2rem;
+}
+
+.strip-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.strip .mark {
+  width: 1.15rem;
+  height: 1.9rem;
+  border-radius: 4px;
+}
+
+.strip .mark--project {
+  height: 1.15rem;
+  border-radius: 50%;
+}
+
+.strip .mark:hover {
+  border-color: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The next step and the line to paste into a new session. */
+.next {
+  margin-top: 2.5rem;
+  padding: 1.2rem 1.4rem 1.4rem;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--next);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.next h2 {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.next-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.next-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.next-hint {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+}
+
+.prompt {
+  display: block;
+  margin-top: 0.4rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Phases and their steps. */
+.phase {
+  margin-top: 3rem;
+}
+
+.phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.phase-head h2 {
+  font-size: 1.35rem;
+}
+
+.phase-meta {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  border-left: 4px solid transparent;
+  scroll-margin-top: 1rem;
+}
+
+.step .mark {
+  align-self: center;
+}
+
+.step-id {
+  width: 2.4rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-title {
+  flex: 1 1 15rem;
+  font-weight: 500;
+}
+
+.step-meta {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.step-state {
+  min-width: 7rem;
+  text-align: right;
+}
+
+.step.is-written .step-state {
+  color: var(--done);
+  font-weight: 600;
+}
+
+.step.is-next {
+  border-left-color: var(--next);
+  background: var(--panel);
+}
+
+.step.is-next .step-state {
+  color: var(--next);
+  font-weight: 600;
+}
+
+.step:target {
+  border-left-color: var(--ink);
+  background: var(--panel);
+}
+
+.notes {
+  max-width: var(--measure);
+  margin-top: 3rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.notes p + p {
+  margin-top: 0.5rem;
+}
+

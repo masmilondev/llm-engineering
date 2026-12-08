@@ -1,0 +1,606 @@
+<!doctype html>
+<!--
+  GENERATED FILE: do not edit and do not read it to find progress.
+  Source of truth: docs/syllabus/progress.mjs. Rules for writing lessons: docs/syllabus/ROADMAP.md.
+  Rebuild with: node scripts/build-tracker.mjs
+-->
+<html lang="bn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Engineering শেখার পথ</title>
+    <style>
+/* Shared design tokens and base type for the tracker and every lesson. */
+
+:root {
+  --surface: #f2f5f9;
+  --panel: #ffffff;
+  --ink: #14213d;
+  --ink-soft: #55617a;
+  --line: #d3dae6;
+  --mark-empty: #94a1b8;
+  --done: #0e7c6b;
+  --next: #5b3fd6;
+
+  --font-body: "Kohinoor Bangla", "Nirmala UI", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --measure: 46rem;
+  --radius: 6px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #0e1525;
+    --panel: #161f33;
+    --ink: #e9edf6;
+    --ink-soft: #9aa7c0;
+    --line: #2b3653;
+    --mark-empty: #55648a;
+    --done: #35c9ae;
+    --next: #a996ff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1.0625rem/1.7 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--next);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--next);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: var(--font-code);
+  font-size: 0.92em;
+}
+
+/* Depth chip: solid = গভীর, outlined = ধারণা. The label carries the meaning, not the colour. */
+.chip {
+  display: inline-block;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.chip--deep {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Tracker page layout, inlined into tracker.html by build-tracker.mjs. Tokens come from course.css. */
+
+.page {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem) 4rem;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+}
+
+.summary {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 1.2rem;
+}
+
+/* Step mark: square = lesson, circle = project; filled = written, ringed = next. */
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--mark-empty);
+  border-radius: 3px;
+}
+
+.mark--project {
+  border-radius: 50%;
+}
+
+.mark.is-written {
+  border-color: var(--done);
+  background: var(--done);
+}
+
+.mark.is-next {
+  border-color: var(--next);
+  background: var(--next);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--next);
+}
+
+/* The whole course as one row of marks, grouped by phase. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.1rem;
+  margin-top: 2rem;
+}
+
+.strip-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.strip .mark {
+  width: 1.15rem;
+  height: 1.9rem;
+  border-radius: 4px;
+}
+
+.strip .mark--project {
+  height: 1.15rem;
+  border-radius: 50%;
+}
+
+.strip .mark:hover {
+  border-color: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The next step and the line to paste into a new session. */
+.next {
+  margin-top: 2.5rem;
+  padding: 1.2rem 1.4rem 1.4rem;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--next);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.next h2 {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.next-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.next-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.next-hint {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+}
+
+.prompt {
+  display: block;
+  margin-top: 0.4rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Phases and their steps. */
+.phase {
+  margin-top: 3rem;
+}
+
+.phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.phase-head h2 {
+  font-size: 1.35rem;
+}
+
+.phase-meta {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  border-left: 4px solid transparent;
+  scroll-margin-top: 1rem;
+}
+
+.step .mark {
+  align-self: center;
+}
+
+.step-id {
+  width: 2.4rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-title {
+  flex: 1 1 15rem;
+  font-weight: 500;
+}
+
+.step-meta {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.step-state {
+  min-width: 7rem;
+  text-align: right;
+}
+
+.step.is-written .step-state {
+  color: var(--done);
+  font-weight: 600;
+}
+
+.step.is-next {
+  border-left-color: var(--next);
+  background: var(--panel);
+}
+
+.step.is-next .step-state {
+  color: var(--next);
+  font-weight: 600;
+}
+
+.step:target {
+  border-left-color: var(--ink);
+  background: var(--panel);
+}
+
+.notes {
+  max-width: var(--measure);
+  margin-top: 3rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.notes p + p {
+  margin-top: 0.5rem;
+}
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <h1>AI Engineering শেখার পথ</h1>
+        <p class="summary">৭৭টা ধাপের মধ্যে ০টা লেখা হয়েছে, ৭৭টা বাকি।</p>
+        <nav class="strip" aria-label="সব ধাপ, phase অনুযায়ী">
+        <div class="strip-group" title="প্রস্তুতি"><a class="mark is-next" href="#step-L01" title="L01: বড় ছবি: AI engineer আসলে কী করে। সপ্তাহ ১, ধারণা, এরপর লেখা হবে।" aria-label="L01: বড় ছবি: AI engineer আসলে কী করে। সপ্তাহ ১, ধারণা, এরপর লেখা হবে।"></a><a class="mark" href="#step-L02" title="L02: কাজের পরিবেশ ও প্রথম API call। সপ্তাহ ১, গভীর, বাকি।" aria-label="L02: কাজের পরিবেশ ও প্রথম API call। সপ্তাহ ১, গভীর, বাকি।"></a><a class="mark" href="#step-L03" title="L03: AI-এর লেখা Python পড়তে শেখা। সপ্তাহ ১, ধারণা, বাকি।" aria-label="L03: AI-এর লেখা Python পড়তে শেখা। সপ্তাহ ১, ধারণা, বাকি।"></a><a class="mark" href="#step-L04" title="L04: Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review। সপ্তাহ ১, গভীর, বাকি।" aria-label="L04: Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review। সপ্তাহ ১, গভীর, বাকি।"></a><a class="mark" href="#step-L05" title="L05: শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি। সপ্তাহ ১, গভীর, বাকি।" aria-label="L05: শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি। সপ্তাহ ১, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="LLM ভেতরে কীভাবে কাজ করে"><a class="mark" href="#step-L06" title="L06: LLM মানে পরের token অনুমান করার যন্ত্র। সপ্তাহ ২, ধারণা, বাকি।" aria-label="L06: LLM মানে পরের token অনুমান করার যন্ত্র। সপ্তাহ ২, ধারণা, বাকি।"></a><a class="mark" href="#step-L07" title="L07: Token ও tokenization। সপ্তাহ ২, গভীর, বাকি।" aria-label="L07: Token ও tokenization। সপ্তাহ ২, গভীর, বাকি।"></a><a class="mark" href="#step-L08" title="L08: Embedding: অর্থকে সংখ্যায় রূপ দেওয়া। সপ্তাহ ২, গভীর, বাকি।" aria-label="L08: Embedding: অর্থকে সংখ্যায় রূপ দেওয়া। সপ্তাহ ২, গভীর, বাকি।"></a><a class="mark" href="#step-L09" title="L09: Attention ও Transformer, অঙ্ক ছাড়া। সপ্তাহ ২, ধারণা, বাকি।" aria-label="L09: Attention ও Transformer, অঙ্ক ছাড়া। সপ্তাহ ২, ধারণা, বাকি।"></a><a class="mark" href="#step-L10" title="L10: Context window ও model-এর স্মৃতি। সপ্তাহ ৩, গভীর, বাকি।" aria-label="L10: Context window ও model-এর স্মৃতি। সপ্তাহ ৩, গভীর, বাকি।"></a><a class="mark" href="#step-L11" title="L11: Sampling: temperature ও top-p। সপ্তাহ ৩, গভীর, বাকি।" aria-label="L11: Sampling: temperature ও top-p। সপ্তাহ ৩, গভীর, বাকি।"></a><a class="mark" href="#step-L12" title="L12: Hallucination ও model-এর সীমা। সপ্তাহ ৩, গভীর, বাকি।" aria-label="L12: Hallucination ও model-এর সীমা। সপ্তাহ ৩, গভীর, বাকি।"></a><a class="mark" href="#step-L13" title="L13: Model বাছাই: কোনটা কখন। সপ্তাহ ৩, ধারণা, বাকি।" aria-label="L13: Model বাছাই: কোনটা কখন। সপ্তাহ ৩, ধারণা, বাকি।"></a></div>
+        <div class="strip-group" title="Prompt ও API"><a class="mark" href="#step-L14" title="L14: Messages API-র গঠন। সপ্তাহ ৪, গভীর, বাকি।" aria-label="L14: Messages API-র গঠন। সপ্তাহ ৪, গভীর, বাকি।"></a><a class="mark" href="#step-L15" title="L15: Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ। সপ্তাহ ৪, গভীর, বাকি।" aria-label="L15: Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ। সপ্তাহ ৪, গভীর, বাকি।"></a><a class="mark" href="#step-L16" title="L16: Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া। সপ্তাহ ৪, গভীর, বাকি।" aria-label="L16: Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া। সপ্তাহ ৪, গভীর, বাকি।"></a><a class="mark" href="#step-L17" title="L17: Structured output। সপ্তাহ ৫, গভীর, বাকি।" aria-label="L17: Structured output। সপ্তাহ ৫, গভীর, বাকি।"></a><a class="mark" href="#step-L18" title="L18: Production-এ API: খরচ, গতি, ভরসা। সপ্তাহ ৫, গভীর, বাকি।" aria-label="L18: Production-এ API: খরচ, গতি, ভরসা। সপ্তাহ ৫, গভীর, বাকি।"></a><a class="mark" href="#step-L19" title="L19: ছবি ও PDF input। সপ্তাহ ৫, ধারণা, বাকি।" aria-label="L19: ছবি ও PDF input। সপ্তাহ ৫, ধারণা, বাকি।"></a><a class="mark mark--project" href="#step-P1" title="P1: Project: লেখা থেকে তথ্য বের করার tool। সপ্তাহ ৫, গভীর, বাকি।" aria-label="P1: Project: লেখা থেকে তথ্য বের করার tool। সপ্তাহ ৫, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="RAG ও company-র data"><a class="mark" href="#step-L20" title="L20: RAG কী ও কখন লাগে। সপ্তাহ ৬, গভীর, বাকি।" aria-label="L20: RAG কী ও কখন লাগে। সপ্তাহ ৬, গভীর, বাকি।"></a><a class="mark" href="#step-L21" title="L21: Document প্রস্তুতি ও chunking। সপ্তাহ ৬, গভীর, বাকি।" aria-label="L21: Document প্রস্তুতি ও chunking। সপ্তাহ ৬, গভীর, বাকি।"></a><a class="mark" href="#step-L22" title="L22: Embedding model ও vector database। সপ্তাহ ৬, গভীর, বাকি।" aria-label="L22: Embedding model ও vector database। সপ্তাহ ৬, গভীর, বাকি।"></a><a class="mark" href="#step-L23" title="L23: ভালো retrieval: hybrid search ও reranking। সপ্তাহ ৭, গভীর, বাকি।" aria-label="L23: ভালো retrieval: hybrid search ও reranking। সপ্তাহ ৭, গভীর, বাকি।"></a><a class="mark" href="#step-L24" title="L24: প্রশ্ন ঠিক করা ও উত্তর তৈরি। সপ্তাহ ৭, গভীর, বাকি।" aria-label="L24: প্রশ্ন ঠিক করা ও উত্তর তৈরি। সপ্তাহ ৭, গভীর, বাকি।"></a><a class="mark" href="#step-L25" title="L25: RAG মাপা ও debug করা। সপ্তাহ ৭, গভীর, বাকি।" aria-label="L25: RAG মাপা ও debug করা। সপ্তাহ ৭, গভীর, বাকি।"></a><a class="mark" href="#step-L26" title="L26: Data pipeline: ingestion, sync ও permission। সপ্তাহ ৮, গভীর, বাকি।" aria-label="L26: Data pipeline: ingestion, sync ও permission। সপ্তাহ ৮, গভীর, বাকি।"></a><a class="mark" href="#step-L27" title="L27: Structured data: database-কে প্রশ্ন করা (text-to-SQL)। সপ্তাহ ৮, গভীর, বাকি।" aria-label="L27: Structured data: database-কে প্রশ্ন করা (text-to-SQL)। সপ্তাহ ৮, গভীর, বাকি।"></a><a class="mark mark--project" href="#step-P2" title="P2: Project: নিজের document-এর সাথে chat। সপ্তাহ ৮, গভীর, বাকি।" aria-label="P2: Project: নিজের document-এর সাথে chat। সপ্তাহ ৮, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Agent ও tool use"><a class="mark" href="#step-L28" title="L28: Tool use (function calling)। সপ্তাহ ১০, গভীর, বাকি।" aria-label="L28: Tool use (function calling)। সপ্তাহ ১০, গভীর, বাকি।"></a><a class="mark" href="#step-L29" title="L29: Agent কী, আর কখন agent নয়। সপ্তাহ ১০, গভীর, বাকি।" aria-label="L29: Agent কী, আর কখন agent নয়। সপ্তাহ ১০, গভীর, বাকি।"></a><a class="mark" href="#step-L30" title="L30: Context engineering ও memory। সপ্তাহ ১০, গভীর, বাকি।" aria-label="L30: Context engineering ও memory। সপ্তাহ ১০, গভীর, বাকি।"></a><a class="mark" href="#step-L31" title="L31: MCP (Model Context Protocol)। সপ্তাহ ১১, গভীর, বাকি।" aria-label="L31: MCP (Model Context Protocol)। সপ্তাহ ১১, গভীর, বাকি।"></a><a class="mark" href="#step-L32" title="L32: Agent-এর ব্যর্থতা ও লাগাম। সপ্তাহ ১১, গভীর, বাকি।" aria-label="L32: Agent-এর ব্যর্থতা ও লাগাম। সপ্তাহ ১১, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Harness engineering"><a class="mark" href="#step-L33" title="L33: Harness কী: model-এর চারপাশের যন্ত্র। সপ্তাহ ১১, গভীর, বাকি।" aria-label="L33: Harness কী: model-এর চারপাশের যন্ত্র। সপ্তাহ ১১, গভীর, বাকি।"></a><a class="mark" href="#step-L34" title="L34: Harness সাজানো: নির্দেশনা, skill, hook, permission। সপ্তাহ ১২, গভীর, বাকি।" aria-label="L34: Harness সাজানো: নির্দেশনা, skill, hook, permission। সপ্তাহ ১২, গভীর, বাকি।"></a><a class="mark" href="#step-L35" title="L35: নিজে harness বানানো: Agent SDK। সপ্তাহ ১২, গভীর, বাকি।" aria-label="L35: নিজে harness বানানো: Agent SDK। সপ্তাহ ১২, গভীর, বাকি।"></a><a class="mark" href="#step-L36" title="L36: লম্বা কাজ, sub-agent ও multi-agent। সপ্তাহ ১২, গভীর, বাকি।" aria-label="L36: লম্বা কাজ, sub-agent ও multi-agent। সপ্তাহ ১২, গভীর, বাকি।"></a><a class="mark mark--project" href="#step-P3" title="P3: Project: নিজের harness-এ চলা support agent। সপ্তাহ ১৩, গভীর, বাকি।" aria-label="P3: Project: নিজের harness-এ চলা support agent। সপ্তাহ ১৩, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Evaluation ও observability"><a class="mark" href="#step-L37" title="L37: Eval-এর মানসিকতা: ভালো মানে কী। সপ্তাহ ১৩, গভীর, বাকি।" aria-label="L37: Eval-এর মানসিকতা: ভালো মানে কী। সপ্তাহ ১৩, গভীর, বাকি।"></a><a class="mark" href="#step-L38" title="L38: Grader: code, মানুষ, LLM-as-judge। সপ্তাহ ১৪, গভীর, বাকি।" aria-label="L38: Grader: code, মানুষ, LLM-as-judge। সপ্তাহ ১৪, গভীর, বাকি।"></a><a class="mark" href="#step-L39" title="L39: Eval pipeline ও regression test। সপ্তাহ ১৪, গভীর, বাকি।" aria-label="L39: Eval pipeline ও regression test। সপ্তাহ ১৪, গভীর, বাকি।"></a><a class="mark" href="#step-L40" title="L40: Agent ও harness মাপা। সপ্তাহ ১৪, গভীর, বাকি।" aria-label="L40: Agent ও harness মাপা। সপ্তাহ ১৪, গভীর, বাকি।"></a><a class="mark" href="#step-L41" title="L41: Observability: trace, খরচ, latency। সপ্তাহ ১৫, গভীর, বাকি।" aria-label="L41: Observability: trace, খরচ, latency। সপ্তাহ ১৫, গভীর, বাকি।"></a><a class="mark mark--project" href="#step-P4" title="P4: Project: নিজের app-এ eval ও tracing যোগ। সপ্তাহ ১৫, গভীর, বাকি।" aria-label="P4: Project: নিজের app-এ eval ও tracing যোগ। সপ্তাহ ১৫, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Security ও safety"><a class="mark" href="#step-L42" title="L42: Prompt injection ও jailbreak। সপ্তাহ ১৫, গভীর, বাকি।" aria-label="L42: Prompt injection ও jailbreak। সপ্তাহ ১৫, গভীর, বাকি।"></a><a class="mark" href="#step-L43" title="L43: Data, privacy ও guardrail। সপ্তাহ ১৬, গভীর, বাকি।" aria-label="L43: Data, privacy ও guardrail। সপ্তাহ ১৬, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Production ও LLMOps"><a class="mark" href="#step-L44" title="L44: Production architecture। সপ্তাহ ১৬, গভীর, বাকি।" aria-label="L44: Production architecture। সপ্তাহ ১৬, গভীর, বাকি।"></a><a class="mark" href="#step-L45" title="L45: Deploy ও চালু রাখা: container, CI-তে eval, release। সপ্তাহ ১৬, গভীর, বাকি।" aria-label="L45: Deploy ও চালু রাখা: container, CI-তে eval, release। সপ্তাহ ১৬, গভীর, বাকি।"></a><a class="mark" href="#step-L46" title="L46: Customer-এর environment: cloud platform, VPC, on-prem। সপ্তাহ ১৭, গভীর, বাকি।" aria-label="L46: Customer-এর environment: cloud platform, VPC, on-prem। সপ্তাহ ১৭, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Forward deployed engineering"><a class="mark" href="#step-L47" title="L47: Industry-র use case মানচিত্র। সপ্তাহ ১৭, গভীর, বাকি।" aria-label="L47: Industry-র use case মানচিত্র। সপ্তাহ ১৭, গভীর, বাকি।"></a><a class="mark" href="#step-L48" title="L48: নিজে idea বের করা ও বাছাই করা। সপ্তাহ ১৭, গভীর, বাকি।" aria-label="L48: নিজে idea বের করা ও বাছাই করা। সপ্তাহ ১৭, গভীর, বাকি।"></a><a class="mark" href="#step-L49" title="L49: Discovery: সমস্যা, data ও system বোঝা। সপ্তাহ ১৮, গভীর, বাকি।" aria-label="L49: Discovery: সমস্যা, data ও system বোঝা। সপ্তাহ ১৮, গভীর, বাকি।"></a><a class="mark" href="#step-L50" title="L50: Solution design: কোন ছাঁচ, কোন পথ, কত খরচ। সপ্তাহ ১৮, গভীর, বাকি।" aria-label="L50: Solution design: কোন ছাঁচ, কোন পথ, কত খরচ। সপ্তাহ ১৮, গভীর, বাকি।"></a><a class="mark" href="#step-L51" title="L51: Company-র system-এ জোড়া লাগানো: API, database, SSO, permission। সপ্তাহ ১৮, গভীর, বাকি।" aria-label="L51: Company-র system-এ জোড়া লাগানো: API, database, SSO, permission। সপ্তাহ ১৮, গভীর, বাকি।"></a><a class="mark" href="#step-L52" title="L52: Pilot থেকে production ও handover। সপ্তাহ ১৯, গভীর, বাকি।" aria-label="L52: Pilot থেকে production ও handover। সপ্তাহ ১৯, গভীর, বাকি।"></a><a class="mark" href="#step-L53" title="L53: Client-এর codebase-এ Claude Code দিয়ে কাজ। সপ্তাহ ১৯, গভীর, বাকি।" aria-label="L53: Client-এর codebase-এ Claude Code দিয়ে কাজ। সপ্তাহ ১৯, গভীর, বাকি।"></a><a class="mark mark--project" href="#step-P5" title="P5: Project: একটা company-র সমস্যার proposal ও solution design। সপ্তাহ ১৯, গভীর, বাকি।" aria-label="P5: Project: একটা company-র সমস্যার proposal ও solution design। সপ্তাহ ১৯, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Model customization ও training"><a class="mark" href="#step-L54" title="L54: Customization-এর সিঁড়ি: কখন fine-tune, কখন নয়। সপ্তাহ ২০, গভীর, বাকি।" aria-label="L54: Customization-এর সিঁড়ি: কখন fine-tune, কখন নয়। সপ্তাহ ২০, গভীর, বাকি।"></a><a class="mark" href="#step-L55" title="L55: Open model-এর জগৎ: Hugging Face, license, GPU। সপ্তাহ ২০, গভীর, বাকি।" aria-label="L55: Open model-এর জগৎ: Hugging Face, license, GPU। সপ্তাহ ২০, গভীর, বাকি।"></a><a class="mark" href="#step-L56" title="L56: Training কীভাবে কাজ করে, অঙ্ক ছাড়া। সপ্তাহ ২০, গভীর, বাকি।" aria-label="L56: Training কীভাবে কাজ করে, অঙ্ক ছাড়া। সপ্তাহ ২০, গভীর, বাকি।"></a><a class="mark" href="#step-L57" title="L57: Dataset বানানো: সংগ্রহ, পরিষ্কার, synthetic data। সপ্তাহ ২১, গভীর, বাকি।" aria-label="L57: Dataset বানানো: সংগ্রহ, পরিষ্কার, synthetic data। সপ্তাহ ২১, গভীর, বাকি।"></a><a class="mark" href="#step-L58" title="L58: LoRA ও QLoRA দিয়ে fine-tune চালানো। সপ্তাহ ২১, গভীর, বাকি।" aria-label="L58: LoRA ও QLoRA দিয়ে fine-tune চালানো। সপ্তাহ ২১, গভীর, বাকি।"></a><a class="mark" href="#step-L59" title="L59: Fine-tuned model মাপা ও ভুল ধরা। সপ্তাহ ২১, গভীর, বাকি।" aria-label="L59: Fine-tuned model মাপা ও ভুল ধরা। সপ্তাহ ২১, গভীর, বাকি।"></a><a class="mark" href="#step-L60" title="L60: Distillation ও ছোট model। সপ্তাহ ২২, গভীর, বাকি।" aria-label="L60: Distillation ও ছোট model। সপ্তাহ ২২, গভীর, বাকি।"></a><a class="mark" href="#step-L61" title="L61: আরও customization: embedding fine-tune, DPO ও RL। সপ্তাহ ২২, ধারণা, বাকি।" aria-label="L61: আরও customization: embedding fine-tune, DPO ও RL। সপ্তাহ ২২, ধারণা, বাকি।"></a></div>
+        <div class="strip-group" title="Optimization ও serving"><a class="mark" href="#step-L62" title="L62: Inference-এ সময় আর টাকা কোথায় যায়। সপ্তাহ ২২, গভীর, বাকি।" aria-label="L62: Inference-এ সময় আর টাকা কোথায় যায়। সপ্তাহ ২২, গভীর, বাকি।"></a><a class="mark" href="#step-L63" title="L63: Quantization ও model format। সপ্তাহ ২৩, গভীর, বাকি।" aria-label="L63: Quantization ও model format। সপ্তাহ ২৩, গভীর, বাকি।"></a><a class="mark" href="#step-L64" title="L64: Open model serve করা: Ollama থেকে vLLM। সপ্তাহ ২৩, গভীর, বাকি।" aria-label="L64: Open model serve করা: Ollama থেকে vLLM। সপ্তাহ ২৩, গভীর, বাকি।"></a><a class="mark" href="#step-L65" title="L65: খরচ আর latency কমানোর playbook। সপ্তাহ ২৩, গভীর, বাকি।" aria-label="L65: খরচ আর latency কমানোর playbook। সপ্তাহ ২৩, গভীর, বাকি।"></a><a class="mark mark--project" href="#step-P6" title="P6: Project: নিজের data-য় model fine-tune করে serve করা। সপ্তাহ ২৪, গভীর, বাকি।" aria-label="P6: Project: নিজের data-য় model fine-tune করে serve করা। সপ্তাহ ২৪, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="Capstone"><a class="mark mark--project" href="#step-P7" title="P7: Capstone: একটা company-র জন্য custom AI solution। সপ্তাহ ২৫, গভীর, বাকি।" aria-label="P7: Capstone: একটা company-র জন্য custom AI solution। সপ্তাহ ২৫, গভীর, বাকি।"></a></div>
+        <div class="strip-group" title="নিজের brand ও business"><a class="mark" href="#step-L66" title="L66: Positioning ও offer: কাকে কী সেবা দেবেন। সপ্তাহ ২৭, গভীর, বাকি।" aria-label="L66: Positioning ও offer: কাকে কী সেবা দেবেন। সপ্তাহ ২৭, গভীর, বাকি।"></a><a class="mark" href="#step-L67" title="L67: Portfolio ও case study: কাজের প্রমাণ সাজানো। সপ্তাহ ২৭, গভীর, বাকি।" aria-label="L67: Portfolio ও case study: কাজের প্রমাণ সাজানো। সপ্তাহ ২৭, গভীর, বাকি।"></a><a class="mark" href="#step-L68" title="L68: Client পাওয়া: content, outreach, referral। সপ্তাহ ২৭, গভীর, বাকি।" aria-label="L68: Client পাওয়া: content, outreach, referral। সপ্তাহ ২৭, গভীর, বাকি।"></a><a class="mark" href="#step-L69" title="L69: দাম, proposal ও চুক্তির ভিত্তি। সপ্তাহ ২৮, গভীর, বাকি।" aria-label="L69: দাম, proposal ও চুক্তির ভিত্তি। সপ্তাহ ২৮, গভীর, বাকি।"></a><a class="mark mark--project" href="#step-P8" title="P8: Project: নিজের business চালুর kit। সপ্তাহ ২৮, গভীর, বাকি।" aria-label="P8: Project: নিজের business চালুর kit। সপ্তাহ ২৮, গভীর, বাকি।"></a></div>
+        </nav>
+        <ul class="legend">
+          <li><span class="mark is-written" aria-hidden="true"></span>লেখা হয়েছে</li>
+          <li><span class="mark is-next" aria-hidden="true"></span>এরপর লেখা হবে</li>
+          <li><span class="mark" aria-hidden="true"></span>বাকি</li>
+          <li><span class="mark mark--project" aria-hidden="true"></span>গোল মানে project</li>
+        </ul>
+      </header>
+
+      <section class="next" aria-labelledby="next-heading">
+      <h2 id="next-heading">এরপর লেখা হবে</h2>
+      <p class="next-title">L01: বড় ছবি: AI engineer আসলে কী করে</p>
+      <p class="next-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ১</span></p>
+      <p class="next-hint">নতুন Claude session-এ এই লাইনটা দিন। লাইনে click করলে পুরোটা select হবে।</p>
+      <code class="prompt">docs/syllabus/ROADMAP.md পড়ে পরের ধাপটা (L01) লেখো।</code>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>প্রস্তুতি</h2>
+          <p class="phase-meta">সপ্তাহ ১। ৫টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step is-next" id="step-L01"><span class="mark is-next" aria-hidden="true"></span><span class="step-id">L01</span><span class="step-title">বড় ছবি: AI engineer আসলে কী করে</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ১</span><span class="step-state">এরপর লেখা হবে</span></span></li>
+          <li class="step" id="step-L02"><span class="mark" aria-hidden="true"></span><span class="step-id">L02</span><span class="step-title">কাজের পরিবেশ ও প্রথম API call</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L03"><span class="mark" aria-hidden="true"></span><span class="step-id">L03</span><span class="step-title">AI-এর লেখা Python পড়তে শেখা</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L04"><span class="mark" aria-hidden="true"></span><span class="step-id">L04</span><span class="step-title">Claude Code দিয়ে কাজের পদ্ধতি: plan, যাচাই, review</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L05"><span class="mark" aria-hidden="true"></span><span class="step-id">L05</span><span class="step-title">শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>LLM ভেতরে কীভাবে কাজ করে</h2>
+          <p class="phase-meta">সপ্তাহ ২–৩। ৮টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L06"><span class="mark" aria-hidden="true"></span><span class="step-id">L06</span><span class="step-title">LLM মানে পরের token অনুমান করার যন্ত্র</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L07"><span class="mark" aria-hidden="true"></span><span class="step-id">L07</span><span class="step-title">Token ও tokenization</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L08"><span class="mark" aria-hidden="true"></span><span class="step-id">L08</span><span class="step-title">Embedding: অর্থকে সংখ্যায় রূপ দেওয়া</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L09"><span class="mark" aria-hidden="true"></span><span class="step-id">L09</span><span class="step-title">Attention ও Transformer, অঙ্ক ছাড়া</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L10"><span class="mark" aria-hidden="true"></span><span class="step-id">L10</span><span class="step-title">Context window ও model-এর স্মৃতি</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L11"><span class="mark" aria-hidden="true"></span><span class="step-id">L11</span><span class="step-title">Sampling: temperature ও top-p</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L12"><span class="mark" aria-hidden="true"></span><span class="step-id">L12</span><span class="step-title">Hallucination ও model-এর সীমা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L13"><span class="mark" aria-hidden="true"></span><span class="step-id">L13</span><span class="step-title">Model বাছাই: কোনটা কখন</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ৩</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Prompt ও API</h2>
+          <p class="phase-meta">সপ্তাহ ৪–৫। ৭টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L14"><span class="mark" aria-hidden="true"></span><span class="step-id">L14</span><span class="step-title">Messages API-র গঠন</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L15"><span class="mark" aria-hidden="true"></span><span class="step-id">L15</span><span class="step-title">Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L16"><span class="mark" aria-hidden="true"></span><span class="step-id">L16</span><span class="step-title">Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L17"><span class="mark" aria-hidden="true"></span><span class="step-id">L17</span><span class="step-title">Structured output</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L18"><span class="mark" aria-hidden="true"></span><span class="step-id">L18</span><span class="step-title">Production-এ API: খরচ, গতি, ভরসা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L19"><span class="mark" aria-hidden="true"></span><span class="step-id">L19</span><span class="step-title">ছবি ও PDF input</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ৫</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P1"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P1</span><span class="step-title">Project: লেখা থেকে তথ্য বের করার tool</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>RAG ও company-র data</h2>
+          <p class="phase-meta">সপ্তাহ ৬–৯। ৯টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L20"><span class="mark" aria-hidden="true"></span><span class="step-id">L20</span><span class="step-title">RAG কী ও কখন লাগে</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L21"><span class="mark" aria-hidden="true"></span><span class="step-id">L21</span><span class="step-title">Document প্রস্তুতি ও chunking</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L22"><span class="mark" aria-hidden="true"></span><span class="step-id">L22</span><span class="step-title">Embedding model ও vector database</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L23"><span class="mark" aria-hidden="true"></span><span class="step-id">L23</span><span class="step-title">ভালো retrieval: hybrid search ও reranking</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L24"><span class="mark" aria-hidden="true"></span><span class="step-id">L24</span><span class="step-title">প্রশ্ন ঠিক করা ও উত্তর তৈরি</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L25"><span class="mark" aria-hidden="true"></span><span class="step-id">L25</span><span class="step-title">RAG মাপা ও debug করা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L26"><span class="mark" aria-hidden="true"></span><span class="step-id">L26</span><span class="step-title">Data pipeline: ingestion, sync ও permission</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৮</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L27"><span class="mark" aria-hidden="true"></span><span class="step-id">L27</span><span class="step-title">Structured data: database-কে প্রশ্ন করা (text-to-SQL)</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৮</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P2"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P2</span><span class="step-title">Project: নিজের document-এর সাথে chat</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৮</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Agent ও tool use</h2>
+          <p class="phase-meta">সপ্তাহ ১০–১১। ৫টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L28"><span class="mark" aria-hidden="true"></span><span class="step-id">L28</span><span class="step-title">Tool use (function calling)</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১০</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L29"><span class="mark" aria-hidden="true"></span><span class="step-id">L29</span><span class="step-title">Agent কী, আর কখন agent নয়</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১০</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L30"><span class="mark" aria-hidden="true"></span><span class="step-id">L30</span><span class="step-title">Context engineering ও memory</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১০</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L31"><span class="mark" aria-hidden="true"></span><span class="step-id">L31</span><span class="step-title">MCP (Model Context Protocol)</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L32"><span class="mark" aria-hidden="true"></span><span class="step-id">L32</span><span class="step-title">Agent-এর ব্যর্থতা ও লাগাম</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১১</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Harness engineering</h2>
+          <p class="phase-meta">সপ্তাহ ১১–১৩। ৫টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L33"><span class="mark" aria-hidden="true"></span><span class="step-id">L33</span><span class="step-title">Harness কী: model-এর চারপাশের যন্ত্র</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L34"><span class="mark" aria-hidden="true"></span><span class="step-id">L34</span><span class="step-title">Harness সাজানো: নির্দেশনা, skill, hook, permission</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L35"><span class="mark" aria-hidden="true"></span><span class="step-id">L35</span><span class="step-title">নিজে harness বানানো: Agent SDK</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L36"><span class="mark" aria-hidden="true"></span><span class="step-id">L36</span><span class="step-title">লম্বা কাজ, sub-agent ও multi-agent</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P3"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P3</span><span class="step-title">Project: নিজের harness-এ চলা support agent</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৩</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Evaluation ও observability</h2>
+          <p class="phase-meta">সপ্তাহ ১৩–১৫। ৬টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L37"><span class="mark" aria-hidden="true"></span><span class="step-id">L37</span><span class="step-title">Eval-এর মানসিকতা: ভালো মানে কী</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L38"><span class="mark" aria-hidden="true"></span><span class="step-id">L38</span><span class="step-title">Grader: code, মানুষ, LLM-as-judge</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৪</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L39"><span class="mark" aria-hidden="true"></span><span class="step-id">L39</span><span class="step-title">Eval pipeline ও regression test</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৪</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L40"><span class="mark" aria-hidden="true"></span><span class="step-id">L40</span><span class="step-title">Agent ও harness মাপা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৪</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L41"><span class="mark" aria-hidden="true"></span><span class="step-id">L41</span><span class="step-title">Observability: trace, খরচ, latency</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৫</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P4"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P4</span><span class="step-title">Project: নিজের app-এ eval ও tracing যোগ</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৫</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Security ও safety</h2>
+          <p class="phase-meta">সপ্তাহ ১৫–১৬। ২টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L42"><span class="mark" aria-hidden="true"></span><span class="step-id">L42</span><span class="step-title">Prompt injection ও jailbreak</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৫</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L43"><span class="mark" aria-hidden="true"></span><span class="step-id">L43</span><span class="step-title">Data, privacy ও guardrail</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৬</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Production ও LLMOps</h2>
+          <p class="phase-meta">সপ্তাহ ১৬–১৭। ৩টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L44"><span class="mark" aria-hidden="true"></span><span class="step-id">L44</span><span class="step-title">Production architecture</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৬</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L45"><span class="mark" aria-hidden="true"></span><span class="step-id">L45</span><span class="step-title">Deploy ও চালু রাখা: container, CI-তে eval, release</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৬</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L46"><span class="mark" aria-hidden="true"></span><span class="step-id">L46</span><span class="step-title">Customer-এর environment: cloud platform, VPC, on-prem</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৭</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Forward deployed engineering</h2>
+          <p class="phase-meta">সপ্তাহ ১৭–১৯। ৮টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L47"><span class="mark" aria-hidden="true"></span><span class="step-id">L47</span><span class="step-title">Industry-র use case মানচিত্র</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L48"><span class="mark" aria-hidden="true"></span><span class="step-id">L48</span><span class="step-title">নিজে idea বের করা ও বাছাই করা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L49"><span class="mark" aria-hidden="true"></span><span class="step-id">L49</span><span class="step-title">Discovery: সমস্যা, data ও system বোঝা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৮</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L50"><span class="mark" aria-hidden="true"></span><span class="step-id">L50</span><span class="step-title">Solution design: কোন ছাঁচ, কোন পথ, কত খরচ</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৮</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L51"><span class="mark" aria-hidden="true"></span><span class="step-id">L51</span><span class="step-title">Company-র system-এ জোড়া লাগানো: API, database, SSO, permission</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৮</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L52"><span class="mark" aria-hidden="true"></span><span class="step-id">L52</span><span class="step-title">Pilot থেকে production ও handover</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৯</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L53"><span class="mark" aria-hidden="true"></span><span class="step-id">L53</span><span class="step-title">Client-এর codebase-এ Claude Code দিয়ে কাজ</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৯</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P5"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P5</span><span class="step-title">Project: একটা company-র সমস্যার proposal ও solution design</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১৯</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Model customization ও training</h2>
+          <p class="phase-meta">সপ্তাহ ২০–২২। ৮টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L54"><span class="mark" aria-hidden="true"></span><span class="step-id">L54</span><span class="step-title">Customization-এর সিঁড়ি: কখন fine-tune, কখন নয়</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২০</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L55"><span class="mark" aria-hidden="true"></span><span class="step-id">L55</span><span class="step-title">Open model-এর জগৎ: Hugging Face, license, GPU</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২০</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L56"><span class="mark" aria-hidden="true"></span><span class="step-id">L56</span><span class="step-title">Training কীভাবে কাজ করে, অঙ্ক ছাড়া</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২০</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L57"><span class="mark" aria-hidden="true"></span><span class="step-id">L57</span><span class="step-title">Dataset বানানো: সংগ্রহ, পরিষ্কার, synthetic data</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L58"><span class="mark" aria-hidden="true"></span><span class="step-id">L58</span><span class="step-title">LoRA ও QLoRA দিয়ে fine-tune চালানো</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L59"><span class="mark" aria-hidden="true"></span><span class="step-id">L59</span><span class="step-title">Fine-tuned model মাপা ও ভুল ধরা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২১</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L60"><span class="mark" aria-hidden="true"></span><span class="step-id">L60</span><span class="step-title">Distillation ও ছোট model</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L61"><span class="mark" aria-hidden="true"></span><span class="step-id">L61</span><span class="step-title">আরও customization: embedding fine-tune, DPO ও RL</span><span class="step-meta"><span class="chip">ধারণা</span><span>সপ্তাহ ২২</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Optimization ও serving</h2>
+          <p class="phase-meta">সপ্তাহ ২২–২৪। ৫টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L62"><span class="mark" aria-hidden="true"></span><span class="step-id">L62</span><span class="step-title">Inference-এ সময় আর টাকা কোথায় যায়</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২২</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L63"><span class="mark" aria-hidden="true"></span><span class="step-id">L63</span><span class="step-title">Quantization ও model format</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L64"><span class="mark" aria-hidden="true"></span><span class="step-id">L64</span><span class="step-title">Open model serve করা: Ollama থেকে vLLM</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L65"><span class="mark" aria-hidden="true"></span><span class="step-id">L65</span><span class="step-title">খরচ আর latency কমানোর playbook</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৩</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P6"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P6</span><span class="step-title">Project: নিজের data-য় model fine-tune করে serve করা</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৪</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>Capstone</h2>
+          <p class="phase-meta">সপ্তাহ ২৫–২৬। ১টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-P7"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P7</span><span class="step-title">Capstone: একটা company-র জন্য custom AI solution</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৫</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2>নিজের brand ও business</h2>
+          <p class="phase-meta">সপ্তাহ ২৭–২৮। ৫টার মধ্যে ০টা লেখা হয়েছে</p>
+        </div>
+        <ol class="steps">
+          <li class="step" id="step-L66"><span class="mark" aria-hidden="true"></span><span class="step-id">L66</span><span class="step-title">Positioning ও offer: কাকে কী সেবা দেবেন</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L67"><span class="mark" aria-hidden="true"></span><span class="step-id">L67</span><span class="step-title">Portfolio ও case study: কাজের প্রমাণ সাজানো</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L68"><span class="mark" aria-hidden="true"></span><span class="step-id">L68</span><span class="step-title">Client পাওয়া: content, outreach, referral</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৭</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-L69"><span class="mark" aria-hidden="true"></span><span class="step-id">L69</span><span class="step-title">দাম, proposal ও চুক্তির ভিত্তি</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৮</span><span class="step-state">বাকি</span></span></li>
+          <li class="step" id="step-P8"><span class="mark mark--project" aria-hidden="true"></span><span class="step-id">P8</span><span class="step-title">Project: নিজের business চালুর kit</span><span class="step-meta"><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ২৮</span><span class="step-state">বাকি</span></span></li>
+        </ol>
+      </section>
+
+      <footer class="notes">
+        <p><span class="chip chip--deep">গভীর</span> নিজে ব্যাখ্যা করতে, সিদ্ধান্ত নিতে আর Claude-এর ভুল ধরতে পারতে হবে। পড়তে ৬০–৯০ মিনিট।</p>
+        <p><span class="chip">ধারণা</span> জিনিসটা কী, কেন আছে, কখন লাগে জানলেই চলবে। পড়তে ৩০–৪৫ মিনিট।</p>
+        <p>প্রতিটা ধাপে কী শিখবেন আর কী বাদ, তা আছে <code>docs/syllabus/steps/</code> folder-এ।</p>
+      </footer>
+    </main>
+  </body>
+</html>
