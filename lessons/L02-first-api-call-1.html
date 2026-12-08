@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L02: কাজের পরিবেশ ও প্রথম API call</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* journey: the request-to-response step-through. The current step and its node are marked; the packet slides between stops. */
+.journey-steps > li { padding: 0.25rem 0.6rem; border-left: 4px solid transparent; }
+.journey-steps > li.is-on { border-left-color: var(--next); background: var(--surface); }
+.diagram .node.is-on { stroke: var(--next); stroke-width: 4; }
+.diagram .packet { transition: transform 0.6s ease; }
+/* stop: the "blocked" mark in a diagram. Always paired with a ✗ in the text. */
+.diagram .stop { fill: var(--bad); }
+/* The cost inputs line up in one column. */
+#cost .control { grid-template-columns: 1fr 7rem; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>কাজের পরিবেশ ও প্রথম API call</h1>
+<p class="lesson-meta"><span>L02</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>নিজের PC-তে Python-এর কাজের পরিবেশ বানানো, API key নিরাপদে রাখা, নিজের code থেকে Claude-কে প্রথমবার ডাকা, আর যা ফেরে (উত্তর বা error) তা পড়তে পারা।</dd>
+<dt>কেন দরকার</dt><dd>এই course-এর সব lab এই পরিবেশেই চলবে। আর chatbot, RAG বা agent, যা-ই বানান, ভেতরে এই একই call বারবার ঘোরে। Response পড়তে না জানলে কাটা উত্তরকেও ঠিক উত্তর ভেবে বসবেন।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ হাজারটা পণ্যের বর্ণনা লেখার script প্রতিটা পণ্যের জন্য এই call-ই দেয়। Bank-এ আবেদনপত্র থেকে তথ্য বের করার system-ও তা-ই করে। দুই জায়গাতেই key সামলানো আর খরচের হিসাব প্রথম দিনের কাজ।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে ৩০–৪০ মিনিট। Lab পরের ভাগে, ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>৫–৬টা ছোট API call। ছোট model-এ সব মিলিয়ে কয়েক cent-এর বেশি হওয়ার কথা নয়; আসল অঙ্কটা lab-এ নিজেই বের করবেন। API-র হিসাব আলাদা, তাই Console-এ credit লাগবে (নিচে বলা আছে)।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপ (L01) থেকে তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>Claude Code code লিখে দিলে আপনার নিজের তিন কাজ কী?</summary>
+<p><span class="answer-part">চাওয়া, যাচাই, সিদ্ধান্ত।</span> আজও তা-ই: brief দেবেন, তারপর নিজে যাচাই করবেন key কোথাও ফাঁস হল কি না।</p></details>
+<details class="ask"><summary>AI solution-এর মানচিত্রের মাঝখানে model। আপনি কি model বানান?</summary>
+<p><span class="answer-part">না।</span> তৈরি model-কে API দিয়ে ডাকা হয়। আজ সেই ডাকটাই প্রথমবার নিজের code থেকে দেবেন।</p></details>
+<details class="ask"><summary>Chatbot ঠিক তথ্য দিচ্ছে, কিন্তু উত্তর খুব লম্বা আর রুক্ষ। কোন অংশ ঠিক করবেন?</summary>
+<p><span class="answer-part">Prompt।</span> আজকের call-এ model-কে যে লেখাটা পাঠাবেন, সেটাই prompt।</p></details>
+</section>
+
+<section>
+<h2><code>uv</code> দিয়ে Python-এর কাজের পরিবেশ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার PC-তে দুটো project। একটায় একটা package-এর পুরনো version লাগে, অন্যটায় নতুন। দুটোই এক জায়গায় install করলে কী হবে বলে মনে হয়? এড়াবেন কীভাবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আপনার অনুমান এখানে লিখুন">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>একটা বসালে অন্যটা ভাঙবে, কারণ এক জায়গায় একটা package-এর একটাই version থাকতে পারে। উপায়: প্রতিটা project-এর নিজের আলাদা environment। <code>uv</code> এই কাজটাই করে।</p></details>
+</div>
+<p>তিনটা শব্দ আগে চিনে নিন। <strong>Package</strong> মানে অন্যের লেখা তৈরি code, যা নিজের project-এ বসিয়ে ব্যবহার করা যায়। <strong>Environment</strong> মানে একটা project-এর নিজের Python আর package রাখার আলাদা জায়গা। <strong><code>uv</code></strong> একটা tool, যা environment বানায়, package বসায় আর script চালায়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>প্রতিটা project একটা আলাদা রান্নাঘর। <code>pyproject.toml</code> বাজারের ফর্দ: কী কী লাগবে। <code>uv.lock</code> দোকানের রসিদ: ঠিক কোন জিনিস, কোন মাপে কেনা হল। <code>.venv</code> রান্নাঘরের তাক: কেনা জিনিসগুলো যেখানে রাখা। ফর্দ আর রসিদ থাকলে অন্য বাড়িতেও হুবহু একই তাক সাজানো যায়, তাই তাকটা সাথে নিয়ে ঘুরতে হয় না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">তিনটা command, চারটা ফাইল। একটা command বেছে দেখুন কী বদলায়।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="uvcmd" id="uvcmd-add" checked><label for="uvcmd-add"><code>uv add</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> project-এ নতুন package যোগ করে। আজ যেমন: <code>uv add anthropic</code>।</p><p><strong>কী বদলায়:</strong> <code>pyproject.toml</code>-এ নাম ওঠে, <code>uv.lock</code>-এ ঠিক version লেখা হয়, <code>.venv</code>-এ package বসে।</p><p><strong>কখন:</strong> নতুন package লাগলে। <code>pip install</code> নয়।</p></div>
+<input type="radio" name="uvcmd" id="uvcmd-run"><label for="uvcmd-run"><code>uv run</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> script-টা এই project-এর environment-এর ভেতরে চালায়। আজ যেমন: <code>uv run lab/L02-first-call/first_call.py</code>।</p><p><strong>কী বদলায়:</strong> সাধারণত কিছু না। Environment পিছিয়ে থাকলে চালানোর আগে নিজেই মিলিয়ে নেয়।</p><p><strong>কখন:</strong> প্রতিবার script চালাতে।</p></div>
+<input type="radio" name="uvcmd" id="uvcmd-sync"><label for="uvcmd-sync"><code>uv sync</code></label>
+<div class="picker-panel"><p><strong>কী করে:</strong> <code>uv.lock</code> দেখে হুবহু সেই environment আবার বানায়।</p><p><strong>কী বদলায়:</strong> সাধারণত শুধু <code>.venv</code>। ফর্দ আর রসিদ যেমন ছিল তেমনই থাকে।</p><p><strong>কখন:</strong> নতুন মেশিনে repo আনার পর, বা অন্য কেউ package যোগ করে থাকলে।</p></div>
+</div>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ফাইল</th><th>কী রাখে</th><th>কে লেখে</th><th>git-এ যায়?</th></tr></thead>
+<tbody>
+<tr><th><code>pyproject.toml</code></th><td>কোন কোন package লাগে (ফর্দ)</td><td>uv</td><td><span class="dot dot--on" role="img" aria-label="যায়"></span></td></tr>
+<tr><th><code>uv.lock</code></th><td>ঠিক কোন version বসেছে (রসিদ)</td><td>uv</td><td><span class="dot dot--on" role="img" aria-label="যায়"></span></td></tr>
+<tr><th><code>.venv/</code></th><td>বসানো Python আর package (তাক)</td><td>uv</td><td><span class="dot" role="img" aria-label="যায় না"></span></td></tr>
+<tr><th><code>.env</code></th><td>গোপন key (পরের অংশে)</td><td>আপনি</td><td><span class="dot" role="img" aria-label="যায় না"></span></td></tr>
+</tbody></table></div>
+<figcaption>ভরা বৃত্ত মানে ফাইলটা git-এ যায়। <code>.venv</code> যায় না, কারণ ফর্দ আর রসিদ থেকে তা আবার বানানো যায়।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Lab-এ দুটো package যোগ হবে: <code>anthropic</code> (Claude-কে ডাকার SDK; SDK মানে একটা API সহজে ডাকার জন্য তৈরি package) আর <code>python-dotenv</code> (<code>.env</code> ফাইল পড়ার জন্য)। তারপর <code>pyproject.toml</code>-এ এই অংশটা দেখবেন:</p>
+<pre class="codeblock"><code>dependencies = [
+    "anthropic&gt;=…",
+    "python-dotenv&gt;=…",
+]</code></pre>
+<p><code>…</code>-এর জায়গায় থাকবে সেদিনের version নম্বর। কয়েক মাস পরে অন্য মেশিনে <code>uv sync</code> চালালেও <code>uv.lock</code>-এর কারণে আজকের version-ই বসবে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code অভ্যাসে <code>pip install</code> চালিয়ে দিতে পারে, বা <code>requirements.txt</code> বানাতে পারে। তখন package বসে ঠিকই, কিন্তু ফর্দে ওঠে না, আর অন্য মেশিনে lab চলে না। তাই brief-এ এক লাইন থাকবে: যোগ করতে <code>uv add</code>, চালাতে <code>uv run</code>। যাচাই করবেন diff দেখে: <code>pyproject.toml</code> আর <code>uv.lock</code> দুটোই বদলেছে কি না।</p>
+</div>
+</section>
+
+<section>
+<h2>API key: আলাদা হিসাবের চাবি</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার Claude subscription আছে, Claude Code রোজ চালান। এখন নিজের script থেকে Claude-কে ডাকবেন। আলাদা কিছু লাগবে কি? লাগলে কী?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="লাগবে, নাকি লাগবে না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>লাগবে। API-র হিসাব আলাদা: Claude Console-এ নিজের account, নিজের billing, আর সেখান থেকে বানানো একটা API key। খরচ হয় যত ব্যবহার তত, আর তা claude.ai-এর plan থেকে কাটে না।</p></details>
+</div>
+<p><strong>API key</strong> একটা লম্বা গোপন লেখা। প্রতিটা call-এর সাথে এটা যায়, আর Anthropic এটা দেখে বোঝে খরচ কার হিসাবে উঠবে। হিসাবটা থাকে <strong>Claude Console</strong>-এ (<code>platform.claude.com</code>)। খরচ ধরা হয় token গুনে (token মানে লেখার ছোট টুকরো, যা দিয়ে model লেখা মাপে; বিস্তারিত L07-এ)। Key বানানো হয় Console-এর API keys পাতায়: <a href="https://platform.claude.com/settings/keys">platform.claude.com/settings/keys</a>।</p>
+<p>খরচ মেটাতে Console-এর Billing-এ credit লাগে। কিছু claude.ai plan-এ মাসিক API credit থাকে, যা নিজে claim করে নিতে হয়। কোন plan-এ আছে তা বদলাতে পারে, তাই আজকের নিয়ম দেখুন: <a href="https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers">API credits for subscribers</a>। আপনার হিসাবে কী আছে তা Console-এই দেখা যায়।</p>
+<p>Anthropic-এর <code>ant</code> নামের command-line tool দিয়ে key ছাড়া browser-এ sign in করার পথও আছে। এই course-এ key-ই নেব, কারণ server-এ চলা code-এ key-ই লাগে, আর key সামলাতে শেখাই এই ধাপের কাজ।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>API key আপনার দোকানের ক্যাশবাক্সের চাবি। যার হাতে পড়বে, সে আপনার হিসাব থেকে খরচ করতে পারবে, আর Anthropic বুঝবে না সে আপনি নন। চাবি তাই থাকে বাসার ভেতরে, একটা নির্দিষ্ট হুকে (<code>.env</code>)। দরজার বাইরে থাকে শুধু একটা লেবেল: "এখানে চাবি ঝোলে" (<code>.env.example</code>)। লেবেল সবাই দেখতে পারে, চাবি নয়।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">Key-র একটাই পথ, আর একটা বন্ধ দরজা</p>
+<div class="sheet-wrap"><svg class="diagram" style="min-width: 34rem" viewBox="0 0 640 200" role="img" aria-label="Key-র পথ: .env থেকে চালু program, সেখান থেকে SDK, তারপর Anthropic। .env থেকে GitHub-এর পথ .gitignore আটকে দেয়। GitHub-এ যায় শুধু .env.example, যেখানে নাম আছে কিন্তু মান নেই।">
+<rect class="node" x="8" y="20" width="146" height="56" rx="6"/><text x="81" y="44" text-anchor="middle">.env</text><text class="soft-text" x="81" y="64" text-anchor="middle">নাম আর আসল key</text>
+<rect class="node" x="184" y="20" width="176" height="56" rx="6"/><text x="272" y="44" text-anchor="middle">চালু program</text><text class="soft-text" x="272" y="64" text-anchor="middle">environment variable</text>
+<rect class="node" x="390" y="20" width="106" height="56" rx="6"/><text x="443" y="44" text-anchor="middle">SDK</text><text class="soft-text" x="443" y="64" text-anchor="middle">key পাঠায়</text>
+<rect class="node" x="526" y="20" width="106" height="56" rx="6"/><text x="579" y="44" text-anchor="middle">Anthropic</text><text class="soft-text" x="579" y="64" text-anchor="middle">হিসাব চেনে</text>
+<path class="accent-line" d="M154 48H177M360 48H383M496 48H519"/><path class="accent" d="M184 48l-9-6v12zM390 48l-9-6v12zM526 48l-9-6v12z"/>
+<path class="line" d="M81 76V106"/><rect class="stop" x="36" y="106" width="90" height="8" rx="2"/><text class="stop" x="136" y="115">✗ .gitignore আটকায়</text>
+<rect class="node" x="8" y="140" width="146" height="50" rx="6"/><text x="81" y="170" text-anchor="middle">GitHub</text>
+<rect class="node" x="250" y="140" width="190" height="50" rx="6"/><text x="345" y="161" text-anchor="middle">.env.example</text><text class="soft-text" x="345" y="180" text-anchor="middle">শুধু নাম, মান ফাঁকা</text>
+<path class="line" d="M250 165H164"/><path class="done" d="M156 165l9-6v12z"/><text class="done" x="204" y="156" text-anchor="middle">✓ যায়</text>
+</svg></div>
+<p class="visual-title">Key কোথায় থাকতে পারে? একটা জায়গা বেছে দেখুন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="keyplace" id="key-env" checked><label for="key-env"><span><code>.env</code> ফাইল</span></label>
+<div class="picker-panel"><p><span class="verdict--good">✓ ঠিক জায়গা।</span> Repo-র গোড়ায় একটা ফাইল, এক লাইন: <code>ANTHROPIC_API_KEY=আপনার-key</code>।</p><p><code>.gitignore</code>-এ <code>.env</code> লেখা থাকে, তাই git ফাইলটা দেখেও তোলে না। Key থাকে শুধু আপনার PC-তে।</p></div>
+<input type="radio" name="keyplace" id="key-example"><label for="key-example"><code>.env.example</code></label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ এখানে key নয়, শুধু নাম।</span> লেখা থাকে <code>ANTHROPIC_API_KEY=</code>, মান ফাঁকা।</p><p>ফাইলটা git-এ যায়, যাতে নতুন মেশিনে বোঝা যায় কোন key লাগবে। এখানে ভুলে আসল key বসালে তা সোজা GitHub-এ যাবে।</p></div>
+<input type="radio" name="keyplace" id="key-code"><label for="key-code">Code-এর ভেতরে</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ কখনো নয়।</span> <code>api_key="sk-ant-…"</code> লিখলে key code-এর সাথে সব জায়গায় যায়: commit-এ, review-এ, অন্যের মেশিনে।</p><p>Code-এ key-র মান থাকে না। SDK নিজেই environment থেকে <code>ANTHROPIC_API_KEY</code> নামটা খুঁজে নেয়।</p></div>
+<input type="radio" name="keyplace" id="key-git"><label for="key-git">Git commit</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ কখনো নয়।</span> একবার push হলে key ইতিহাসে থেকে যায়। পরের commit-এ ফাইল মুছলেও পুরনো commit-এ তা পাওয়া যায়।</p><p><strong>হয়ে গেলে:</strong> Console-এ ওই key মুছে নতুন key বানান। ফাঁস হওয়া key-র এটাই একমাত্র প্রতিকার।</p></div>
+<input type="radio" name="keyplace" id="key-shot"><label for="key-shot">Screenshot ও post</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ কখনো নয়।</span> Editor-এ খোলা <code>.env</code>, terminal-এ print হওয়া key, screen share, video: সবখানে key ধরা পড়ে।</p><p>ছবি তোলার আগে <code>.env</code> বন্ধ করুন। আর key কখনো print করাবেন না; তাহলে terminal-এর ছবিতেও আসবে না।</p></div>
+<input type="radio" name="keyplace" id="key-chat"><label for="key-chat">Chat</label>
+<div class="picker-panel"><p><span class="verdict--bad">✗ কখনো নয়।</span> Claude Code-এর chat-এও নয়, সহকর্মীকে পাঠানো message-এও নয়। Chat-এর লেখা আপনার হাতের বাইরে জমা থাকে।</p><p>Key বসাবেন নিজে, editor-এ <code>.env</code> খুলে। Claude-কে বলবেন <code>.env</code> না পড়তে।</p></div>
+</div>
+<figcaption>উপরের ছবিতে key-র পথ: <code>.env</code> থেকে program, program থেকে Anthropic। Environment variable মানে চালু program-এর হাতে থাকা নাম আর মানের জোড়া, যা code-এ লেখা থাকে না।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ঠিকভাবে সাজানো repo-তে চার ফাইলে চার রকম লেখা থাকে:</p>
+<dl class="annotated">
+<dt>.env → ANTHROPIC_API_KEY=sk-ant-…</dt><dd>আসল key। শুধু আপনার PC-তে।</dd>
+<dt>.env.example → ANTHROPIC_API_KEY=</dt><dd>শুধু নাম। Git-এ যায়।</dd>
+<dt>.gitignore → .env</dt><dd>এই লাইনটাই git-কে আটকায়। এই repo-তে লাইনটা আগে থেকেই আছে; lab-এ নিজে যাচাই করবেন।</dd>
+<dt>first_call.py → client = anthropic.Anthropic()</dt><dd>বন্ধনী ফাঁকা। Key-র মান code-এ নেই; SDK environment থেকে নেয়।</dd>
+</dl>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে key দেওয়ার দরকার নেই, দেওয়া উচিতও নয়। সে <code>.env.example</code> বানাবে আর code লিখবে; <code>.env</code> বানিয়ে key বসাবেন আপনি। Brief-এ লেখা থাকবে: <code>.env</code> খুলবে না, key print করবে না। আর key শুধু <code>.env</code>-এই রাখুন, shell-এ স্থায়ীভাবে বসাবেন না: shell-এ বসানো key ওই shell থেকে চালানো সব tool-এর নাগালে চলে যায়।</p>
+</div>
+</section>
+
+<section>
+<h2>প্রথম API call: request থেকে response</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার script Claude-কে একটা প্রশ্ন পাঠাল। Model কোথায় চলে: আপনার PC-র GPU-তে, নাকি অন্য কোথাও? আর প্রশ্নের লেখা ছাড়া আর কী কী পাঠাতে হয় বলে মনে হয়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোথায় চলে? আর কী কী যায়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>Model চলে Anthropic-এর server-এ; আপনার GPU এই call-এ কোনো কাজ করে না। লেখার সাথে যায়: key, কোন model চান তার নাম, আর উত্তর সর্বোচ্চ কত লম্বা হতে পারবে তার সীমা।</p></details>
+</div>
+<p><strong>API call</strong> মানে internet দিয়ে অন্যের server-এ একটা অনুরোধ (<strong>request</strong>) পাঠানো আর উত্তর (<strong>response</strong>) ফেরত পাওয়া।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Restaurant-এ খাওয়ার মতো। আপনি slip-এ লেখেন কী চান (request)। Waiter (SDK) slip-টা রান্নাঘরে নিয়ে যায়, সাথে আপনার সদস্য card (key)। রান্নাঘর (model) আপনার চোখের আড়ালে রান্না করে। Waiter ফেরে খাবার আর bill নিয়ে (response)। রান্নাঘরে আপনি ঢোকেন না; আপনার হাতে থাকে শুধু slip আর যা ফেরত এল।</p>
+</div>
+<figure class="visual" id="journey">
+<p class="visual-title">একটা call-এর যাত্রাপথ। "পরের ধাপ" চেপে এগোন।</p>
+<div class="sheet-wrap"><svg class="diagram" style="min-width: 34rem" viewBox="0 0 640 180" role="img" aria-label="Request আপনার script থেকে Anthropic API হয়ে model-এ যায়, আর response একই পথে ফেরে।">
+<path class="line" d="M95 60V34H545V52M320 34V60M545 120V146H95V128M320 146V120"/><path style="fill: var(--ink-soft)" d="M545 60l-6-9h12zM95 120l-6 9h12z"/>
+<text class="soft-text" x="207" y="22" text-anchor="middle">request যায়</text><text class="soft-text" x="432" y="168" text-anchor="middle">response ফেরে</text>
+<rect class="node is-on" data-node="1" x="10" y="60" width="170" height="60" rx="6"/><text x="95" y="86" text-anchor="middle">আপনার script</text><text class="soft-text" x="95" y="106" text-anchor="middle">আপনার PC</text>
+<rect class="node" data-node="2" x="235" y="60" width="170" height="60" rx="6"/><text x="320" y="86" text-anchor="middle">Anthropic API</text><text class="soft-text" x="320" y="106" text-anchor="middle">key আর গঠন যাচাই</text>
+<rect class="node" data-node="3" x="460" y="60" width="170" height="60" rx="6"/><text x="545" y="86" text-anchor="middle">Model</text><text class="soft-text" x="545" y="106" text-anchor="middle">পড়ে আর লেখে</text>
+<circle class="accent packet" r="9" style="transform: translate(95px, 34px)"/>
+</svg></div>
+<div class="btn-row"><button class="btn" type="button" id="journey-prev" disabled>আগের ধাপ</button><button class="btn" type="button" id="journey-next">পরের ধাপ</button><span id="journey-count" aria-live="polite">ধাপ ১ / ৬</span></div>
+<ol class="journey-steps">
+<li class="is-on"><strong>Script request বানায়।</strong> তিনটা জিনিস: কোন model, উত্তরের সীমা (<code>max_tokens</code>), আর আপনার লেখা (<code>messages</code>)।</li>
+<li><strong>SDK key বসিয়ে পাঠায়, API দরজায় যাচাই করে।</strong> Key যায় request-এর header-এ (header মানে চিঠির খামের উপরের লেখার মতো বাড়তি তথ্য)। Key বা request-এর গঠন ভুল হলে এখান থেকেই error ফেরে; model পর্যন্ত যায় না।</li>
+<li><strong>Model আপনার লেখা পড়ে।</strong> লেখাটা token-এ ভাঙা হয়। এগুলোই input token।</li>
+<li><strong>Model উত্তর লেখে, তারপর থামে।</strong> যা লেখে তা output token। কেন থামল (নিজে শেষ করল, নাকি সীমায় আটকাল) তা-ও টুকে রাখা হয়।</li>
+<li><strong>API response সাজায়।</strong> উত্তর, থামার কারণ আর token-এর হিসাব এক JSON-এ।</li>
+<li><strong>Script response পড়ে।</strong> লেখা বের করে, থামার কারণ দেখে, token থেকে খরচ হিসাব করে।</li>
+</ol>
+<figcaption>ধাপ ৩ থেকে ৫ ঘটে Anthropic-এর server-এ। আপনার হাতে থাকে ধাপ ১ আর ৬: কী পাঠালেন আর কী ফেরত পেলেন।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>একটা পণ্যের বর্ণনা চাওয়ার request-এ তিনটা অংশ থাকে। তিনটাই বাধ্যতামূলক; একটা বাদ পড়লে error ফেরে।</p>
+<dl class="annotated">
+<dt>model="claude-…"</dt><dd>কোন model উত্তর দেবে। নামটা হুবহু মিলতে হয়।</dd>
+<dt>max_tokens=1024</dt><dd>উত্তর সর্বোচ্চ কত token লম্বা হতে পারবে। এর বেশি লাগলে উত্তর মাঝপথে কাটা পড়ে।</dd>
+<dt>messages=[{"role": "user", "content": "এই পণ্যের দুই লাইনের বর্ণনা লেখো: স্টিলের পানির বোতল, ৭৫০ মিলি, ১২ ঘণ্টা ঠান্ডা রাখে।"}]</dt><dd>কথোপকথন। <code>"user"</code> মানে এটা আপনার বলা কথা।</dd>
+</dl>
+<p>SDK-তে পুরোটা একটাই ডাক: <code>client.messages.create(...)</code>। এর পেছনে একটা HTTPS request যায় <code>api.anthropic.com</code>-এর <code>/v1/messages</code> ঠিকানায়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code এই call এক মিনিটে লিখে দেবে। আপনার কাজ তিনটা জিনিস পড়া: model-এর নাম কোথা থেকে এল (মুখস্থ থেকে লেখা পুরনো নাম হলে call ব্যর্থ হবে), <code>max_tokens</code> কত রাখা হল, আর key-র মান code-এ লেখা নেই তো।</p>
+</div>
+</section>
+
+<section>
+<h2>Response-এর গঠন: content, stop reason, usage</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Call চলেছে, কোনো error আসেনি। তাহলে কি ধরে নেওয়া যায় উত্তরটা পুরো এসেছে? Response-এ উত্তরের লেখা ছাড়া আর কী থাকলে আপনি নিশ্চিত হতে পারতেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ধরে নেওয়া যায়? আর কী থাকা দরকার?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>না। Error না আসা মানে শুধু call-টা চলেছে। উত্তর পুরো কি না বলে <code>stop_reason</code>: model নিজে থেমেছে, নাকি সীমায় আটকে কাটা পড়েছে। আর <code>usage</code> বলে কত token খরচ হল।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Courier-এর parcel-এর মতো। বাক্সের ভেতরে জিনিস (<code>content</code>)। গায়ের slip-এ লেখা: পুরো delivery, নাকি আংশিক (<code>stop_reason</code>)। সাথে চালান: কত ওজন, কত ভাড়া (<code>usage</code>)। অভিজ্ঞ দোকানি বাক্স খোলার আগে slip পড়ে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, দুই রকম সীমা। দুটো বেছে তুলনা করুন।</p>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="resp" id="resp-full" checked><label for="resp-full"><code>max_tokens=1024</code></label>
+<div class="picker-panel"><dl class="annotated">
+<dt>"id": "msg_…",</dt><dd>এই response-এর নিজের নম্বর।</dd>
+<dt>"type": "message", "role": "assistant",</dt><dd>এটা model-এর দিক থেকে আসা একটা message।</dd>
+<dt>"model": "claude-…",</dt><dd>যে model উত্তর দিয়েছে। নামটা lab-এ নিজের চোখে দেখবেন।</dd>
+<dt>"content": [</dt><dd>উত্তর থাকে একটা list-এ। প্রতিটা item এক একটা block।</dd>
+<dt>  { "type": "text",</dt><dd>Block-এর ধরন। লেখা হলে <code>text</code>। অন্য ধরনও আসতে পারে (যেমন <code>thinking</code>), তাই আগে type দেখুন।</dd>
+<dt>    "text": "১২ ঘণ্টা পর্যন্ত পানি ঠান্ডা রাখে এমন ৭৫০ মিলি স্টিলের বোতল। অফিস, জিম বা ভ্রমণে নেওয়ার মতো মজবুত আর হালকা।" } ],</dt><dd>আসল উত্তর।</dd>
+<dt>"stop_reason": "end_turn",</dt><dd><span class="verdict--good">✓ Model নিজেই থেমেছে।</span> উত্তর পুরো।</dd>
+<dt>"usage": { "input_tokens": 58,</dt><dd>আপনার পাঠানো লেখা কত token।</dd>
+<dt>           "output_tokens": 96 }</dt><dd>Model কত token লিখেছে। খরচ বের হয় এই দুই সংখ্যা থেকে।</dd>
+</dl></div>
+<input type="radio" name="resp" id="resp-cut"><label for="resp-cut"><code>max_tokens=30</code></label>
+<div class="picker-panel"><dl class="annotated">
+<dt>    "text": "১২ ঘণ্টা পর্যন্ত পানি ঠান্ডা রাখে এমন" } ],</dt><dd>বাক্যের মাঝখানে কাটা। পণ্যের পাতায় বসালে ভাঙা লেখা যাবে।</dd>
+<dt>"stop_reason": "max_tokens",</dt><dd><span class="verdict--bad">✗ সীমায় আটকে থেমেছে।</span> উত্তর অসম্পূর্ণ। তবু কোনো error আসেনি।</dd>
+<dt>           "output_tokens": 30 }</dt><dd>ঠিক সীমা পর্যন্ত লিখেছে।</dd>
+</dl><p>বাকি ঘরগুলো একই। Program-এর চোখে দুটো call-ই চলেছে। পার্থক্য ধরা পড়ে শুধু <code>stop_reason</code> পড়লে।</p></div>
+</div>
+<p class="sim-note">গঠনটা আসল response-এর, কিন্তু লেখা আর সংখ্যাগুলো উদাহরণ, মাপা নয়। আসল response-এ আরও কয়েকটা ঘর থাকে (যেমন cache-এর হিসাব)। নিজের আসল response দেখবেন lab-এ।</p>
+<figcaption>পড়ার ক্রম: আগে <code>stop_reason</code>, তারপর <code>content</code>, শেষে <code>usage</code>। <code>stop_reason</code>-এর আরও মান আছে, যেমন <code>refusal</code> (model নিরাপত্তার কারণে উত্তর দেয়নি) আর <code>tool_use</code> (model একটা tool ডাকতে চায়; সপ্তাহ ১০-এ)। এই ধাপের নিয়ম: <code>end_turn</code> ছাড়া অন্য কিছু দেখলে থামুন আর কারণ দেখুন।</figcaption>
+</figure>
+<figure class="visual" id="cost">
+<p class="visual-title">usage থেকে খরচ। সংখ্যা বদলে দেখুন।</p>
+<label class="control"><span>Input token</span><input type="number" id="cost-in" min="0" step="1" value="58"></label>
+<label class="control"><span>Output token</span><input type="number" id="cost-out" min="0" step="1" value="96"></label>
+<label class="control"><span>Input-এর দাম (ডলার, প্রতি ১০ লাখ token)</span><input type="number" id="cost-in-price" min="0" step="0.01" value="1"></label>
+<label class="control"><span>Output-এর দাম (ডলার, প্রতি ১০ লাখ token)</span><input type="number" id="cost-out-price" min="0" step="0.01" value="5"></label>
+<label class="control"><span>দিনে কতটা call</span><input type="number" id="cost-calls" min="0" step="1" value="1000"></label>
+<div class="out"><p class="out-label">হিসাব</p><p>এক call: <strong id="cost-one">০.০০০৫৩৮ ডলার</strong> · দিনে: <strong id="cost-day">০.৫৪ ডলার</strong> · মাসে (৩০ দিন): <strong id="cost-month">১৬.১৪ ডলার</strong></p></div>
+<div class="meter" role="img" aria-label="খরচের কত ভাগ input-এ আর কত ভাগ output-এ"><span class="meter-seg" id="cost-seg-in" style="--v: 11">input</span><span class="meter-seg meter-seg--accent" id="cost-seg-out" style="--v: 89">output</span></div>
+<p>খরচের <strong id="cost-share-in">১১%</strong> input-এ, <strong id="cost-share-out">৮৯%</strong> output-এ।</p>
+<p class="sim-note">দাম দুটো উদাহরণ, আজকের দাম নয়; token সংখ্যাও উপরের উদাহরণ থেকে নেওয়া। দাম model ভেদে আলাদা আর বদলায়। আজকের দাম দেখুন <a href="https://platform.claude.com/docs/en/about-claude/pricing">platform.claude.com/docs/en/about-claude/pricing</a> পাতায়, তারপর এখানে বসান।</p>
+<figcaption>হিসাব: input token গুণ input-এর দাম, যোগ output token গুণ output-এর দাম, তারপর ১০ লাখ দিয়ে ভাগ। Output token-এর দাম input-এর চেয়ে বেশি, তাই লম্বা উত্তর মানে বেশি খরচ।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক দোকানে ২,০০০ পণ্য, প্রতিটার বর্ণনা একবার করে লেখাবেন। প্রতি call-এ গড়ে ৫৮ input আর ৯৬ output token হলে, উপরের উদাহরণের দামে খরচ ২,০০০ গুণ ০.০০০৫৩৮, মানে প্রায় ১.০৮ ডলার। সংখ্যাগুলো বানানো, কিন্তু হিসাবের ধরন এটাই: এক call-এর usage জানলে পুরো কাজের খরচ আগেই বলা যায়। Client-কে দাম বলার সময় এটাই লাগে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা script-এ দুটো জিনিস খুঁজুন। এক: শেষে "সফল" জাতীয় একটা print, যা শুধু বলে error আসেনি। দুই: উত্তর নেওয়া হচ্ছে <code>response.content[0].text</code> দিয়ে, অথচ প্রথম block সব সময় <code>text</code> নাও হতে পারে। Brief-এ তাই চাইবেন: <code>stop_reason</code> দেখাও, block-এর type দেখে লেখা নাও, আর usage print করো।</p>
+</div>
+</section>
+
+<section>
+<h2>Error পড়া</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>ভুল key দিয়ে call করলে কী হবে বলে মনে হয়? (ক) Program চুপচাপ ফাঁকা উত্তর দেবে, (খ) কারণ লেখা একটা error ফিরবে, (গ) অনেকক্ষণ অপেক্ষার পর program আটকে যাবে।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(খ)। API দরজাতেই key যাচাই করে আর কারণ লিখে ফেরত পাঠায়: status code <code>401</code>, type <code>authentication_error</code>। Request model পর্যন্ত পৌঁছায়ই না।</p></details>
+</div>
+<p>Error-ও একটা response, শুধু উত্তরের জায়গায় কারণ লেখা থাকে। পড়ার ক্রম: আগে <strong>status code</strong> (তিন অঙ্কের সংখ্যা), তারপর error-এর <strong>type</strong>, শেষে <strong>message</strong>। Status code ৪ দিয়ে শুরু হলে সমস্যা আপনার পাঠানো request-এ; নিজে কিছু না বদলালে আবার পাঠিয়ে লাভ নেই। ৫ দিয়ে শুরু হলে সমস্যা server-এর দিকে; একটু পরে আবার চেষ্টা করলে চলে। ব্যতিক্রম <code>429</code>: request ঠিক আছে, কিন্তু আপনি খুব দ্রুত পাঠাচ্ছেন।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>ফেরত আসা parcel-এর গায়ে courier কারণ লিখে দেয়: "ঠিকানা ভুল", "প্রাপক চেনা যায়নি", "গাড়ি ভর্তি, কাল আসুন"। কারণ না পড়ে একই parcel আবার পাঠালে আবার ফেরত আসবে। কারণ পড়লে বোঝা যায় ঠিকানা বদলাতে হবে, নাকি শুধু অপেক্ষা করতে হবে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">ছয়টা error। একটা বেছে দেখুন কেমন দেখায় আর কী করবেন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="err" id="err-nokey"><label for="err-nokey">Key পায়নি</label>
+<div class="picker-panel"><p><strong>দেখতে:</strong> SDK-র নিজের error; message-এ থাকে <code>Could not resolve authentication method</code>।</p><p><strong>মানে:</strong> SDK কোনো key খুঁজেই পায়নি, তাই request পাঠানোই হয়নি। সাধারণ কারণ: <code>.env</code> নেই, নামের বানান ভুল, বা program <code>.env</code> পড়েনি।</p><p><strong>করণীয়:</strong> <code>.env</code> repo-র গোড়ায় আছে কি না আর নামটা হুবহু <code>ANTHROPIC_API_KEY</code> কি না দেখুন।</p><p><strong>আবার চেষ্টায় লাভ?</strong> না, আগে ঠিক করুন।</p></div>
+<input type="radio" name="err" id="err-401" checked><label for="err-401">401: ভুল key</label>
+<div class="picker-panel"><p><strong>দেখতে:</strong> <code>401</code> · <code>authentication_error</code></p><p><strong>মানে:</strong> Key পৌঁছেছে, কিন্তু Anthropic চেনেনি: ভুল key, মুছে ফেলা key, বা copy করার সময় কাটা পড়া key।</p><p><strong>করণীয়:</strong> Console-এ key-টা আছে কি না দেখুন। দরকারে নতুন key বানিয়ে <code>.env</code>-এ বসান।</p><p><strong>আবার চেষ্টায় লাভ?</strong> না।</p></div>
+<input type="radio" name="err" id="err-400"><label for="err-400">400: ভুল request</label>
+<div class="picker-panel"><p><strong>দেখতে:</strong> <code>400</code> · <code>invalid_request_error</code></p><p><strong>মানে:</strong> Request-এর গঠনে ভুল: দরকারি অংশ নেই (<code>model</code>, <code>max_tokens</code>, <code>messages</code>), বা কোনো মান ভুল ধরনের।</p><p><strong>করণীয়:</strong> Message-এ লেখা থাকে কোন অংশে সমস্যা। সেটা ঠিক করুন।</p><p><strong>আবার চেষ্টায় লাভ?</strong> না।</p></div>
+<input type="radio" name="err" id="err-404"><label for="err-404">404: model নেই</label>
+<div class="picker-panel"><p><strong>দেখতে:</strong> <code>404</code> · <code>not_found_error</code></p><p><strong>মানে:</strong> ওই নামের model নেই, বা আপনার হিসাবে তা পাওয়া যায় না। AI-র লেখা code-এ এর চেনা কারণ: মুখস্থ থেকে লেখা পুরনো বা ভুল বানানের model নাম।</p><p><strong>করণীয়:</strong> আজকের official model তালিকা থেকে নামটা হুবহু নিন।</p><p><strong>আবার চেষ্টায় লাভ?</strong> না।</p></div>
+<input type="radio" name="err" id="err-429"><label for="err-429">429: বেশি দ্রুত</label>
+<div class="picker-panel"><p><strong>দেখতে:</strong> <code>429</code> · <code>rate_limit_error</code></p><p><strong>মানে:</strong> মিনিটে বেশি request বা বেশি token পাঠিয়েছেন, বা মাসের খরচের সীমায় পৌঁছেছেন। এই সীমার নাম rate limit।</p><p><strong>করণীয়:</strong> SDK নিজেই কয়েকবার আবার চেষ্টা করে। তারপরও এলে ধীরে পাঠান, আর Console-এ নিজের limit দেখুন।</p><p><strong>আবার চেষ্টায় লাভ?</strong> হ্যাঁ, একটু থেমে।</p></div>
+<input type="radio" name="err" id="err-529"><label for="err-529">529: চাপ বেশি</label>
+<div class="picker-panel"><p><strong>দেখতে:</strong> <code>529</code> · <code>overloaded_error</code></p><p><strong>মানে:</strong> Anthropic-এর দিকে এই মুহূর্তে চাপ বেশি। আপনার request-এ কোনো ভুল নেই।</p><p><strong>করণীয়:</strong> SDK নিজেই আবার চেষ্টা করে। তারপরও এলে কয়েক মিনিট পরে চালান।</p><p><strong>আবার চেষ্টায় লাভ?</strong> হ্যাঁ।</p></div>
+</div>
+<p class="visual-title">401 error-এর ভেতরটা</p>
+<dl class="annotated">
+<dt>HTTP status: 401</dt><dd>তিন অঙ্কের সংখ্যা। ৪ দিয়ে শুরু: সমস্যা request-এ।</dd>
+<dt>"type": "error",</dt><dd>এটা উত্তর নয়, error।</dd>
+<dt>"error": { "type": "authentication_error",</dt><dd>কোন জাতের সমস্যা। Code-এ সিদ্ধান্ত নিন এটা দেখে।</dd>
+<dt>           "message": "…" },</dt><dd>মানুষের পড়ার জন্য কারণ, ইংরেজিতে। লেখাটা বদলাতে পারে, তাই code-এ এটা মিলিয়ে সিদ্ধান্ত নেবেন না।</dd>
+<dt>"request_id": "req_…"</dt><dd>এই call-এর নম্বর। Anthropic-কে সমস্যা জানাতে হলে লাগে।</dd>
+</dl>
+<p class="sim-note">গঠনটা আসল; message-এর জায়গা ইচ্ছা করে ফাঁকা রাখা হয়েছে। আসল লেখাটা দেখবেন lab-এ, নিজে ভুল key দিয়ে।</p>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>৪০০টা পণ্যের বর্ণনা লেখার script মাঝপথে থেমে গেল। শুধু "error হয়েছে" জানলে আপনি আটকে যাবেন। <code>429</code> দেখলে জানবেন ধীরে পাঠালেই চলবে; <code>401</code> দেখলে জানবেন key দেখতে হবে।</p>
+<p>প্রথম দিনে আরেকটা error পেতে পারেন, যেটা key-র দোষ নয়: হিসাবে credit না থাকলে message-এ <code>credit balance is too low</code> কথাটা থাকে। তখন নতুন key বানিয়ে লাভ নেই, একই হিসাবে একই ফল হবে। Console-এর Billing-এ credit লাগবে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা code-এ তিনটা জিনিস খুঁজুন। এক: সব error এক জায়গায় ধরে শুধু "কিছু একটা ভুল হয়েছে" print করা; তাতে status code আর type হারিয়ে যায়। দুই: SDK-র উপরে নিজের retry loop, মানে ব্যর্থ হলে আবার পাঠানোর code; SDK আগেই আবার চেষ্টা করে, তাই এটা বাড়তি। তিন: message-এর লেখা মিলিয়ে সিদ্ধান্ত নেওয়া। Brief-এ চাইবেন: SDK-র নির্দিষ্ট error আলাদা করে ধরো, আর status code, type আর message দেখাও।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>প্রথম দুটো মানুষের ভুল, বাকিগুলো AI-র লেখা code-এ খুঁজে দেখার মতো।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>কেন ক্ষতি</th><th>কীভাবে বাঁচবেন</th></tr></thead>
+<tbody>
+<tr><th>Key commit করে ফেলা</th><td>Push হলে key ইতিহাসে থেকে যায়; ফাইল মুছলেও যায় না।</td><td>প্রথম commit-এর আগেই <code>.gitignore</code>-এ <code>.env</code>। প্রতি commit-এর আগে <code>git status</code> পড়া। হয়ে গেলে Console-এ key মুছে নতুন বানানো।</td></tr>
+<tr><th>Key chat-এ paste করা, বা screenshot-এ রেখে দেওয়া</th><td>Chat-এর লেখা আর ছবি আপনার হাতের বাইরে চলে যায়।</td><td>Key বসান নিজে, editor-এ। ছবি তোলার আগে <code>.env</code> বন্ধ। Key কখনো print নয়।</td></tr>
+<tr><th>"সফল" print দেখে ভরসা করা</th><td>কাটা বা ফাঁকা উত্তরও error ছাড়া ফেরে।</td><td>প্রতিবার <code>stop_reason</code> পড়া। <code>end_turn</code> না হলে থামা।</td></tr>
+<tr><th><code>content[0].text</code> ধরে নেওয়া</th><td>প্রথম block লেখা নাও হতে পারে; তখন script ভাঙে বা ভুল জিনিস নেয়।</td><td>Block-এর <code>type</code> দেখে <code>text</code> নেওয়া।</td></tr>
+<tr><th>মুখস্থ থেকে model-এর নাম আর দাম লেখা</th><td>পুরনো নাম <code>404</code> দেয়; পুরনো দামে খরচের হিসাব ভুল হয়।</td><td>নাম আর দাম আজকের official পাতা থেকে। Claude-কে জিজ্ঞেস করুন কোন পাতা থেকে নিল, আর নিজে মিলিয়ে দেখুন।</td></tr>
+<tr><th>সব error এক জায়গায় গিলে ফেলা</th><td>কারণ হারিয়ে যায়; কোথায় ঠিক করতে হবে বোঝা যায় না।</td><td>Status code, type আর message দেখানো। নিজের retry loop নয়।</td></tr>
+<tr><th><code>pip install</code> দিয়ে package বসানো</th><td><code>pyproject.toml</code>-এ ওঠে না; অন্য মেশিনে চলে না।</td><td><code>uv add</code>, আর diff-এ <code>pyproject.toml</code> আর <code>uv.lock</code> দেখা।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> এবার নিজের PC-তে পরিবেশ বানাবেন, প্রথম call করবেন, ইচ্ছা করে ভুল key দিয়ে error পড়বেন, আর এক call-এর খরচ বের করবেন।</p>
+<p><a href="L02-first-api-call-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  var toBn = function (value) { return String(value).replace(/\d/g, function (digit) { return "০১২৩৪৫৬৭৮৯"[digit]; }); };
+  // Journey: mark the current step and its node, and slide the packet to that stop.
+  var journey = document.getElementById("journey");
+  var steps = journey.querySelectorAll(".journey-steps > li");
+  var nodes = journey.querySelectorAll("[data-node]");
+  var packet = journey.querySelector(".packet");
+  var prev = document.getElementById("journey-prev");
+  var next = document.getElementById("journey-next");
+  var stops = [[95, 34, "1"], [320, 34, "2"], [545, 34, "3"], [545, 146, "3"], [320, 146, "2"], [95, 146, "1"]];
+  var current = 0;
+  function showStep(index) {
+    current = Math.max(0, Math.min(steps.length - 1, index));
+    steps.forEach(function (step, i) { step.classList.toggle("is-on", i === current); });
+    nodes.forEach(function (node) { node.classList.toggle("is-on", node.getAttribute("data-node") === stops[current][2]); });
+    packet.style.transform = "translate(" + stops[current][0] + "px, " + stops[current][1] + "px)";
+    prev.disabled = current === 0;
+    next.disabled = current === steps.length - 1;
+    document.getElementById("journey-count").textContent = "ধাপ " + toBn(current + 1) + " / " + toBn(steps.length);
+  }
+  prev.addEventListener("click", function () { showStep(current - 1); });
+  next.addEventListener("click", function () { showStep(current + 1); });
+  showStep(0);
+  // Cost: recompute from the five inputs. Prices are per million tokens.
+  var read = function (id) { var value = parseFloat(document.getElementById(id).value); return isFinite(value) && value > 0 ? value : 0; };
+  var write = function (id, text) { document.getElementById(id).textContent = text; };
+  function updateCost() {
+    var inputCost = read("cost-in") * read("cost-in-price") / 1e6;
+    var outputCost = read("cost-out") * read("cost-out-price") / 1e6;
+    var oneCall = inputCost + outputCost;
+    var perDay = oneCall * read("cost-calls");
+    var inputShare = oneCall > 0 ? Math.round(inputCost / oneCall * 100) : 0;
+    var outputShare = oneCall > 0 ? 100 - inputShare : 0;
+    write("cost-one", toBn(oneCall.toFixed(6)) + " ডলার");
+    write("cost-day", toBn(perDay.toFixed(2)) + " ডলার");
+    write("cost-month", toBn((perDay * 30).toFixed(2)) + " ডলার");
+    write("cost-share-in", toBn(inputShare) + "%");
+    write("cost-share-out", toBn(outputShare) + "%");
+    [["cost-seg-in", inputShare, "input"], ["cost-seg-out", outputShare, "output"]].forEach(function (part) { var seg = document.getElementById(part[0]); seg.style.setProperty("--v", part[1]); seg.textContent = part[1] >= 11 ? part[2] : ""; });
+  }
+  document.getElementById("cost").addEventListener("input", updateCost);
+  updateCost();
+})();
+</script>
+</body>
+</html>
