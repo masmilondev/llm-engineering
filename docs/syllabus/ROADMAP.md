@@ -14,7 +14,7 @@
 - **শিখতে শিখতে দেখানো:** প্রথম সপ্তাহ থেকে প্রতিটা ধাপের ফল দিয়ে content বানাবেন, যাতে course শেষ হওয়ার আগেই লোকে আপনার দক্ষতা চেনে।
 - **নীতি:** যেটা জানা দরকার নেই, সেটা এখানে নেই। প্রতিটা ধাপে লেখা আছে কতটুকু জানতে হবে আর কী বাদ।
 - **ধরে নেওয়া হয়েছে:** Git আর terminal জানা আছে। Lab-এর code Python-এ (এই ক্ষেত্রের মূল ভাষা)।
-- **যন্ত্র:** নিজের PC: Ryzen 9 9900X, RTX 5070 Ti (16 GB VRAM), 64 GB RAM। সব lab এই এক মেশিনেই হবে, যাতে পরিবেশ এক জায়গায় থাকে।
+- **যন্ত্র:** নিজের PC: Windows 11 (WSL2 সহ), Ryzen 9 9900X, RTX 5070 Ti (16 GB VRAM), 64 GB RAM। সব lab এই এক মেশিনেই হবে।
 
 ## ফাইলগুলো
 
@@ -22,6 +22,7 @@
 |---|---|
 | `docs/syllabus/ROADMAP.md` | এই ফাইল: লক্ষ্য, শেখার পদ্ধতি, সপ্তাহের পরিকল্পনা আর lesson লেখার নিয়ম |
 | `docs/syllabus/steps/` | প্রতি phase-এর একটা ফাইল: প্রতিটা ধাপে কী শিখবেন, কোন visual, কোন lab, কী বাদ |
+| `docs/syllabus/LABS.md` | Lab-এর পরিবেশ, folder আর model-এর নিয়ম |
 | `docs/syllabus/progress.mjs` | কোন ধাপ লেখা হয়েছে তার একমাত্র হিসাব |
 | `tracker.html` | Browser-এ খুললে অগ্রগতি দেখায়। Script দিয়ে তৈরি হয়, হাতে বদলাবেন না |
 | `lessons/` | লেখা lesson-গুলো (HTML), আর `lessons/assets/`-এ তাদের CSS |
@@ -63,10 +64,10 @@ When the user asks for the next lesson (or hands you this file):
 
 1. Read `docs/syllabus/progress.mjs`. The next step is the first entry with `status: "pending"`, in array order. Do not skip ahead unless the user names a step.
 2. Find that step's entry with `grep -rn "^### <ID>:" docs/syllabus/steps/` and read only that entry and the one before it, so the new lesson builds on the last. Skim the most recent file in `lessons/` to match its structure and components.
-3. Write one page: `lessons/<ID>-<kebab-slug>.html` (example: `lessons/L07-token.html`).
-4. In `progress.mjs`, set that entry to `status: "written"` and `file: "lessons/<name>.html"`. Change nothing else.
-5. Run `node scripts/build-tracker.mjs`. It validates the data and regenerates `tracker.html`, and must print `OK`. Never edit `tracker.html` by hand. Open the lesson in a browser and confirm every visual renders and the console is clean.
-6. Commit the step on its own: `git add -A && git commit -m "Add <ID>: <short title>"`. The user asked for every change to be tracked in git.
+3. Write the lesson. A ধারণা step is one page, `lessons/<ID>-<slug>.html`. A গভীর step is two pages that link to each other: `lessons/<ID>-<slug>-1.html` holds sections 1–4 (ideas and visuals) and `lessons/<ID>-<slug>-2.html` holds sections 5–9 (lab and checks). A project guide is one page.
+4. In `progress.mjs`, set that entry to `status: "written"` and `file` to the single page, or to part 1 of a two-page step. Change nothing else.
+5. Run `node scripts/check-lesson.mjs <your pages>` and `node scripts/build-tracker.mjs`; both must print `OK`. Never edit `tracker.html` by hand. Open each page in a browser and confirm every visual renders and the console is clean.
+6. Commit the step on its own and push it: `git add -A && git commit -m "Add <ID>: <short title>" && git push`. The user asked for every change to be tracked in git and kept on GitHub (`origin`).
 7. Report what was written and which ID is next. One step per request unless the user asks for more.
 
 **Scope**
@@ -100,25 +101,26 @@ When the user asks for the next lesson (or hands you this file):
 **Real use cases and honest claims**
 - An industry use case is described as a pattern. Name a company or quote a number only from a source you opened in this session, and link it. Never invent a case study, a client or a result.
 - Content the reader publishes says what they built and learned. Never suggest claiming skills, clients or results they do not have.
+- A number in a visual is either measured (say from what) or marked as made up for illustration with a `sim-note`. Never present invented numbers as measurements; the lab is where the reader sees real ones.
 
 **Labs**
 - Lab code lives in `lab/<ID>-<slug>/`, written by Claude Code in the reader's own session, not shipped inside the lesson. The lesson gives the brief and the checks.
 - Labs default to Python, with Streamlit for anything that needs a UI, unless the reader asks for another stack.
 - The labs of Phase 1 each add one tab to a single app, `lab/playground/`.
 - State what each lab costs in API calls, and offer the cheapest route that still uses a real model.
-- Every lab runs on the reader's own GPU PC (RTX 5070 Ti with 16 GB VRAM, Ryzen 9 9900X, 64 GB RAM); on 2026-12-09 they chose one machine for everything. Pick models and settings that fit 16 GB, and mention rental only where a lab cannot fit. The PC is assumed to run Windows, which the reader has not yet confirmed: write commands for PowerShell, use WSL2 where a tool needs Linux, and have L02 begin by checking the operating system.
+- Every lab runs on the reader's own GPU PC: Windows 11 with WSL2, RTX 5070 Ti (16 GB VRAM), Ryzen 9 9900X, 64 GB RAM. `docs/syllabus/LABS.md` holds the lab conventions (shell, Python environment, folders, the playground app, default models): read it before writing a lab.
 - Secrets stay in `.env`, which is git-ignored. Never print or commit a key.
 
 **Visual rule (hard requirement)**
 - Every concept gets a visual made for it: an inline SVG diagram, a step-through, or a small interactive widget (slider, toggle, text input). No concept is explained by text alone.
 - Visuals use real example values (actual tokens, numbers, prompts) with Bangla labels. The "Visual" line of each entry is the minimum.
-- No decorative images and no CDN or network dependency: the page must work offline from `file://`.
+- No decorative images and no CDN or network dependency: the page must work offline from `file://`. Show a process with motion built in the page (CSS or inline script). If a video file is ever made, it goes in `media/video/`, which is git-ignored, and the lesson must still teach without it.
 
 **Style and files**
-- Link `assets/course.css` (design tokens and base type), `assets/lesson.css` (text components: block, reveal, ask, brief) and `assets/visuals.css` (diagram components: picker, track, flow, compare, sheet). All live in `lessons/assets/`. Reuse their components and add only what is missing, keeping each file under 400 lines.
+- Link `assets/course.css` (tokens and base type), `assets/lesson.css` (text components: block, reveal, ask, brief), `assets/visuals.css` (diagram components: picker, track, flow, compare, sheet) and, when used, `assets/widgets.css` (interactive and data components: control, btn, hbars, tokens, codeblock, annotated, diff, meter, heat, out, diagram). All live in `lessons/assets/`, with their markup documented in comments. Reuse their components and add only what is missing, keeping each file under 400 lines.
 - Put all JavaScript in inline `<script>` tags. The desktop app's preview pane shows a page as a static snapshot: it loads stylesheets from the page's own folder or below, but no external script files and no `../` paths (verified 2026-12-08).
 - Every widget shows a meaningful default state before any script runs, and hidden answers use `<details>`, so the page still teaches with scripts off.
-- Aim for under 400 lines per page. A lesson that needs more becomes two pages linked in sequence (`-1`, `-2`); `file` in `progress.mjs` points to the first.
+- Every page stays under 400 lines; `check-lesson.mjs` enforces it. That is why a গভীর step is two pages.
 - Respect `prefers-color-scheme` and `prefers-reduced-motion`; keyboard focus must be visible.
 
 ## সপ্তাহ অনুযায়ী পরিকল্পনা
@@ -186,3 +188,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৮: শেখার পদ্ধতি যোগ হয়েছে (অনুমান, দেখা, করা, বোঝানো, জমানো, দেখানো) আর প্রতিটা lesson-এ আসল model-এ চালানো Lab। নতুন lesson: personal brand-এর ভিত্তি (L05), industry-র use case (L47), নিজে idea বের করা (L48)। নতুন phase: নিজের brand ও business (L66–L69, P8)। ৬৯ ধাপ থেকে ৭৭, ২৫ সপ্তাহ থেকে ২৮। ধাপের বিস্তারিত phase অনুযায়ী `steps/` folder-এ ভাগ হয়েছে। Git চালু, প্রতিটা ধাপ আলাদা commit।
 - ২০২৬-১২-০৯: GPU-র lab-গুলো ভাড়া করা GPU-র বদলে নিজের PC ধরে লেখা হয়েছে (RTX 5070 Ti, 16 GB VRAM)। Lesson-এর CSS দুই ফাইলে ভাগ হয়েছে: `lesson.css` আর `visuals.css`।
 - ২০২৬-১২-০৯: সব lab নিজের GPU PC-তে, এক মেশিনে করার সিদ্ধান্ত হয়েছে।
+- ২০২৬-১২-০৯: PC-তে Windows 11 আর WSL2 নিশ্চিত হয়েছে। গভীর ধাপ এখন দুই পাতায় (ধারণা, তারপর lab), প্রতিটা পাতা ৪০০ লাইনের নিচে। Lab-এর নিয়ম `LABS.md`-এ, lesson যাচাইয়ের script `check-lesson.mjs`, নতুন component `widgets.css`-এ। প্রতিটা commit এখন GitHub-এ push হয়। Video ফাইল git-এ ওঠে না।

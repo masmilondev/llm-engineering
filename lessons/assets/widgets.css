@@ -1,0 +1,378 @@
+/* Interactive and data components for lessons. Tokens come from course.css.
+   Put each inside <figure class="visual"> (lesson.css). Scripts stay inline in the page. */
+
+/* control: one input with its label and live value.
+   <label class="control"><span>Temperature</span><input type="range" min="0" max="2" step="0.1" value="0.7"><output>0.7</output></label> */
+.control {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  margin-top: 0.8rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.control input[type="range"] {
+  width: 100%;
+  accent-color: var(--next);
+}
+
+.control output {
+  min-width: 3.2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* field: a text, number or select input outside a control row */
+.field,
+.control input[type="number"],
+.control select {
+  padding: 0.35rem 0.5rem;
+  border: 1.5px solid var(--mark-empty);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* btn: a button for steppers and actions. Group several in .btn-row.
+   <div class="btn-row"><button class="btn" type="button">পরের ধাপ</button></div> */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.btn {
+  padding: 0.35rem 1rem;
+  border: 2px solid var(--next);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--next);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover,
+.btn[aria-pressed="true"] {
+  background: var(--next);
+  color: var(--panel);
+}
+
+.btn:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--mark-empty);
+  cursor: default;
+}
+
+/* hbars: horizontal bars. Set a bar's length with --v, from 0 to 100.
+   <ul class="hbars"><li><span class="hbar-label">ভাত</span>
+   <span class="hbar-track"><span class="hbar-fill" style="--v: 62"></span></span>
+   <span class="hbar-value">৬২%</span></li></ul> */
+.hbars {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hbars > li {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, max-content) 1fr max-content;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.2rem 0;
+}
+
+.hbar-label {
+  font-size: 0.95rem;
+}
+
+.hbar-track {
+  height: 1.1rem;
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.hbar-fill {
+  display: block;
+  width: calc(var(--v) * 1%);
+  height: 100%;
+  border-radius: 3px 4px 4px 3px;
+  background: var(--next);
+  transition: width 0.25s;
+}
+
+.hbar-fill--muted {
+  background: var(--mark-empty);
+}
+
+.hbar-fill--done {
+  background: var(--done);
+}
+
+.hbar-value {
+  min-width: 3rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* tokens: text cut into pieces. Neighbouring pieces get alternating tints.
+   <p class="tokens"><span class="tok">আম</span><span class="tok">ার</span></p> */
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 0.8rem;
+  line-height: 1.5;
+}
+
+.tok {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--next) 16%, var(--panel));
+  white-space: pre;
+}
+
+.tok:nth-child(even) {
+  background: color-mix(in srgb, var(--done) 18%, var(--panel));
+}
+
+.tok--pick {
+  outline: 2px solid var(--next);
+}
+
+/* codeblock: code, JSON or terminal output to read.
+   <pre class="codeblock"><code>...</code></pre> */
+.codeblock {
+  margin: 0.8rem 0 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+/* annotated: lines of code or JSON, each with a note beside it.
+   <dl class="annotated"><dt>"stop_reason": "end_turn"</dt><dd>model নিজেই থেমেছে</dd></dl> */
+.annotated {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 0 1rem;
+  margin: 0.8rem 0 0;
+}
+
+.annotated dt {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.annotated dd {
+  margin: 0;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+/* diff: added and removed lines. Keep the + and - characters; colour is not the only signal.
+   <pre class="codeblock diff"><span class="ctx">  same</span><span class="del">- old</span><span class="add">+ new</span></pre> */
+.diff .ctx,
+.diff .add,
+.diff .del {
+  display: block;
+  padding: 0 0.4rem;
+}
+
+.diff .add {
+  background: color-mix(in srgb, var(--done) 22%, transparent);
+}
+
+.diff .del {
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+}
+
+/* meter: one bar split into labelled parts. Set each part's share with --v.
+   <div class="meter"><span class="meter-seg" style="--v: 10">system</span>
+   <span class="meter-seg meter-seg--empty" style="--v: 60">খালি</span></div> */
+.meter {
+  display: flex;
+  gap: 2px;
+  height: 2.2rem;
+  margin-top: 0.8rem;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.meter-seg {
+  flex: var(--v) 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: flex-grow 0.25s;
+}
+
+.meter-seg--accent {
+  background: var(--next);
+  color: var(--panel);
+}
+
+.meter-seg--done {
+  background: var(--done);
+  color: var(--panel);
+}
+
+.meter-seg--bad {
+  background: var(--bad);
+  color: var(--panel);
+}
+
+.meter-seg--empty {
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+/* heat: a grid of cells whose strength is --v, from 0 to 1.
+   <div class="heat" style="--cols: 6"><span style="--v: 0.8">০.৮</span></div> */
+.heat {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 0.8rem;
+}
+
+.heat > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: color-mix(in srgb, var(--next) calc(var(--v) * 100%), var(--surface));
+  font-size: 0.75rem;
+}
+
+/* out: what a model or a program printed. <div class="out"><p class="out-label">উত্তর</p>...</div> */
+.out {
+  margin-top: 0.8rem;
+  padding: 0.7rem 1rem;
+  border-left: 4px solid var(--ink);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+  white-space: pre-wrap;
+}
+
+.out-label {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.out > .out-label + * {
+  margin-top: 0.2rem;
+}
+
+/* sim-note: says the numbers in a visual are made up for illustration, not measured. */
+.sim-note {
+  margin-top: 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+/* verdict: right or wrong, always with a ✓ or ✗ in the text. */
+.verdict--good {
+  color: var(--done);
+  font-weight: 700;
+}
+
+.verdict--bad {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+/* diagram: an inline SVG that follows the theme. Give shapes these classes instead of colours.
+   <svg class="diagram" viewBox="0 0 600 240" role="img" aria-label="..."> */
+.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.8rem;
+}
+
+.diagram text {
+  fill: var(--ink);
+  font: 600 14px var(--font-body);
+}
+
+.diagram .soft-text {
+  fill: var(--ink-soft);
+  font-weight: 400;
+}
+
+.diagram .node {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.diagram .line {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+
+.diagram .accent {
+  fill: var(--next);
+}
+
+.diagram .accent-line {
+  fill: none;
+  stroke: var(--next);
+  stroke-width: 3;
+}
+
+.diagram .done {
+  fill: var(--done);
+}
+
+.diagram .on-accent {
+  fill: var(--panel);
+}
+
+@media (max-width: 34rem) {
+  .annotated {
+    grid-template-columns: 1fr;
+  }
+
+  .annotated dd {
+    padding-bottom: 0.7rem;
+  }
+
+  .control {
+    grid-template-columns: 1fr max-content;
+  }
+
+  .control input[type="range"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

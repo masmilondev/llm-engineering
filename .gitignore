@@ -15,3 +15,11 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Videos are large: keep them out of GitHub. Lessons must teach without them.
+media/video/
+*.mp4
+*.webm
+*.mov
+*.mkv
+*.avi

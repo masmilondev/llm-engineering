@@ -9,6 +9,7 @@
   --mark-empty: #94a1b8;
   --done: #0e7c6b;
   --next: #5b3fd6;
+  --bad: #b3261e;
 
   --font-body: "Kohinoor Bangla", "Nirmala UI", "Noto Sans Bengali", system-ui, sans-serif;
   --font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -28,6 +29,7 @@
     --mark-empty: #55648a;
     --done: #35c9ae;
     --next: #a996ff;
+    --bad: #ff8a80;
   }
 }
 
