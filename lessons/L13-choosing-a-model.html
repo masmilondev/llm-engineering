@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L13: Model বাছাই: কোনটা কখন</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Model বাছাই: কোনটা কখন</h1>
+<p class="lesson-meta"><span>L13</span><span class="chip">ধারণা</span><span>সপ্তাহ ৩</span><span>পড়া ২০–৩০ মিনিট, lab প্রায় ১৫ মিনিট</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model-এর শ্রেণীগুলো চেনা (ছোট ও দ্রুত, বড় ও বুদ্ধিমান, reasoning; closed আর open), দাম, গতি আর মানের টানাপোড়েন, benchmark সন্দেহ নিয়ে পড়া, আর বাছাইয়ের একটা নিয়ম।</dd>
+<dt>কেন দরকার</dt><dd>প্রতিটা AI project-এর শুরুতেই ঠিক করতে হয় কোন model। দরকারের চেয়ে ছোট নিলে মান পড়ে। দরকারের চেয়ে বড় নিলে একই কাজে অনেক গুণ খরচ আর অপেক্ষা। Client জিজ্ঞেস করলে উত্তরটা প্রমাণ সহ দিতে হয়।</dd>
+<dt>কোথায় লাগে</dt><dd>Hospital বা bank-এ গ্রাহকের তথ্য অনেক সময় নিজেদের server-এর বাইরে পাঠানো যায় না। তখন প্রশ্ন ওঠে open model নিজেদের মেশিনে চালানোর। Courier company-তে দিনে বিপুল সংখ্যক ছোট বার্তা শ্রেণীতে ভাগ হয়। সেখানে ছোট, সস্তা model-ই কাজের।</dd>
+<dt>সময়</dt><dd>পড়া ২০–৩০ মিনিট, lab প্রায় ১৫ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>১৫টা ছোট API call (৫টা কাজ × ৩টা model), একটা কাজ বদলে চালালে আরও ৩টা। উত্তর ছোট রাখলে সব মিলিয়ে এক ডলারের নিচে থাকার কথা। আসল অঙ্ক আপনার tab-ই হিসাব করে দেখাবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে মিলিয়ে নিন।</p>
+<details class="ask"><summary>Model কেন মাঝে মাঝে আত্মবিশ্বাসের সাথে ভুল তথ্য বানিয়ে বলে?</summary>
+<p>কারণ সে সত্য খুঁজে দেখে না, সম্ভাব্য পরের token বানায়। তথ্য না জানলেও লেখা থামে না, তাই বানানো কথাও সাবলীল শোনায়। প্রতিকার: দরকারি তথ্য prompt-এ দেওয়া, আর "জানি না" বলার অনুমতি দেওয়া। (<a href="L12-hallucination-1.html">L12</a>)</p></details>
+<details class="ask"><summary>API-র খরচ কীসে গোনা হয়? Input আর output-এর দাম কি সমান?</summary>
+<p>Token-এ। Input আর output token আলাদা দামে গোনা হয়, আর output token-এর দাম বেশি। তাই লম্বা উত্তর মানে বেশি খরচ আর বেশি সময়। (<a href="L07-tokens-1.html">L07</a>)</p></details>
+<details class="ask"><summary>নতুন prompt-এ উত্তর ভালো লাগছে, কিন্তু সত্যিই ভালো হয়েছে কি না আপনি নিশ্চিত নন। AI solution-এর মানচিত্রের কোন অংশ লাগবে?</summary>
+<p>Eval: একই প্রশ্নের set-এ আগে আর পরে মেপে দেখা। চোখের দেখায় ভরসা করা যায় না। আজ model বাছার নিয়মেও এই অংশটাই লাগবে। (<a href="L01-big-picture.html">L01</a>)</p></details>
+</section>
+
+<section>
+<h2>Model-এর তিন শ্রেণী, আর তিন দিকের টান</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>দোকানে দিনে ১০,০০০ support ticket আসে। প্রতিটাকে পাঁচটা শ্রেণীর একটায় ফেলতে হবে: order, ফেরত, payment, পণ্যের প্রশ্ন, অন্য কিছু। এই কাজে কি সবচেয়ে বুদ্ধিমান model-টাই নেবেন? হ্যাঁ বা না, সাথে এক লাইনের কারণ।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="হ্যাঁ নাকি না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সম্ভবত না। কাজটা সরল আর বারবার একই রকম। এমন কাজে ছোট model প্রায়ই যথেষ্ট হয়। বড় model নিলে একই কাজে অনেক গুণ খরচ হবে, আর প্রতিটা উত্তর আসতে বেশি সময় লাগবে। তবে "যথেষ্ট" কথাটা আন্দাজে বলা যায় না, মেপে বলতে হয়। সেটাই এই lesson-এর শেষ নিয়ম।</p></details>
+</div>
+<p>কোনো একটা model সব কাজে সেরা নয়। প্রতিটা model তিনটা জিনিসের মধ্যে একটা আপস: <strong>মান</strong> (কঠিন কাজ কতটা ঠিক করে), <strong>গতি</strong> (উত্তর কত দ্রুত আসে) আর <strong>দাম</strong> (প্রতি token-এ কত)। একটা বাড়ালে সাধারণত অন্য একটা ছাড়তে হয়। এই আপস ধরে model-গুলোকে তিন শ্রেণীতে ভাবা যায়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>পণ্য পৌঁছানোর কথা ভাবুন। একটা খাম পাঠাতে bike-এর rider যথেষ্ট: সস্তা আর দ্রুত। এক ঘর আসবাব পাঠাতে truck লাগে: দামি আর ধীর, কিন্তু bike যা পারে না তা পারে। খাম পাঠাতে truck ডাকলেও কাজ হয়, শুধু টাকা আর সময় নষ্ট হয়। আর কঠিন ঠিকানায় চালক রওনা দেওয়ার আগে map দেখে পথ ঠিক করে নেয়। তাতে দেরি হয়, কিন্তু ভুল গলিতে ঢোকে না। ওই map দেখাটাই reasoning।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">দাম, মান আর গতির ছকে তিন শ্রেণী। নিচে যেকোনো শ্রেণীতে click করুন।</p>
+<svg class="diagram" viewBox="0 0 400 296" style="max-width: 28rem; margin-inline: auto" role="img" aria-label="ছক: ডানে গেলে প্রতি কাজে খরচ বাড়ে, উপরে গেলে কঠিন কাজে মান বাড়ে। ছোট ও দ্রুত শ্রেণী নিচে বাঁয়ে, বড় ও বুদ্ধিমান মাঝখানে, reasoning উপরে ডানে আর সবচেয়ে ধীর।">
+<path class="line" d="M40 262 H390 M40 262 V28"/><text x="40" y="18">কঠিন কাজে মান ↑</text><text x="390" y="286" text-anchor="end">প্রতি কাজে খরচ →</text>
+<path class="line" stroke-dasharray="5 6" d="M90 205 L240 140 L335 75"/>
+<circle class="accent" cx="90" cy="205" r="10"/><text x="106" y="228">ছোট ও দ্রুত</text><text class="soft-text" x="106" y="248">গতি: সবচেয়ে দ্রুত</text>
+<circle class="node" cx="165" cy="172" r="8"/><text class="soft-text" x="150" y="160" text-anchor="end">মাঝারি</text>
+<circle class="accent" cx="240" cy="140" r="10"/><text x="256" y="164">বড় ও বুদ্ধিমান</text><text class="soft-text" x="256" y="184">গতি: মাঝারি</text>
+<circle class="accent" cx="335" cy="75" r="10"/><text x="318" y="46" text-anchor="end">Reasoning</text><text class="soft-text" x="318" y="66" text-anchor="end">গতি: ধীর, আগে ভাবে</text>
+</svg>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="l13-class" id="l13-c-small" checked><label for="l13-c-small">ছোট ও দ্রুত</label>
+<div class="picker-panel"><p><strong>কী:</strong> সবচেয়ে সস্তা আর দ্রুত শ্রেণী। পরিষ্কার নির্দেশের সরল কাজ ভালো পারে।</p><p><strong>মানায়:</strong> ticket শ্রেণীতে ভাগ, বার্তা থেকে নাম আর order নম্বর বের করা, ছোট উত্তর, দিনে হাজার হাজার বার চলা কাজ।</p><p><strong>Claude-এ:</strong> Haiku পরিবার।</p></div>
+<input type="radio" name="l13-class" id="l13-c-large"><label for="l13-c-large">বড় ও বুদ্ধিমান</label>
+<div class="picker-panel"><p><strong>কী:</strong> কঠিন আর জটিল কাজে বেশি ঠিক করে। দাম বেশি, উত্তরও ধীরে আসে।</p><p><strong>মানায়:</strong> লম্বা লেখা, অনেক শর্তের নির্দেশ, code, অনেক তথ্য মিলিয়ে একটা উত্তর।</p><p><strong>Claude-এ:</strong> Opus পরিবার। ছোট আর বড়র মাঝখানে Sonnet পরিবার।</p></div>
+<input type="radio" name="l13-class" id="l13-c-reason"><label for="l13-c-reason">Reasoning</label>
+<div class="picker-panel"><p><strong>কী:</strong> উত্তর লেখার আগে ধাপে ধাপে ভাবে (L12-এর thinking)। ভাবার সময়টুকু অপেক্ষা করতে হয়, আর ভাবার token-এরও দাম লাগে।</p><p><strong>মানায়:</strong> অনেক ধাপের যুক্তি, পরিকল্পনা, কঠিন bug, আর যেখানে ভুলের দাম বেশি।</p><p><strong>Claude-এ:</strong> আলাদা model নয়, একই model-এর ভেতরের ক্ষমতা (অন্য কোথাও এটা আলাদা নামের model-ও হয়)। Model নিজে ঠিক করে কতটা ভাববে, আর <code>effort</code> নামের setting দিয়ে আপনি তা কমাতে বা বাড়াতে পারেন।</p></div>
+</div>
+<p class="sim-note">বিন্দুগুলোর জায়গা শুধু একটার তুলনায় আরেকটা বোঝাতে আঁকা। এগুলো মাপা সংখ্যা নয়।</p>
+<figcaption>উপরে উঠতে চাইলে ডানে সরতে হয়: মান বাড়লে খরচ আর অপেক্ষাও বাড়ে।</figcaption>
+</figure>
+<p>Claude-এর পরিবারগুলো ছোট থেকে বড়: Haiku, Sonnet, Opus, আর সবচেয়ে কঠিন কাজের জন্য Fable (ডিসেম্বর ২০২৬-এর হিসাব)। প্রতিটা পরিবারে নতুন version আসে আর পুরনোটা অবসরে যায়। তাই version-এর নাম নয়, শ্রেণীটা চিনে রাখুন।</p>
+<figure class="visual" id="l13-race">
+<p class="visual-title">একই প্রশ্ন, তিন শ্রেণী: সময় কোথায় যায়। "চালান" চাপুন।</p>
+<p class="track-label">ছোট ও দ্রুত</p><div class="meter"><span class="meter-seg meter-seg--done" data-from="0" data-to="2" style="--v: 2">লেখা</span><span class="meter-seg meter-seg--empty" data-end="2" style="--v: 10"></span></div>
+<p class="track-label">বড় ও বুদ্ধিমান</p><div class="meter"><span class="meter-seg meter-seg--done" data-from="0" data-to="5" style="--v: 5">লেখা</span><span class="meter-seg meter-seg--empty" data-end="5" style="--v: 7"></span></div>
+<p class="track-label">Reasoning</p><div class="meter"><span class="meter-seg meter-seg--accent" data-from="0" data-to="5" style="--v: 5">ভাবা</span><span class="meter-seg meter-seg--done" data-from="5" data-to="10" style="--v: 5">লেখা</span><span class="meter-seg meter-seg--empty" data-end="10" style="--v: 2"></span></div>
+<div class="btn-row"><button class="btn" type="button" id="l13-race-run">চালান</button><span id="l13-race-clock" aria-live="polite">ছোটটা ২ এককে শেষ, বড়টা ৫ এককে, reasoning ১০ এককে।</span></div>
+<p class="sim-note">সময়ের এককগুলো বানানো, শুধু তুলনা বোঝানোর জন্য। আসল সেকেন্ড মাপবেন lab-এ।</p>
+<figcaption>Reasoning-এর প্রথম অর্ধেক শুধু ভাবা। ততক্ষণ উত্তরের একটা শব্দও আসে না। Live chat-এ এই অপেক্ষাটাই সবচেয়ে বেশি টের পাওয়া যায়।</figcaption>
+</figure>
+<script>
+(() => {
+  const figure = document.getElementById("l13-race");
+  const button = document.getElementById("l13-race-run");
+  const clock = document.getElementById("l13-race-clock");
+  if (!figure || !button || !clock) return;
+  const TOTAL = 12;
+  const finalText = clock.textContent;
+  const bangla = (value) => String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+  const stage = (time) => (time >= 10 ? "তিনটাই শেষ।" : time >= 5 ? "ছোট আর বড় শেষ। Reasoning এবার লিখছে।" : time >= 2 ? "ছোটটা শেষ। Reasoning এখনো ভাবছে।" : "Reasoning ভাবছে, বাকি দুটো লিখছে।");
+  const draw = (time) => {
+    for (const seg of figure.querySelectorAll("[data-from]")) seg.style.setProperty("--v", Math.max(0, Math.min(time, Number(seg.dataset.to)) - Number(seg.dataset.from)));
+    for (const rest of figure.querySelectorAll("[data-end]")) rest.style.setProperty("--v", TOTAL - Math.min(time, Number(rest.dataset.end)));
+  };
+  button.addEventListener("click", () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clock.textContent = `আপনার device-এ motion বন্ধ, তাই শেষ অবস্থাই দেখানো আছে। ${finalText}`;
+      return;
+    }
+    button.disabled = true;
+    let time = 0;
+    draw(time);
+    const timer = setInterval(() => {
+      time += 0.5;
+      draw(time);
+      clock.textContent = `সময়: ${bangla(time)} একক। ${stage(time)}`;
+      if (time < TOTAL) return;
+      clearInterval(timer);
+      clock.textContent = finalText;
+      button.disabled = false;
+    }, 250);
+  });
+})();
+</script>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক দিনে ১০,০০০ ticket। ছোট model-এ এক ticket-এর খরচ যদি ১ একক হয় আর বড় model-এ ২০ একক (অনুপাতটা বোঝানোর জন্য ধরা; আজকের আসল দাম আছে model-এর নির্মাতার pricing পাতায়), তাহলে দিনের খরচ ১০,০০০ বনাম ২,০০,০০০ একক। একটা call-এ ফারাকটা চোখে পড়ে না, দশ হাজার call-এ পড়ে। গতির হিসাবও কাজ ভেদে আলাদা। Live chat-এ customer কয়েক সেকেন্ডের বেশি অপেক্ষা করতে চায় না। কিন্তু রাতে জমানো review-এর সারাংশ বানাতে প্রতিটায় আধা মিনিট লাগলেও কারও ক্ষতি নেই। তাই একই দোকানের ভেতরেই কাজ ভেদে model আলাদা হয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এ <code>/model</code> লিখে আপনি নিজেই model বদলাতে পারেন: কঠিন design-এর কাজে বড়টা, সরল খোঁজাখুঁজিতে ছোটটা। আর Claude Code যখন আপনার app-এর জন্য API call লেখে, model-এর নাম সে নিজে বেছে বসায়। সেই নাম পুরনো হতে পারে, কারণ তার knowledge cutoff আছে (L12)। তাই brief-এ লিখে দিন কোন শ্রেণীর model চান, আর নামটা যেন code-এর এক জায়গায় থাকে।</p>
+</div>
+</section>
+
+<section>
+<h2>Closed আর open model</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা hospital রোগীর report-এর সারাংশ বানাতে চায়। শর্ত একটাই: রোগীর তথ্য hospital-এর নিজের server-এর বাইরে যাবে না। সাধারণ একটা API call দিয়ে কি কাজটা করা যাবে? কেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="যাবে নাকি যাবে না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সাধারণ API call দিয়ে নয়। API call মানে লেখাটা provider-এর (যে company model চালিয়ে API দেয়) server-এ যায়, সেখানে model চলে, তারপর উত্তর ফেরে। শর্তটা যদি সত্যিই "কিছুই বাইরে যাবে না" হয়, তাহলে লাগবে এমন model যার ফাইল নামিয়ে hospital-এর নিজের মেশিনে চালানো যায়। এদের বলে open model।</p></details>
+</div>
+<p><strong>Closed model:</strong> model-এর ফাইল (weights, মানে L06-এ দেখা parameter-গুলো) নির্মাতা company-র কাছেই থাকে। আপনি API দিয়ে ডাকেন, চালায় তারা। Claude এই দলে। <strong>Open model:</strong> weights সবার নামানোর জন্য প্রকাশ করা, তাই নিজের মেশিনে চালানো যায়। L06-এ playground-এর জন্য যে ছোট model নিজের GPU-তে নামিয়েছিলেন, সেটা open model।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Closed model হলো restaurant থেকে খাবার আনানো। রান্নাঘর তাদের, আপনি plate-প্রতি দাম দেন, আর menu তারা যখন খুশি বদলাতে পারে। Open model হলো recipe হাতে পেয়ে নিজের রান্নাঘরে রাঁধা। চুলা, gas আর বাবুর্চির খরচ আপনার। বদলে কী রান্না হবে আর রান্নাঘরে কে ঢুকবে, পুরোটা আপনার হাতে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">পাশাপাশি: কে চালায়, কী আপনার হাতে, কীসের দাম দেন</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>প্রশ্ন</th><th>Closed model</th><th>Open model</th></tr></thead>
+<tbody>
+<tr><th>কে চালায়</th><td>Provider, তাদের server-এ</td><td>আপনি, নিজের মেশিনে বা ভাড়া করা server-এ</td></tr>
+<tr><th>আপনার data</th><td>Provider-এর server-এ যায়। কতদিন থাকে তা তাদের নীতিতে লেখা</td><td>নিজের মেশিনে চালালে ভেতরেই থাকে</td></tr>
+<tr><th>আপনার হাতে</th><td>Prompt আর setting। Model কবে বদলাবে বা বন্ধ হবে, তা provider ঠিক করে</td><td>সবটা: কোন version, কোথায় চলবে, চাইলে fine-tune (নিজের data দিয়ে আরও শেখানো)</td></tr>
+<tr><th>কীসের দাম</th><td>প্রতি token</td><td>GPU, বিদ্যুৎ, আর চালু রাখার পরিশ্রম</td></tr>
+<tr><th>শুরু করতে</th><td>একটা API key, কয়েক মিনিট</td><td>Model নামানো, GPU সাজানো, চালু রাখার ব্যবস্থা</td></tr>
+<tr><th>সীমা</th><td>Provider-এর নিয়ম আর ব্যবহারের সীমা</td><td>GPU-র memory: যত বড় model ধরে, তত বড়ই চালানো যায়</td></tr>
+</tbody></table></div>
+<p class="visual-title">তিনটা পরিস্থিতি। আগে নিজে ভাবুন কোনটা, তারপর খুলুন।</p>
+<details class="ask"><summary>দুই সপ্তাহের মধ্যে একটা দোকানের support chatbot-এর demo দেখাতে হবে।</summary>
+<p><span class="answer-part">Closed।</span> একটা API key দিয়েই শুরু করা যায়, কোনো server সাজাতে হয় না। সময়টা যাবে prompt আর দোকানের তথ্যের পেছনে, model চালানোর পেছনে নয়।</p></details>
+<details class="ask"><summary>Client-এর শর্ত: customer-এর ফোন নম্বর আর ঠিকানা তাদের নিজের server ছেড়ে কোথাও যাবে না।</summary>
+<p><span class="answer-part">Open, নিজের মেশিনে।</span> এই শর্ত model-এর মান দিয়ে মেটে না, model কোথায় চলে তা দিয়ে মেটে। বদলে GPU আর চালু রাখার দায়িত্ব নিতে হবে।</p></details>
+<details class="ask"><summary>একটাই সরল কাজ দিনে লাখ লাখ বার চলে, আর token-প্রতি bill বড় হয়ে যাচ্ছে।</summary>
+<p><span class="answer-part">দুটোই ভাবার মতো।</span> আগে ছোট closed model-এ খরচ হিসাব করুন। তারপরও bill বড় থাকলে নিজের মেশিনে ছোট open model চালানোর খরচের সাথে তুলনা করুন। কোনটা সস্তা পড়বে তা কাজের পরিমাণের উপর নির্ভর করে।</p></details>
+<figcaption>Open model নিজে চালানো আর তার খরচের হিসাব শিখবেন সপ্তাহ ২০–২৪-এ। আপাতত জানা দরকার শুধু কখন প্রশ্নটা ওঠে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>আপনি দুটোই ইতিমধ্যে ব্যবহার করেছেন। L02-এ Claude-কে API দিয়ে ডেকেছেন: key বসানোর কয়েক মিনিটেই উত্তর, খরচ token-প্রতি। L06-এ একটা ছোট open model নিজের GPU-তে নামিয়েছেন: token-প্রতি কোনো bill নেই, আর পরের token-এর সম্ভাবনা পর্যন্ত খুলে দেখতে পেরেছেন। কিন্তু নামানো, GPU-র driver আর memory, সব নিজের মেশিনেই সামলাতে হয়েছে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Brief-এ লিখে দিন data কোথায় যেতে পারবে আর কোথায় পারবে না। না লিখলে Claude Code সবচেয়ে সহজ পথটাই নেবে: বাইরের একটা API। Client-এর শর্ত থাকলে এটা code লেখার আগের সিদ্ধান্ত। পরে বদলাতে গেলে model থেকে শুরু করে সব আবার মাপতে হয়।</p>
+</div>
+</section>
+
+<section>
+<h2>Benchmark সন্দেহ নিয়ে পড়া</h2>
+<p><strong>Benchmark</strong> হলো প্রশ্নের একটা নির্দিষ্ট set, যাতে নানা model-কে একই পরীক্ষা দিয়ে নম্বর তুলনা করা হয়। সেই নম্বরের ক্রম-তালিকার নাম <strong>leaderboard</strong>। নতুন model বেরোলেই এমন তালিকা সামনে আসে।</p>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা leaderboard-এ Model ক পেয়েছে ৯১, Model গ পেয়েছে ৮২। আপনার কাজ বাংলায় customer-এর প্রশ্নের উত্তর লেখা। ক কি আপনার কাজেও গ-র চেয়ে ভালো হবে? নিশ্চিত হতে আর কী জানা দরকার?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আর কী জানা দরকার?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>এটুকু থেকে বলা যায় না। জানতে হবে পরীক্ষাটা কী মেপেছে, কোন ধরনের প্রশ্নে, কে মেপেছে, আর প্রশ্নগুলো আপনার কাজের মতো কি না। নিচে এই চার প্রশ্ন একটা বানানো leaderboard-এ খাটিয়ে দেখুন।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>পরীক্ষায় ভালো নম্বর পাওয়া লোক দোকানের ভালো কর্মচারী হবেই, এমন কথা নেই। পরীক্ষা একটা দক্ষতা মাপে, দোকানের কাজ চায় অন্যটা। তাই দোকানদার নতুন লোককে দুই দিন কাজ করিয়ে দেখে, তারপর রাখে। Leaderboard ওই পরীক্ষার নম্বর, আর নিজের কাজে চালিয়ে দেখা ওই দুই দিন।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা বানানো leaderboard। চারটা প্রশ্ন একটা একটা করে করুন।</p>
+<p class="track-label">"সাধারণ জ্ঞান পরীক্ষা"-য় নম্বর (১০০-তে)</p>
+<ul class="hbars">
+<li><span class="hbar-label">Model ক</span><span class="hbar-track"><span class="hbar-fill" style="--v: 91"></span></span><span class="hbar-value">৯১</span></li>
+<li><span class="hbar-label">Model খ</span><span class="hbar-track"><span class="hbar-fill" style="--v: 89"></span></span><span class="hbar-value">৮৯</span></li>
+<li><span class="hbar-label">Model গ</span><span class="hbar-track"><span class="hbar-fill" style="--v: 82"></span></span><span class="hbar-value">৮২</span></li>
+</ul>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="l13-ask" id="l13-q-what" checked><label for="l13-q-what">১. কী মাপা হয়েছে?</label>
+<div class="picker-panel"><p>শুধু ঠিক উত্তরের হার। দাম আর গতি এই তালিকায় নেই, অথচ আপনার সিদ্ধান্তে ও দুটোও লাগবে। আর ক আর খ-এর ফারাক মাত্র ২। একই prompt-এ উত্তর বদলায় (L11), তাই এত ছোট ফারাক আরেকবার চালালে উল্টেও যেতে পারে।</p></div>
+<input type="radio" name="l13-ask" id="l13-q-task"><label for="l13-q-task">২. কোন কাজে?</label>
+<div class="picker-panel"><p>প্রশ্নগুলো ইংরেজিতে, চারটা বিকল্প থেকে একটা বাছার। এতে বাংলা নেই, লম্বা উত্তর লেখা নেই, আপনার দোকানের নিয়ম মেনে চলাও নেই।</p></div>
+<input type="radio" name="l13-ask" id="l13-q-who"><label for="l13-q-who">৩. কে মেপেছে?</label>
+<div class="picker-panel"><p>নম্বরগুলো Model ক-র নির্মাতার নিজের ঘোষণা থেকে নেওয়া। নির্মাতার স্বার্থ থাকে সেই পরীক্ষা সামনে আনায়, যেখানে তার model এগিয়ে। আর পুরনো, জনপ্রিয় পরীক্ষার প্রশ্ন model-এর training data-তে ঢুকে গিয়ে থাকতে পারে। তখন নম্বরটা মুখস্থের, দক্ষতার নয়।</p></div>
+<input type="radio" name="l13-ask" id="l13-q-mine"><label for="l13-q-mine">৪. আমার কাজের মতো?</label>
+<div class="picker-panel"><p>না। তাই নিজের ২০টা আসল support ticket-এ তিনটাকেই চালিয়ে দেখা হল। ২০টার মধ্যে কয়টায় উত্তর ঠিক (এটাও বানানো ফল):</p>
+<ul class="hbars">
+<li><span class="hbar-label">Model ক</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 90"></span></span><span class="hbar-value">১৮</span></li>
+<li><span class="hbar-label">Model খ</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 95"></span></span><span class="hbar-value">১৯</span></li>
+<li><span class="hbar-label">Model গ</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 90"></span></span><span class="hbar-value">১৮</span></li>
+</ul>
+<p>ক্রম বদলে গেল, আর তিনটাই কাছাকাছি। গ যদি সবচেয়ে সস্তা আর দ্রুত হয়, এই কাজে গ-ই ভালো পছন্দ।</p></div>
+</div>
+<p class="sim-note">এই leaderboard, model-এর নাম আর সব নম্বর বানানো, শুধু প্রশ্ন করা শেখানোর জন্য। কোনো আসল model বা পরীক্ষার ফল নয়।</p>
+<figcaption>Leaderboard কাজে লাগে ছোট তালিকা বানাতে: কোন দুই-তিনটা model চেষ্টা করার মতো। কোনটা নেবেন, সে সিদ্ধান্ত হয় নিজের কাজে মেপে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক খবরে পড়লেন, একটা নতুন model "coding benchmark-এ প্রথম"। আপনার কাজ পণ্যের বাংলা SEO বর্ণনা লেখা। চার প্রশ্ন করুন। কী মাপা হয়েছে: code ঠিক হওয়ার হার। কোন কাজে: ইংরেজি project-এর bug সারানো। কে মেপেছে: নির্মাতা নিজে। আপনার কাজের মতো: না। তাহলে খবরটার দাম এটুকুই যে model-টা আপনার চেষ্টার তালিকায় উঠল। বাংলা বর্ণনায় সে কেমন, তা এখনো কেউ মাপেনি। মাপবেন আপনি।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude-কে "এখন সেরা model কোনটা" জিজ্ঞেস করলে সে training data-র পুরনো খবর থেকে উত্তর দেবে। Knowledge cutoff-এর পরে বেরোনো model-এর কথা সে জানেই না (L12)। তাই তার মতামত না চেয়ে তাকে দিয়ে মাপার যন্ত্র বানান: "এই তিন model-এ আমার এই পাঁচটা কাজ চালিয়ে ছক বানাও।" আজকের lab ঠিক এটাই।</p>
+</div>
+</section>
+
+<section>
+<h2>নিয়ম: ছোট দিয়ে শুরু, eval দিয়ে প্রমাণ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>নতুন একটা feature-এর জন্য model বাছবেন। দুটো পথ আছে। (ক) সবচেয়ে বড় model দিয়ে শুরু, পরে দরকার হলে ছোট করা। (খ) ছোট model দিয়ে শুরু, না পারলে বড় করা। কোন পথে "যতটুকু দরকার ততটুকুই খরচ" নিশ্চিত হয়? কেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক নাকি খ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(খ)। ছোট model পাস করলে সেখানেই থামেন, আর হাতে প্রমাণ থাকে যে এর বেশি লাগে না। (ক) পথে বড় model-এ সব "ঠিকই চলছে" দেখায়। তখন ছোট করে দেখার তাগিদ আর আসে না, আর বাড়তি খরচটা চুপচাপ চলতে থাকে।</p></details>
+</div>
+<p><strong>Eval</strong> মানে নিজের কাজের উদাহরণের একটা set-এ model চালিয়ে মেপে দেখা। L01-এর মানচিত্রে এটা ছিল, আর পুরোটা শিখবেন সপ্তাহ ১৩–১৫-এ। আপাতত এর ছোট রূপটাই যথেষ্ট: নিজের ১০–২০টা আসল উদাহরণ, আর চালানোর আগে ঠিক করা একটা <strong>পাস নম্বর</strong>, যেমন "২০টার অন্তত ১৮টা ঠিক"। নিয়মটার দুই ভাগ। ছোট দিয়ে শুরু, যাতে দরকারের বেশি খরচ না হয়। Eval দিয়ে প্রমাণ, যাতে সিদ্ধান্তটা আন্দাজ না হয়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>জুতা কেনার সময় ছোট মাপ থেকে পায়ে দিয়ে দেখেন, আর প্রথম যেটা ঠিকঠাক লাগে সেটাই নেন। সবচেয়ে বড় মাপটায় সবার পা ঢোকে, কিন্তু সেটা কারও "ঠিক মাপ" নয়। পায়ে দিয়ে দেখাটাই eval।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">Model বাছার পথ। নিচের চার পরিস্থিতির যেকোনোটা চাপুন, পথটা রঙিন হবে।</p>
+<div class="sheet-wrap"><svg class="diagram" id="l13-path" viewBox="0 0 640 462" style="min-width: 32rem; margin-top: 0" role="img" aria-label="Model বাছার পথ। Data বাইরের server-এ যেতে না পারলে open model নিজের মেশিনে। পারলে ছোট model-এ নিজের ২০টা উদাহরণ চালান। পাস নম্বর পেলে ছোটটাই রাখুন। না পেলে এক ধাপ বড় model-এ একই উদাহরণ চালান। পেলে সেটাই রাখুন, না পেলে সবচেয়ে বড় model, বেশি ভাবনা সহ।">
+<rect data-n="q1" class="accent" x="12" y="8" width="340" height="46" rx="23"/><text data-n="q1" class="on-accent" x="182" y="36" text-anchor="middle">Data কি বাইরের server-এ যেতে পারবে?</text><path data-n="e0" class="line" d="M352 31 H402 m-7 -5 l7 5 l-7 5"/><text class="soft-text" x="377" y="24" text-anchor="middle">না</text><rect data-n="l0" class="node" x="408" y="8" width="224" height="46" rx="6"/><text data-n="l0" x="520" y="36" text-anchor="middle">Open model, নিজের মেশিনে</text>
+<path data-n="e1" class="accent-line" d="M182 54 V84 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="194" y="74">হ্যাঁ</text><rect data-n="s1" class="accent" x="12" y="88" width="340" height="46" rx="6"/><text data-n="s1" class="on-accent" x="182" y="116" text-anchor="middle">ছোট model-এ নিজের ২০টা উদাহরণ চালান</text>
+<path data-n="e2" class="accent-line" d="M182 134 V164 m-5 -7 l5 7 l5 -7"/><rect data-n="q2" class="accent" x="12" y="168" width="340" height="46" rx="23"/><text data-n="q2" class="on-accent" x="182" y="196" text-anchor="middle">পাস নম্বর পেল?</text><path data-n="e3" class="accent-line" d="M352 191 H402 m-7 -5 l7 5 l-7 5"/><text class="soft-text" x="377" y="184" text-anchor="middle">হ্যাঁ</text><rect data-n="l1" class="accent" x="408" y="168" width="224" height="46" rx="6"/><text data-n="l1" class="on-accent" x="520" y="196" text-anchor="middle">ছোটটাই রাখুন</text>
+<path data-n="e4" class="line" d="M182 214 V244 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="194" y="234">না</text><rect data-n="s2" class="node" x="12" y="248" width="340" height="46" rx="6"/><text data-n="s2" x="182" y="276" text-anchor="middle">এক ধাপ বড় model-এ একই উদাহরণ চালান</text>
+<path data-n="e5" class="line" d="M182 294 V324 m-5 -7 l5 7 l5 -7"/><rect data-n="q3" class="node" x="12" y="328" width="340" height="46" rx="23"/><text data-n="q3" x="182" y="356" text-anchor="middle">পাস নম্বর পেল?</text><path data-n="e6" class="line" d="M352 351 H402 m-7 -5 l7 5 l-7 5"/><text class="soft-text" x="377" y="344" text-anchor="middle">হ্যাঁ</text><rect data-n="l2" class="node" x="408" y="328" width="224" height="46" rx="6"/><text data-n="l2" x="520" y="356" text-anchor="middle">এই model-ই রাখুন</text>
+<path data-n="e7" class="line" d="M182 374 V404 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="194" y="394">না</text><rect data-n="l3" class="node" x="12" y="408" width="340" height="46" rx="6"/><text data-n="l3" x="182" y="436" text-anchor="middle">সবচেয়ে বড় model, বেশি ভাবনা সহ</text>
+</svg></div>
+<div class="btn-row" id="l13-path-cases">
+<button class="btn" type="button" aria-pressed="true" data-path="q1 e1 s1 e2 q2 e3 l1" data-note="Ticket ভাগ করা: ছোট model ২০টার ১৯টা ঠিক করল, পাস নম্বর ছিল ১৮। ছোটটাই রাখুন, আর প্রমাণটা লিখে রাখুন।">Ticket ভাগ করা</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e1 s1 e2 q2 e4 s2 e5 q3 e6 l2" data-note="SEO বর্ণনা লেখা: পাস নম্বর ১৮। ছোট model ২০টার ১৩টা ঠিক করল, মাঝারি model ১৮টা। মাঝারিটাই রাখুন। আরও বড়টায় যাওয়ার কারণ নেই।">SEO বর্ণনা</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e1 s1 e2 q2 e4 s2 e5 q3 e7 l3" data-note="ফেরতের বিরোধ মেটানো: পাস নম্বর ১৮। ছোট model ২০টার ৯টা ঠিক করল, মাঝারি ১২টা। সবচেয়ে বড় model-এ যান, বেশি ভাবতে দিন, আর আবার মাপুন।">ফেরতের বিরোধ</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e0 l0" data-note="Client-এর শর্ত: customer-এর তথ্য বাইরে যাবে না। Open model, নিজের মেশিনে। সেখানেও একই নিয়ম: ছোটটা আগে, মেপে তারপর বড়।">তথ্য বাইরে যাবে না</button>
+</div>
+<p class="out" id="l13-path-note" aria-live="polite">Ticket ভাগ করা: ছোট model ২০টার ১৯টা ঠিক করল, পাস নম্বর ছিল ১৮। ছোটটাই রাখুন, আর প্রমাণটা লিখে রাখুন।</p>
+<p class="sim-note">চার পরিস্থিতির নম্বরগুলো বানানো। আপনার কাজে কোন ধাপে থামবেন, তা বলবে আপনার নিজের মাপ।</p>
+<figcaption>ছোট পর্দায় ছবিটা আঙুল দিয়ে ডানে সরিয়ে পুরোটা দেখুন। উপরে ওঠার আগে একবার prompt পরিষ্কার করে আবার মাপুন: prompt-এর দোষে ছোট model ফেল করলে বড় model কেনা অপচয়। সবচেয়ে বড়টাও না পারলে কাজটা ছোট ধাপে ভাগ করতে হয়। দুটোই শিখবেন সপ্তাহ ৪-এ।</figcaption>
+</figure>
+<script>
+(() => {
+  const diagram = document.getElementById("l13-path");
+  const note = document.getElementById("l13-path-note");
+  const buttons = [...document.querySelectorAll("#l13-path-cases .btn")];
+  if (!diagram || !note || buttons.length === 0) return;
+  const classFor = { rect: ["accent", "node"], path: ["accent-line", "line"], text: ["on-accent", ""] };
+  const show = (chosen) => {
+    const active = chosen.dataset.path.split(" ");
+    for (const part of diagram.querySelectorAll("[data-n]")) {
+      const [on, off] = classFor[part.tagName.toLowerCase()];
+      part.setAttribute("class", active.includes(part.dataset.n) ? on : off);
+    }
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button === chosen));
+    note.textContent = chosen.dataset.note;
+  };
+  for (const button of buttons) button.addEventListener("click", () => show(button));
+})();
+</script>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>পাস নম্বর আগে ঠিক না করলে কী হয়: ধরা যাক ছোট model ২০টার ১৬টা ঠিক করল। এটা "চলবে", নাকি "চলবে না"? চালানোর পরে ঠিক করতে গেলে মন যেদিকে টানে, পাস নম্বরও সেদিকে সরে যায়। তাই পাস নম্বর আগে, কারণ সহ। যেমন ticket ভাগে "২০টার ১৮টা", কারণ ভুল শ্রেণীতে পড়া প্রতিটা ticket একজন মানুষকে আবার দেখতে হয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Brief-এ তিনটা জিনিস চান। Model-এর নাম থাকবে এক জায়গায়, config-এ। একই উদাহরণ একাধিক model-এ চালানোর একটা script থাকবে। আর ফল আসবে ছকে। তখন "এক ধাপ ছোট করলে কী হয়" প্রশ্নের উত্তর এক command দূরে থাকে। নতুন model বেরোলেও একই script আবার চালালেই হয়।</p>
+</div>
+</section>
+
+<section>
+<h2>Lab: playground-এর অষ্টম tab, model তুলনা</h2>
+<p>এটা playground-এর শেষ tab। নিজের পাঁচটা আসল কাজ তিন আকারের Claude model-এ চালাবেন, কোন উত্তর কোন model-এর তা না জেনে নম্বর দেবেন, তারপর মান, সময় আর খরচ এক ছকে দেখবেন। সময় ১৫ মিনিটের মতো। খরচ: ১৫টা ছোট API call, একটা কাজ বদলে চালালে আরও ৩টা; সব মিলিয়ে এক ডলারের নিচে থাকার কথা। সবচেয়ে সস্তা পথ: পাঁচটার বদলে তিনটা কাজ, আর ছোট উত্তর।</p>
+<ol class="steps">
+<li><strong>অনুমান লিখুন।</strong> পাঁচটা কাজের কয়টায় সবচেয়ে ছোট model আপনার কাছ থেকে বড়টার সমান নম্বর পাবে? আর বড়টা ছোটটার চেয়ে কত গুণ সময় নেবে?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="কয়টায় সমান? কত গুণ সময়?"></li>
+<li><strong>পাঁচটা কাজ আর পাস নম্বর ঠিক করুন।</strong> নিজের আসল কাজ থেকে নিন, সহজ থেকে কঠিন। যেমন: একটা ticket শ্রেণীতে ফেলা; এলোমেলো একটা বার্তা থেকে নাম, ফোন আর order নম্বর বের করা; একটা পণ্যের SEO বর্ণনা লেখা; রাগী customer-কে দোকানের নিয়ম মেনে উত্তর দেওয়া; আর কয়েকটা শর্ত মিলিয়ে একটা সিদ্ধান্ত (এই order ফেরত নেওয়া যাবে কি না)। প্রতিটার সাথে আসল input রাখুন। এখনই <code>lab/playground/notes/L13-model-choice.md</code>-তে লিখে ফেলুন: ৫-এ কত পেলে "চলবে"?</li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L13 lab করছি: playground-এর অষ্টম আর শেষ tab, "Model comparison"। আগে docs/syllabus/LABS.md পড়ো আর lab/playground/-এর এখনকার code দেখো, তারপর ছোট একটা plan দেখাও। আমি হ্যাঁ বললে code লেখো। ফাইল: lab/playground/tabs/compare.py (একটা render() function), আর app.py-তে tab register করার এক লাইন। আগের সাতটা tab-এর code বদলাবে না।
+
+Tab যা করবে:
+- আমি পাঁচটা কাজ লিখব (প্রতিটায় নির্দেশ আর input)। কাজগুলো lab/playground/data/compare_tasks.json-এ জমা থাকবে, যাতে আবার লিখতে না হয়। আমার কাজ তুমি বানিয়ে দিও না; ফাঁকা নমুনা রাখো, আমি ভরব।
+- "চালাও" চাপলে প্রতিটা কাজ তিন আকারের Claude model-এ যাবে: এখনকার ছোট, মাঝারি আর বড় model (Haiku, Sonnet আর Opus পরিবার থেকে একটা করে)। তিনটাতেই হুবহু একই prompt আর একই setting। Model কতটা ভাববে তার setting (effort) থাকলে তিনটাতেই একই মান দাও, আর কোন মান দিলে তা tab-এ দেখাও। Prompt-এ উত্তর ১৫০ শব্দের মধ্যে রাখতে বলো।
+- প্রতিটা call-এর জন্য জমা রাখো: উত্তর, API call-এ লাগা সময় (সেকেন্ডে), আর response-এর usage থেকে input ও output token।
+- না দেখে নম্বর: প্রতিটা কাজের তিনটা উত্তর এলোমেলো ক্রমে "উত্তর ক, খ, গ" নামে দেখাও, model-এর নাম লুকিয়ে। ক্রম প্রতিটা কাজে আলাদা হবে। আমি প্রতিটা উত্তরে ১ থেকে ৫ নম্বর দেব।
+- সব নম্বর দেওয়ার পরেই "প্রকাশ করো" button চালু হবে। চাপলে দেখাও: কোন উত্তর কোন model-এর; প্রতি model-এর গড় নম্বর, গড় সময় আর মোট খরচের ছক; আর প্রতি কাজে তিন model-এর নম্বর, সময় আর খরচ পাশাপাশি।
+- উত্তর আর নম্বর lab/playground/data/compare_results.json-এ জমা রাখো, যাতে পাতা refresh করলে হারিয়ে না যায় আর একই call দ্বিতীয়বার না লাগে। একটা কাজ বদলালে শুধু সেই কাজটাই আবার চলবে।
+
+যা তুমি বানিয়ে লিখবে না:
+- Model ID অনুমান করো না। Anthropic-এর এখনকার official docs থেকে নাও, আর পাশে লেখো কোন পাতা থেকে কোন তারিখে নিলে। তিনটা ID থাকবে এক জায়গায়: lab/playground/models.py-তে, যেখানে ছোট Claude model-এর ID আগে থেকেই আছে। না পেলে আমাকে জিজ্ঞেস করো।
+- দাম code-এ লিখবে না। প্রতিটা model-এর input আর output দামের জন্য ঘর দাও (প্রতি ১০ লাখ token), শুরুতে ফাঁকা। আমি pricing পাতা দেখে বসাব।
+- খরচ হিসাব হবে আসল usage-এর token আর আমার বসানো দাম থেকে: input token × input-এর দাম + output token × output-এর দাম।
+- কোনো উত্তর, নম্বর বা সময় বানিয়ে বসিও না। ছক ভরবে শুধু আসল call আর আমার দেওয়া নম্বর থেকে।
+- API key .env থেকে পড়বে, কোথাও print হবে না।
+
+শেষ মানে: আটটা tab-ই খোলে, আর নতুন tab-এ কাজ চালিয়ে, নম্বর দিয়ে, ছক দেখা যায়। শেষে বলো: কোন তিনটা model ব্যবহার করলে, ID কোন পাতা থেকে নিলে, আর app কীভাবে চালাব। আগের সাতটা tab এখনো খোলে কি না নিজে চালিয়ে দেখো।</pre></li>
+<li><strong>চালান, আর না দেখে নম্বর দিন।</strong> App খুলুন (<code>uv run streamlit run lab/playground/app.py</code>), পাঁচটা কাজ বসান, <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতা</a> দেখে তিন model-এর দাম বসান, তারপর চালান। নম্বরের মাপকাঠি: ৫ মানে হুবহু customer-কে বা site-এ দেওয়া যায়, ৩ মানে হাত লাগিয়ে ঠিক করতে হবে, ১ মানে ভুল বা অকেজো। কোনটা কোন model-এর, তা আন্দাজ করার চেষ্টা করবেন না।</li>
+<li><strong>প্রকাশ করে ছক দেখুন।</strong> কোন কোন কাজে ছোট model আপনার পাস নম্বর পেল? বড় আর ছোট model-এর সময় আর খরচের ফারাক কত গুণ? যে উত্তরটা সবচেয়ে ভালো লেগেছিল, সেটা কার? অনুমানের সাথে মেলান।</li>
+<li><strong>একটা জিনিস বদলান।</strong> যে কাজে তিনটাই ভালো নম্বর পেয়েছে, সেটা কঠিন করুন: আরও দুটো শর্ত জুড়ুন, বা input লম্বা করুন। শুধু ওই কাজটা আবার চালিয়ে নম্বর দিন। কোন model-এর নম্বর আগে পড়ল?</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong>
+<ul>
+<li>Tab যে তিনটা model-এর নাম দেখাচ্ছে, Anthropic-এর <a href="https://platform.claude.com/docs/en/models/overview">model-এর তালিকার পাতায়</a> মিলিয়ে দেখুন: তিনটা সত্যিই তিন আকারের, আর এখনকার?</li>
+<li>Claude-কে জিজ্ঞেস করুন code-এ কোথাও দাম লেখা আছে কি না, আর <code>compare.py</code> ও <code>models.py</code>-তে নিজে খুঁজে দেখুন। থাকার কথা নয়: দাম আসবে শুধু আপনার বসানো ঘর থেকে।</li>
+<li>ছকের একটা সারি বেছে হাতে হিসাব করুন: input token × দাম + output token × দাম। ছকের খরচের সাথে মিলল?</li>
+<li>প্রকাশের পর দেখুন "উত্তর ক" সব কাজে একই model-এর কি না। একই হলে নম্বর দেওয়াটা না-দেখে হয়নি; Claude-কে ঠিক করতে বলুন।</li>
+<li>আগের সাতটা tab নিজে একবার করে খুলে দেখুন।</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> playground-এ আটটা tab-ই খোলে; তুলনার ছকে পাঁচটা কাজ আর তিনটা model-এর নম্বর, সময় আর খরচ আছে; একটা সারির খরচ হাতে মিলিয়েছেন; আর notes file-এ পাস নম্বরের নিচে এক লাইনে লিখেছেন আপনার কোন কোন কাজে ছোট model-ই যথেষ্ট।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Model বাছাই: কোনটা কখন" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. ছোট ও দ্রুত, বড় ও বুদ্ধিমান আর reasoning model-এর পার্থক্য, আর প্রতিটা কোন ধরনের কাজে মানায়।
+২. দাম, গতি আর মানের টানাপোড়েন, আমার নিজের কাজের একটা উদাহরণ দিয়ে।
+৩. Closed আর open model: কে চালায়, কী আমার হাতে থাকে, কীসের দাম দিই, আর কখন কোনটা।
+৪. একটা leaderboard দেখলে কোন চারটা প্রশ্ন করব, আর কেন।
+৫. "ছোট দিয়ে শুরু, eval দিয়ে প্রমাণ" নিয়মটা ধাপে ধাপে, পাস নম্বর সহ।
+
+যাচাইয়ের মূল কথা:
+- ছোট ও দ্রুত: সস্তা, দ্রুত, সরল আর বারবার একই রকম কাজে। বড় ও বুদ্ধিমান: কঠিন আর জটিল কাজে বেশি ঠিক, কিন্তু দামি আর ধীর। Reasoning: উত্তরের আগে ভাবে, তাই দেরি হয় আর ভাবার token-এরও দাম লাগে; অনেক ধাপের যুক্তিতে মানায়।
+- তিন দিকের টান: মান বাড়ালে সাধারণত দাম আর অপেক্ষা বাড়ে। একটা call-এ ফারাক ছোট, হাজার হাজার call-এ বড়। Live chat-এ গতি জরুরি, রাতের জমানো কাজে নয়।
+- Closed: provider চালায়, data তাদের server-এ যায়, দাম token-প্রতি, শুরু সহজ। Open: weights নামিয়ে নিজে চালানো যায়, data ভেতরে থাকে, দাম GPU আর চালু রাখার পরিশ্রমে, সীমা GPU-র memory।
+- Benchmark-এর চার প্রশ্ন: কী মাপা হয়েছে, কোন কাজে, কে মেপেছে, আমার কাজের মতো কি না। Leaderboard দিয়ে চেষ্টার তালিকা হয়, সিদ্ধান্ত হয় না।
+- নিয়ম: পাস নম্বর আগে ঠিক করা, ছোট model-এ নিজের উদাহরণ চালানো, পাস করলে থামা, না করলে এক ধাপ উপরে উঠে আবার মাপা।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>দিনে ৫০,০০০ review-কে "ভালো", "খারাপ" বা "মিশ্র" শ্রেণীতে ফেলতে হবে। কোন শ্রেণীর model দিয়ে শুরু করবেন, আর নিশ্চিত হবেন কী দিয়ে?</summary><p>ছোট ও দ্রুত model দিয়ে। নিশ্চিত হবেন নিজের ২০টা আসল review-এ চালিয়ে, আগে থেকে ঠিক করা পাস নম্বরের সাথে মিলিয়ে।</p></details></li>
+<li><details class="ask"><summary>Reasoning-এ উত্তর দেরিতে আসে আর খরচ বাড়ে কেন?</summary><p>Model উত্তর লেখার আগে ভাবে। ভাবতে সময় লাগে, আর ভাবার token-এরও দাম দিতে হয়। তাই এটা সেই কাজের জন্য, যেখানে ভুলের দাম অপেক্ষার দামের চেয়ে বেশি।</p></details></li>
+<li><details class="ask"><summary>Client বলল customer-এর তথ্য তাদের server ছাড়বে না। কোন ধরনের model লাগবে, আর বদলে আপনাকে কী সামলাতে হবে?</summary><p>Open model, তাদের নিজের মেশিনে। বদলে সামলাতে হবে GPU, চালু রাখার ব্যবস্থা, আর এই সীমা যে GPU-র memory-তে যত বড় model ধরে তত বড়ই চালানো যায়।</p></details></li>
+<li><details class="ask"><summary>খবরে পড়লেন নতুন একটা model "সব benchmark-এ প্রথম"। সিদ্ধান্তের আগে কোন চারটা প্রশ্ন করবেন?</summary><p>কী মাপা হয়েছে, কোন কাজে, কে মেপেছে, আর সেটা আমার কাজের মতো কি না। তারপর model-টাকে চেষ্টার তালিকায় তুলে নিজের উদাহরণে চালাবেন।</p></details></li>
+<li><details class="ask"><summary>ছোট model আপনার ২০টা উদাহরণের ১৯টা ঠিক করল, পাস নম্বর ছিল ১৮। তবু একজন বলল: "বড়টা নিন, নিরাপদ থাকবে।" আপনার উত্তর কী?</summary><p>ছোটটা পাস করেছে, তার প্রমাণ হাতে আছে। বড়টায় গেলে খরচ আর অপেক্ষা বাড়বে, অথচ বাড়তি লাভের কোনো প্রমাণ নেই। কাজ কঠিন হলে বা নতুন ধরনের ভুল ধরা পড়লে তখন আবার মাপবেন।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কোন কাজে কোন model</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য। মাঝের কলামটা প্রথম আন্দাজ। সিদ্ধান্ত হয় নিজের উদাহরণে মেপে।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>লক্ষণ</th><th>সম্ভবত যা লাগবে</th><th>খেয়াল রাখুন</th></tr></thead>
+<tbody>
+<tr><td>সরল, বারবার একই রকম, সংখ্যায় অনেক (শ্রেণীতে ভাগ, তথ্য বের করা, ছোট উত্তর)</td><th>ছোট ও দ্রুত</th><td>এখানে বড় model মানে শুধু বাড়তি খরচ</td></tr>
+<tr><td>Customer সামনে বসে অপেক্ষা করছে (live chat)</td><th>ছোট বা মাঝারি</th><td>এখানে গতিও মানের অংশ</td></tr>
+<tr><td>লম্বা লেখা, অনেক শর্তের নির্দেশ, অনেক তথ্য মিলিয়ে উত্তর</td><th>মাঝারি বা বড়</th><td>আগে prompt পরিষ্কার করুন, তারপর বড় model</td></tr>
+<tr><td>অনেক ধাপের যুক্তি বা পরিকল্পনা; ভুলের দাম বেশি</td><th>বড়, বেশি ভাবনা সহ</th><td>দেরি আর ভাবার token-এর দাম মেনে নিতে হবে</td></tr>
+<tr><td>Data বাইরের server-এ পাঠানো নিষেধ</td><th>Open model, নিজের মেশিনে</th><td>GPU-র memory-ই সীমা (সপ্তাহ ২০–২৪)</td></tr>
+<tr><td>নতুন model leaderboard-এ প্রথম</td><th>চেষ্টার তালিকায় তুলুন</th><td>চার প্রশ্ন: কী মাপা, কোন কাজে, কে মেপেছে, আমার কাজের মতো কি</td></tr>
+<tr><td>কোনটা নেবেন নিশ্চিত নন</td><th>ছোটটা, নিজের ১০–২০টা উদাহরণে</th><td>পাস নম্বর আগে ঠিক করুন। পাস করলে থামুন, না করলে এক ধাপ উপরে</td></tr>
+</tbody></table></div>
+<p>নিয়ম সব সময় একই: <strong>ছোট দিয়ে শুরু, eval দিয়ে প্রমাণ।</strong></p>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপে playground শেষ হল, তাই দুটো post বানানোর মতো জিনিস হাতে আছে: আজকের তুলনা, আর পুরো playground।</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> তুলনার tab-এর ছক (পাঁচ কাজ, তিন model: নম্বর, সময়, খরচ)। গোপন তথ্য থাকলে কাজের লেখা ঢেকে দিন। পুরো playground-এর post-এ আটটা tab-এর screenshot পাশাপাশি।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> কয়টা কাজে ছোট model বড়টার সমান নম্বর পেল, সময় আর খরচের ফারাক কত গুণ, আর কোথায় আপনার অনুমান মেলেনি। নিজের আসল সংখ্যা লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "নিজের পাঁচটা কাজ তিন আকারের model-এ চালিয়ে, কোনটা কার উত্তর না দেখে নম্বর দিলাম। [নিজের সংখ্যা]টায় সবচেয়ে ছোট model-ই যথেষ্ট ছিল।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I ran five of my own tasks on three model sizes and scored the answers blind. The smallest model was enough for [your number] of them."</li>
+<li><strong>পুরো playground নিয়ে:</strong> "দুই সপ্তাহে নিজের LLM playground বানালাম: আটটা tab, প্রতিটায় model-এর ভেতরের একটা জিনিস নিজের চোখে দেখা।" / "Two weeks, eight tabs: I built a playground to see how an LLM works from the inside."</li>
+</ul>
+<p>বন্ধনীর জায়গায় নিজের আসল সংখ্যা বসান। আর মনে রাখুন, এটা পাঁচটা কাজে একজন মানুষের দেওয়া নম্বর। তাই "এই model সেরা" লিখবেন না; লিখুন "আমার এই পাঁচ কাজে যা দেখলাম"। আজ benchmark নিয়ে যে সন্দেহ শিখলেন, নিজের ফলেও সেটা খাটে।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L14, Messages API-র গঠন।</strong> এখানে "LLM ভেতরে কীভাবে কাজ করে" পর্ব শেষ। এগোনোর আগে দেখে নিন: playground-এ আটটা tab-ই চলে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>
