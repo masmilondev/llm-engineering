@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L11: Sampling: temperature ও top-p</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* Only for this page: the dice marker under the meter, rows cut off by top-p or top-k, and a meter inside a table cell. */
+.dice-rail { position: relative; height: 1.5rem; }
+.dice-mark { position: absolute; top: 0; color: var(--next); line-height: 1.5; transform: translateX(-50%); transition: left 0.5s ease-out; }
+.control > span { min-width: 6.2rem; }
+.control output { min-width: 4.2rem; }
+#kn-bars .hbar-label { min-width: 6rem; }
+#kn-bars .hbar-value { min-width: 3.6rem; }
+.hbars > .is-cut { color: var(--ink-soft); }
+.hbars > .is-cut-first { border-top: 2px dashed var(--bad); }
+.sheet .meter { min-width: 7rem; height: 1.7rem; margin-top: 0; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Sampling: temperature ও top-p</h1>
+<p class="lesson-meta"><span>L11</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৩</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model প্রতি ধাপে পরের token-এর একটা তালিকা দেয়, আর sampling সেখান থেকে একটা বেছে নেয়। Temperature, top-p আর top-k এই বাছাই কীভাবে বদলায়, কোন কাজে কোন setting মানায়, আর output-এ ভরসা করতে হলে আর কী লাগে।</dd>
+<dt>কেন দরকার</dt><dd>একই prompt-এ আজ এক উত্তর, কাল আরেক উত্তর কেন আসে, তা না বুঝলে ভরসা করার মতো system বানানো যায় না। বুঝলে ঠিক করতে পারবেন কোথায় ভিন্নতা চান আর কোথায় একদম চান না।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ পণ্যের বর্ণনায় ভিন্নতা ভালো, order-এর তথ্যে নয়। Bank আর বীমায় form থেকে তথ্য তোলার কাজে প্রতি বার একই উত্তর দরকার। বিজ্ঞাপন সংস্থায় এক campaign-এর জন্য অনেক রকম খসড়া দরকার।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর slider নাড়তে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>শূন্য। Lab চলবে আপনার নিজের মেশিনের open model-এ, কোনো API call নেই।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L10 থেকে: একটা chat-এর দশম turn-এ model প্রথম turn-এর কথা জানে কীভাবে?</summary>
+<p>সে নিজে কিছু মনে রাখে না। প্রতি বার পুরো কথোপকথন আবার পাঠানো হয়। Context window-তে যা আছে, সে শুধু সেটুকুই দেখে।</p></details>
+<details class="ask"><summary>L06 থেকে: Next token tab-এ সেরা ১০টা token-এর সম্ভাবনা যোগ করলে ১০০% হত না। কেন?</summary>
+<p>কারণ model তার চেনা প্রতিটা token-কে একটা সম্ভাবনা দেয়, শুধু ১০টাকে নয়। বাকি হাজার হাজার token-এরও ছোট ছোট ভাগ থাকে। আজকের lesson এই পুরো তালিকা নিয়ে: কোন token তোলা হবে, আর ওই লম্বা লেজ কীভাবে কাটা যায়।</p></details>
+<details class="ask"><summary>L02 থেকে: API একটা error ফেরত দিল, status code <code>400</code>। সমস্যাটা কোন দিকে? একই request আবার পাঠালে লাভ আছে?</summary>
+<p>৪ দিয়ে শুরু হওয়া code মানে সমস্যা আপনার পাঠানো request-এ। নিজে কিছু না বদলে আবার পাঠালে একই error ফিরবে, তাই আগে message পড়ে request ঠিক করতে হয়। আজ দেখবেন, Claude-এর এখনকার model-এ <code>temperature</code> পাঠালে ঠিক এই error আসে।</p></details>
+</section>
+
+<section>
+<h2>Sampling: তালিকা থেকে একটা বেছে নেওয়া</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনি model-কে হুবহু একই prompt দুই বার পাঠালেন: "শীতের জ্যাকেটের জন্য এক লাইনের একটা বিজ্ঞাপন লেখো।" দুই বার কি একই লেখা আসবে? হ্যাঁ বা না, সাথে একটা কারণ লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="হ্যাঁ নাকি না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সাধারণত না। Prompt এক, তাই দুই বারই model একই তালিকা বানায়। কিন্তু তালিকা থেকে token বাছা হয় সম্ভাবনা মেনে, ভাগ্য মিশিয়ে। তাই এক বার "জ্যাকেট" উঠলে আরেক বার "সোয়েটার" উঠতে পারে।</p></details>
+</div>
+<p>L06-এ দেখেছেন, model প্রতি ধাপে পরের token-এর একটা তালিকা দেয়, প্রতিটার সম্ভাবনা সহ। সেখানে প্রতি ধাপে সবচেয়ে উপরের token-টাই নেওয়া হয়েছিল, আর বলা ছিল সব সময় তা হয় না। তালিকা থেকে একটা token বেছে নেওয়ার এই কাজকে বলে <strong>sampling</strong>। Model-এর কাজ তালিকা বানানো পর্যন্ত। বাছাইটা করে তার পরের একটা ছোট ধাপ, আর সেই ধাপের নিয়মই আজকের বিষয়।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>একটা বাক্সে ১০০টা টিকিট। ৪০টায় লেখা "জ্যাকেট", ২২টায় "সোয়েটার", ১টায় "ফ্যান"। চোখ বন্ধ করে একটা তুললেন। বেশির ভাগ বার জ্যাকেট উঠবে, কিন্তু প্রতি বার নয়। কার কয়টা টিকিট হবে তা ঠিক করে model। তোলার কাজটা sampling।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই prompt বারবার চালানো। বোতাম চাপুন আর দেখুন কোন token ওঠে।</p>
+<div class="out"><p class="out-label">Model এই পর্যন্ত লিখেছে</p><p>এই শীতে গরম থাকতে কিনুন আমাদের নতুন <strong>___</strong></p></div>
+<p class="track-label">পরের token-এর তালিকা। যার সম্ভাবনা যত বেশি, তার ঘর তত চওড়া।</p>
+<div class="meter" id="sp-meter" role="img" aria-label="পরের token-এর ভাগ: জ্যাকেট ৪০.৫%, সোয়েটার ২২.২%, হুডি ১৩.৫%, কম্বল ১০.০%, শাল ৬.৭%, মোজা ৪.১%, ছাতা ২.০%, ফ্যান ১.০%">
+<span class="meter-seg" style="--v: 40.5">জ্যাকেট</span><span class="meter-seg meter-seg--accent" style="--v: 22.2">সোয়েটার</span><span class="meter-seg" style="--v: 13.5">হুডি</span><span class="meter-seg" style="--v: 10">কম্বল</span><span class="meter-seg" style="--v: 6.7">শাল</span><span class="meter-seg" style="--v: 4.1"></span><span class="meter-seg" style="--v: 2"></span><span class="meter-seg" style="--v: 1"></span></div>
+<div class="dice-rail" aria-hidden="true"><span class="dice-mark" id="sp-mark" style="left: 55%">▲</span></div>
+<p id="sp-result" aria-live="polite">দান পড়ল ৫৫ নম্বরে। ওই জায়গা যার ঘরে, সে-ই ওঠে: সোয়েটার।</p>
+<div class="btn-row"><button class="btn" type="button" id="sp-run">আবার চালান</button></div>
+<p class="tokens" id="sp-log"><span class="tok">সোয়েটার</span></p>
+<p id="sp-count">১ বার চালিয়ে ১ রকম শব্দ উঠেছে।</p>
+<p class="sim-note">ঘরের মাপ, বাঁ থেকে ডানে: জ্যাকেট ৪০.৫%, সোয়েটার ২২.২%, হুডি ১৩.৫%, কম্বল ১০.০%, শাল ৬.৭%, মোজা ৪.১%, ছাতা ২.০%, ফ্যান ১.০%। সংখ্যাগুলো বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। সহজ রাখতে প্রতিটা শব্দকে একটা token ধরা হয়েছে। আসল tokenizer-এ একটা বাংলা শব্দ কয়েক টুকরো হয় (L07)।</p>
+<figcaption>প্রতি চাপে ০ থেকে ৯৯-এর মধ্যে একটা সংখ্যা এলোমেলো ভাবে ওঠে। এটাই দান। ▲ দাগটা সেখানে গিয়ে থামে। তালিকা একটুও বদলায় না, তবু ফল বদলায়।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>একটা token আলাদা হলে বাকি লেখাও আলাদা হয়ে যায়, কারণ বাছা token-টা পরের ধাপে model-এর input হয়ে ফিরে যায় (L06)। একই prompt-এর তিনটা চালানো। দাগ দেওয়া token থেকে পথ আলাদা হয়েছে:</p>
+<p class="tokens"><span class="tok">…আমাদের নতুন</span><span class="tok tok--pick">জ্যাকেট</span><span class="tok">, হালকা</span><span class="tok">অথচ</span><span class="tok">গরম।</span></p>
+<p class="tokens"><span class="tok">…আমাদের নতুন</span><span class="tok tok--pick">সোয়েটার</span><span class="tok">, নরম</span><span class="tok">উলে</span><span class="tok">বোনা।</span></p>
+<p class="tokens"><span class="tok">…আমাদের নতুন</span><span class="tok tok--pick">কম্বল</span><span class="tok">, দুজনের</span><span class="tok">জন্য</span><span class="tok">যথেষ্ট।</span></p>
+<p class="sim-note">এই তিনটা বাক্য বোঝানোর জন্য লেখা, কোনো model-এর output নয়। আসল model-এর ২০টা উত্তর পাশাপাশি দেখবেন lab-এ।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code নিজেও একটা LLM-এ চলে। তাই একই brief দুই বার দিলে দুই রকম code আসতে পারে। এটা bug নয়, sampling-এর স্বাভাবিক ফল। দুটো অভ্যাস কাজে দেয়। এক, "গত বার তো ঠিক করেছিল" ধরে নেবেন না, প্রতি বার যাচাই করুন। দুই, AI feature বানালে একবার চালিয়ে খুশি হবেন না। Claude Code-কে বলুন একই input ১০–২০ বার চালিয়ে ফলগুলো পাশাপাশি দেখাতে।</p>
+</div>
+</section>
+
+<section>
+<h2>Temperature, top-p, top-k: তিনটা setting</h2>
+<p>তালিকাটা model-এর, ওটা আপনি বদলাতে পারেন না। কিন্তু বাছাইয়ের আগে তালিকাটাকে তিন ভাবে নাড়া যায়। এই তিনটা সংখ্যাই sampling-এর setting। API-র ভাষায় এগুলো request-এর parameter। L06-এর model parameter আলাদা জিনিস: ওগুলো model-এর ভেতরের শেখা সংখ্যা, আর এগুলো আপনি বাইরে থেকে দেন।</p>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>উপরের তালিকায় "জ্যাকেট"-এর সম্ভাবনা ৪০.৫%, আর একদম শেষের "ফ্যান"-এর ১%। Temperature ১ থেকে বাড়িয়ে ২ করলে জ্যাকেটের সম্ভাবনা বাড়বে না কমবে? ফ্যানের?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="জ্যাকেট: বাড়বে না কমবে? ফ্যান?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>জ্যাকেটের কমবে (২৫.৫%), ফ্যানের বাড়বে (৪%)। Temperature বাড়ালে তালিকা চ্যাপ্টা হয়: উপরের token-এর ভাগ কমে, নিচেরগুলোর বাড়ে। নিচের visual-এ slider নেড়ে মিলিয়ে নিন।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>সেই টিকিটের বাক্স। <strong>Temperature</strong> টিকিট ভাগ করার নিয়ম বদলায়: কমালে প্রায় সব টিকিট সবচেয়ে এগিয়ে থাকা জনের হাতে যায়, বাড়ালে সবাই কাছাকাছি সংখ্যায় পায়। <strong>Top-k</strong> বলে: শুধু প্রথম k জনের টিকিট বাক্সে থাকবে। <strong>Top-p</strong> বলে: উপর থেকে নিতে থাকো যতক্ষণ না মোট ভাগ p ছোঁয়, বাকিদের টিকিট ফেলে দাও। Top-p-র আরেক নাম nucleus sampling।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">তিনটা slider নাড়ুন। ছাড়লেই ২০টা নতুন নমুনা আসবে।</p>
+<div class="out"><p class="out-label">Model এই পর্যন্ত লিখেছে</p><p>এই শীতে গরম থাকতে কিনুন আমাদের নতুন <strong>___</strong></p></div>
+<label class="control"><span>Temperature</span><input type="range" id="kn-temp" min="0" max="2" step="0.1" value="1"><output id="kn-temp-out">১.০</output></label>
+<label class="control"><span>Top-p</span><input type="range" id="kn-topp" min="0.05" max="1" step="0.05" value="1"><output id="kn-topp-out">১.০০</output></label>
+<label class="control"><span>Top-k</span><input type="range" id="kn-topk" min="1" max="8" step="1" value="8"><output id="kn-topk-out">৮ (সব)</output></label>
+<p class="track-label">পরের token আর তার সম্ভাবনা। নামের পাশের ছোট সংখ্যাটা model-এর দেওয়া score।</p>
+<ul class="hbars" id="kn-bars">
+<li><span class="hbar-label">জ্যাকেট <small>৩.৭</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 40.5"></span></span><span class="hbar-value">৪০.৫%</span></li>
+<li><span class="hbar-label">সোয়েটার <small>৩.১</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 22.2"></span></span><span class="hbar-value">২২.২%</span></li>
+<li><span class="hbar-label">হুডি <small>২.৬</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 13.5"></span></span><span class="hbar-value">১৩.৫%</span></li>
+<li><span class="hbar-label">কম্বল <small>২.৩</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 10.0"></span></span><span class="hbar-value">১০.০%</span></li>
+<li><span class="hbar-label">শাল <small>১.৯</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 6.7"></span></span><span class="hbar-value">৬.৭%</span></li>
+<li><span class="hbar-label">মোজা <small>১.৪</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 4.1"></span></span><span class="hbar-value">৪.১%</span></li>
+<li><span class="hbar-label">ছাতা <small>০.৭</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 2.0"></span></span><span class="hbar-value">২.০%</span></li>
+<li><span class="hbar-label">ফ্যান <small>০.০</small></span><span class="hbar-track"><span class="hbar-fill" style="--v: 1.0"></span></span><span class="hbar-value">১.০%</span></li>
+</ul>
+<p id="kn-status" aria-live="polite">৮টা token-ই বাক্সে আছে, কিছু কাটা পড়েনি।</p>
+<div class="btn-row"><button class="btn" type="button" id="kn-run">২০ বার চালান</button><button class="btn" type="button" id="kn-reset">শুরুর অবস্থায় ফিরুন</button></div>
+<p class="tokens" id="kn-picks"><span class="tok">জ্যাকেট</span><span class="tok">সোয়েটার</span><span class="tok">জ্যাকেট</span><span class="tok">জ্যাকেট</span><span class="tok">সোয়েটার</span><span class="tok">সোয়েটার</span><span class="tok">জ্যাকেট</span><span class="tok">জ্যাকেট</span><span class="tok">কম্বল</span><span class="tok tok--pick">ছাতা</span><span class="tok">হুডি</span><span class="tok">জ্যাকেট</span><span class="tok">মোজা</span><span class="tok">কম্বল</span><span class="tok">হুডি</span><span class="tok">জ্যাকেট</span><span class="tok">কম্বল</span><span class="tok">হুডি</span><span class="tok">জ্যাকেট</span><span class="tok">সোয়েটার</span></p>
+<p id="kn-tally" aria-live="polite">২০ বারে ৬ রকম শব্দ: জ্যাকেট ৮, সোয়েটার ৪, হুডি ৩, কম্বল ৩, মোজা ১, ছাতা ১। বেমানান শব্দ (ছাতা, ফ্যান) উঠেছে ১ বার।</p>
+<p class="sim-note">Score-গুলো বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। কিন্তু score থেকে সম্ভাবনা বের করা, কাটা আর বাছাইয়ের হিসাব আসল sampling যেভাবে করে সেভাবেই হচ্ছে। আসল model-এর সংখ্যা দেখবেন lab-এ।</p>
+<figcaption>ধূসর bar আর "বাদ" লেখা মানে token-টা বাক্স থেকে সরানো হয়েছে। ভাঙা দাগ দেখায় কোথায় কাটা পড়ল। দাগ দেওয়া নমুনা হলো সেই শব্দ, যা বাক্যে মানায় না। একই setting-এ বোতাম আবার চাপলে নমুনা আবার বদলায়।</figcaption>
+</figure>
+<p>Temperature আসলে কী করে? Model প্রতিটা token-কে একটা score দেয়, আর score-এর ফারাক থেকে সম্ভাবনা ঠিক হয়। Temperature সেই ফারাককে টানে বা চাপে। ১-এর নিচে ফারাক বাড়ে, তাই উপরের token আরও এগিয়ে যায়। ১-এর উপরে ফারাক কমে, তাই সবাই কাছাকাছি আসে। ১ মানে model-এর নিজের তালিকা, কোনো বদল ছাড়া।</p>
+<div class="block">
+<p class="block-label">Slider দিয়ে পাঁচটা পরীক্ষা</p>
+<ol>
+<li>Temperature ০.২-এ নামান। জ্যাকেটের ভাগ হয় প্রায় ৯৫%, আর ২০ বারের প্রায় সবই জ্যাকেট। তালিকা খাড়া হয়েছে।</li>
+<li>Temperature ২-এ তুলুন। জ্যাকেট নামে ২৫.৫%-এ, ফ্যান ওঠে ৪%-এ। শব্দের রকম বাড়ে, সাথে বেমানান শব্দও আসে। বেশি temperature-এর দাম এটাই।</li>
+<li>Temperature ২-ই রেখে top-p ০.৮০ করুন। নিচের তিনটা token ধূসর হয়ে বাদ পড়ে। ভিন্নতা থাকে, বেমানান শব্দ যায়।</li>
+<li>Top-p আবার ১.০০ করে top-k ৩ দিন। তালিকা যেমনই হোক, ঠিক তিনটা token থাকে। Top-k গোনে সংখ্যায়, top-p গোনে মোট ভাগে।</li>
+<li>শেষে temperature ০ করুন। এখন ভাগ্যের কোনো ভূমিকা নেই: ২০ বারের ২০ বারই জ্যাকেট।</li>
+</ol>
+</div>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>উপরের উদাহরণের score থেকে হিসাব করা সংখ্যা:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Temperature</th><th>জ্যাকেট</th><th>ফ্যান</th><th>তালিকার চেহারা</th></tr></thead>
+<tbody>
+<tr><th>০</th><td>১০০%</td><td>০%</td><td>শুধু উপরের token, প্রতি বার</td></tr>
+<tr><th>০.৫</th><td>৬৬.১%</td><td>০.০৪%</td><td>খাড়া</td></tr>
+<tr><th>১</th><td>৪০.৫%</td><td>১.০%</td><td>model-এর নিজের তালিকা</td></tr>
+<tr><th>২</th><td>২৫.৫%</td><td>৪.০%</td><td>চ্যাপ্টা</td></tr>
+</tbody></table></div>
+<p>Top-p ০.৯-এর হিসাব, temperature ১-এ: উপর থেকে যোগ করুন। ৪০.৫ + ২২.২ + ১৩.৫ + ১০.০ = ৮৬.২, এখনো ৯০ হয়নি। শালের ৬.৭ যোগ করলে ৯২.৯। তাই পাঁচটা token থাকে, তিনটা বাদ। Model কোনো ধাপে খুব নিশ্চিত হলে (একটা token-এরই ৯৫%) একই top-p রাখে মাত্র একটা। অনিশ্চিত হলে রাখে অনেক। Top-k এভাবে মানিয়ে নেয় না, সে সব সময় একই সংখ্যা রাখে।</p>
+</div>
+<h3>এই setting কোথায় আছে, কোথায় নেই</h3>
+<p>Slider নেড়ে দেখলেন। এখন প্রশ্ন: নিজের code-এ এগুলো কোথায় দেবেন? উত্তর নির্ভর করে model-এর উপর, আর Claude-এর বেলায় উত্তরটা অনেককে অবাক করে।</p>
+<figure class="visual">
+<p class="visual-title">কোন model-এ কোন setting আপনার হাতে (ডিসেম্বর ২০২৬-এর অবস্থা)</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>কোথায়</th><th>temperature, top-p, top-k</th><th>খেয়াল করুন</th></tr></thead>
+<tbody>
+<tr><th>নিজের মেশিনের open model (lab-এ যা চালাবেন)</th><td>তিনটাই বদলানো যায়</td><td>Lab-এ এই তিনটাই নাড়বেন।</td></tr>
+<tr><th>Claude-এর এখনকার model</th><td>কোনোটাই বদলানো যায় না</td><td>Default ছাড়া অন্য মান পাঠালে API <code>400</code> error দেয়, অনেক model-এ parameter পাঠালেই দেয়। তাই পাঠাবেন না। Model নিজের default-এ চলে (temperature ১)।</td></tr>
+<tr><th>Claude-এর আগের প্রজন্মের কিছু model, পুরনো API version-এ</th><td>Temperature ০ থেকে ১। Top-p আর top-k-ও আছে।</td><td>Temperature আর top-p একসাথে দেওয়া যায় না। Thinking (উত্তরের আগে model-এর আলাদা করে ভাবার ধাপ, L12-এ আসবে) চালু থাকলে মান আরও সীমিত।</td></tr>
+<tr><th>অন্য provider-এর model</th><td>Model ভেদে আলাদা</td><td>Docs দেখে নিন।</td></tr>
+</tbody></table></div>
+<figcaption>Claude-এর সারিগুলো Claude API-র নির্দেশিকা থেকে নেওয়া। API-র সবচেয়ে নতুন version-এ কোনো Claude model-ই এই তিনটা নেয় না। নিয়ম model আর API version-এর সাথে বদলায়, তাই code লেখার আগে docs দেখুন, অথবা Claude Code-কে দেখে নিতে বলুন।</figcaption>
+</figure>
+<p>তাহলে Claude নিয়ে কাজ করলে এই lesson কেন? তিনটা কারণ। এক, ভিন্ন উত্তর কেন আসে তা না বুঝলে ভরসার system বানানো যায় না, slider থাকুক বা না থাকুক। দুই, open model-এ এই setting পুরোপুরি আপনার হাতে, আর সপ্তাহ ২০–২৪-এ আপনি নিজেই model চালাবেন। তিন, client-এর পুরনো code-এ <code>temperature</code> দেখলে বুঝবেন ওটা কী করছিল, আর model বদলালে কী হারাবে।</p>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI feature বানাতে বললে Claude Code অভ্যাসে <code>temperature</code> বসিয়ে দিতে পারে, কারণ পুরনো উদাহরণে এটা খুব চলত। Diff-এ <code>temperature</code>, <code>top_p</code> আর <code>top_k</code> খুঁজুন। পেলে তিনটা প্রশ্ন করুন: এই model কি এটা নেয়? এই মান কেন? দুটো একসাথে থাকলে কোনটা বাদ যাবে? আর brief-এই লিখে দিন: "যে model ব্যবহার করছ, তার sampling parameter-এর নিয়ম আগে docs থেকে দেখে নাও।"</p>
+</div>
+</section>
+
+<section>
+<h2>কোন কাজে কোন setting</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>চারটা কাজ: (ক) review থেকে পণ্যের নাম আর সমস্যা তুলে আনা, (খ) customer-এর প্রশ্নের উত্তর দেওয়া, (গ) পণ্যের বর্ণনা লেখা, (ঘ) campaign-এর নাম ভাবা। কোনটায় ভিন্নতা সবচেয়ে কম চান, কোনটায় সবচেয়ে বেশি?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="সবচেয়ে কম: ? সবচেয়ে বেশি: ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সবচেয়ে কম (ক)-তে: একই review-এ প্রতি বার একই উত্তর চাই। সবচেয়ে বেশি (ঘ)-তে: ২০টা নামই এক রকম হলে লাভ নেই। (খ) আর (গ) মাঝখানে।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>হিসাবরক্ষকের কাছে চান একই হিসাব প্রতি বার একই আসুক। বিজ্ঞাপনের লেখকের কাছে চান প্রতি বার নতুন কিছু। কাজ দেখে ঠিক করেন কাকে কতটা স্বাধীনতা দেবেন। Model-এর বেলায়ও প্রশ্ন একটাই: এই কাজে ভিন্নতা লাভ, না ক্ষতি?</p>
+</div>
+<figure class="visual">
+<p class="visual-title">চার রকম কাজ, চার রকম চাওয়া</p>
+<div class="sheet-wrap"><table class="sheet" style="min-width: 34rem">
+<thead><tr><th>কাজ</th><th>ভিন্নতা কতটা চাই</th><th>Setting হাতে থাকলে</th><th>Setting হাতে না থাকলে (এখনকার Claude)</th></tr></thead>
+<tbody>
+<tr><th>তথ্য তোলা আর শ্রেণীতে ভাগ (extraction, classification)</th><td><div class="meter"><span class="meter-seg meter-seg--accent" style="--v: 5"></span><span class="meter-seg meter-seg--empty" style="--v: 95">প্রায় শূন্য</span></div></td><td>Temperature ০ বা তার কাছে</td><td>উত্তরের বিকল্প আর format বেঁধে দিন, code-এ যাচাই করুন</td></tr>
+<tr><th>Customer-কে উত্তর</th><td><div class="meter"><span class="meter-seg meter-seg--accent" style="--v: 30">কম</span><span class="meter-seg meter-seg--empty" style="--v: 70"></span></div></td><td>কম temperature, যেমন ০.৩</td><td>তথ্য prompt-এ দিন, স্বর আর দৈর্ঘ্য বলে দিন</td></tr>
+<tr><th>পণ্যের বর্ণনা, SEO content</th><td><div class="meter"><span class="meter-seg meter-seg--accent" style="--v: 60">মাঝারি</span><span class="meter-seg meter-seg--empty" style="--v: 40"></span></div></td><td>মাঝারি, যেমন ০.৭</td><td>Prompt-এ ভিন্নতা চান: ভিন্ন শুরু, ভিন্ন গঠন</td></tr>
+<tr><th>Brainstorming</th><td><div class="meter"><span class="meter-seg meter-seg--accent" style="--v: 90">বেশি</span><span class="meter-seg meter-seg--empty" style="--v: 10"></span></div></td><td>১ বা একটু বেশি, সাথে top-p ০.৯</td><td>একবারেই ২০টা আলাদা ধরনের বিকল্প চান</td></tr>
+</tbody></table></div>
+<p class="sim-note">সংখ্যাগুলো শুরু করার আন্দাজ, মাপা ফল নয়। একই সংখ্যা ভিন্ন model-এ ভিন্ন ফল দেয়। নিজের কাজে কোনটা মানায় তা lab-এ মেপে নিজের ছক বানাবেন।</p>
+<figcaption>উপর থেকে নিচে ভিন্নতার চাহিদা বাড়ে। শেষ column দেখায়, slider না থাকলেও একই লক্ষ্য prompt দিয়ে ধরা যায়।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন ৫০টা পণ্যের বর্ণনা লেখাচ্ছেন। সব বর্ণনা "এই পণ্যটি আপনার জন্য আদর্শ" দিয়ে শুরু হলে পাতা একঘেয়ে লাগে, তাই এখানে একটু ভিন্নতা লাভ। কিন্তু একই বর্ণনায় দাম, মাপ আর warranty-র তথ্যে ভিন্নতা মানে ভুল। তাই তথ্য যাবে আপনার database থেকে prompt-এ, আর ভিন্নতা থাকবে শুধু ভাষায়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Brief-এ কাজের ধরনটা বলে দিন। "এটা classification, একই input-এ প্রতি বার একই উত্তর চাই" আর "এটা brainstorming, ভিন্নতাই চাই" শুনলে Claude Code দুই রকম design করে। না বললে সে আন্দাজে মাঝামাঝি কিছু একটা বসায়।</p>
+</div>
+</section>
+
+<section>
+<h2>নির্ভরযোগ্য output: তিন স্তর</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার app ১০,০০০ review পড়ে প্রতিটাকে "ভালো", "খারাপ" বা "মিশ্র" বলবে, আর উত্তরটা database-এ বসবে। ধরুন temperature ০ দেওয়া গেল। তাহলেই কি নিশ্চিন্ত? তবুও কী ভুল হতে পারে, একটা লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="তবুও কী ভুল হতে পারে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>না। তিন রকম সমস্যা থেকেই যায়। এক, উত্তরের চেহারা বদলাতে পারে: "মিশ্র", "মিশ্র।" বা "Mixed"। দুই, সবচেয়ে সম্ভাব্য উত্তরটাই ভুল হতে পারে, আর তখন ভুলটাই প্রতি বার আসবে। তিন, Claude API-তে temperature ০ কখনোই হুবহু একই output-এর নিশ্চয়তা দেয়নি। তাই ভিন্নতা কমানো প্রথম স্তর মাত্র।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Courier-এর booking। ফাঁকা কাগজে ঠিকানা লিখতে দিলে নানা জন নানা ভাবে লেখে। ঘর কাটা form দিলে সবাই এক ভাবে লেখে। তারপরও counter-এর লোক phone নম্বরটা একবার মিলিয়ে নেয়। Form হলো format বেঁধে দেওয়া, আর মিলিয়ে নেওয়া হলো যাচাই।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">তিন স্তর, আর format বাঁধলে কী বদলায়</p>
+<ol class="flow">
+<li>১. ভিন্নতা কমান<span class="flow-who">Setting থাকলে কম temperature। না থাকলে আরও নির্দিষ্ট prompt।</span></li>
+<li>২. Format বেঁধে দিন<span class="flow-who">উত্তরের বিকল্প আর চেহারা বলে দিন।</span></li>
+<li>৩. ফল যাচাই করুন<span class="flow-who">Code দিয়ে মিলিয়ে দেখুন। না মিললে আবার চালান, নয়তো মানুষের কাছে পাঠান।</span></li>
+</ol>
+<p class="track-label">Review: "Delivery দেরিতে এসেছে, তবে blender-টা ভালো।" একই prompt ২০ বার চালালে:</p>
+<div class="compare">
+<div><p class="compare-head">ঢিলে prompt: "এই review-এর অনুভূতি কী?"</p><ul>
+<li>"Customer পণ্যে খুশি, তবে delivery নিয়ে অসন্তুষ্ট।" ৭ বার</li>
+<li>"মিশ্র" ৬ বার</li>
+<li>"মোটামুটি ইতিবাচক" ৪ বার</li>
+<li>"Mixed" ৩ বার</li>
+<li><span class="verdict--bad">✗ চার রকম উত্তর। Code কোনটা ধরবে?</span></li>
+</ul></div>
+<div><p class="compare-head compare-head--accent">বাঁধা prompt: "শুধু একটা শব্দ লেখো: ভালো, খারাপ বা মিশ্র।"</p><ul>
+<li>"মিশ্র" ১৯ বার</li>
+<li>"মিশ্র।" ১ বার</li>
+<li><span class="verdict--good">✓ প্রায় এক রকম।</span> দাঁড়ি সহ উত্তরটা তৃতীয় স্তরের যাচাইয়ে ধরা পড়ে।</li>
+</ul></div>
+</div>
+<p class="sim-note">এই গোনাগুলো বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। নিজের model-এ আসল গোনা দেখবেন lab-এর "একটা জিনিস বদলান" ধাপে।</p>
+<figcaption>তিন স্তর একসাথে কাজ করে। প্রথমটা ভিন্নতা কমায়, দ্বিতীয়টা উত্তরকে code-এর পড়ার মতো করে, তৃতীয়টা যা ফসকে যায় তা ধরে।</figcaption>
+</figure>
+<p>Format বাঁধার আরও শক্ত উপায় আছে, যেখানে API নিজেই উত্তরকে ছাঁচ মানতে বাধ্য করে। সেটা L17-এর বিষয়।</p>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন ১০,০০০ review-এর ৪০টায় উত্তর তালিকার বাইরে এল। যাচাই না থাকলে এই ৪০টা চুপচাপ database-এ ঢুকে report নষ্ট করে, আর কেউ টের পায় না। যাচাই থাকলে code ওই ৪০টা আবার চালায়। দ্বিতীয় বারেও না মিললে সেগুলো মানুষের দেখার জন্য আলাদা তালিকায় যায়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI feature-এর brief-এ তিনটা লাইন রাখুন: উত্তরের format ঠিক কী হবে, code কীভাবে তা যাচাই করবে, আর যাচাইয়ে না মিললে কী হবে। Test হিসেবে চান একই input ২০ বার চালিয়ে কয়টা ভিন্ন উত্তর এল তার গোনা। Claude Code "কাজ করছে" বললে এই গোনাটা দেখতে চান।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Diff পড়ার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>"Temperature ০ মানে প্রতি বার হুবহু এক উত্তর।"</td><td>ভিন্নতা অনেক কমে, কিন্তু Claude API এর নিশ্চয়তা কখনো দেয়নি।</td><td>একই input-এ একই উত্তর লাগলে প্রথম উত্তরটা জমিয়ে রাখুন, আবার চালাবেন না।</td></tr>
+<tr><td>"Temperature বাড়ালে model বেশি বুদ্ধিমান হয়।"</td><td>Model একই থাকে। শুধু কম সম্ভাবনার token বেশি বার ওঠে, সাথে বেমানান শব্দও।</td><td>ভিন্নতা চাইলে অল্প বাড়ান আর top-p দিয়ে লেজ কাটুন, অথবা prompt-এ কয়েকটা বিকল্প চান।</td></tr>
+<tr><td>"Temperature কমালে বানিয়ে বলা বন্ধ হয়।"</td><td>সবচেয়ে সম্ভাব্য লেখাটাই ভুল হতে পারে। তখন ভুলটাই প্রতি বার আসে।</td><td>দরকারি তথ্য prompt-এ দিন। কারণ আর প্রতিকার L12-এ।</td></tr>
+<tr><td>Claude-এর call-এ <code>temperature=0</code> বসানো। পুরনো উদাহরণে এটা খুব চলত, তাই AI-র লেখা code-এ ঢুকে পড়তে পারে।</td><td>এখনকার Claude model-এ request <code>400</code> error দিয়ে ফেরে।</td><td>Parameter বাদ দিন। Format আর যাচাই দিয়ে নিয়ন্ত্রণ করুন।</td></tr>
+<tr><td>Temperature আর top-p দুটোই একসাথে বদলানো।</td><td>কোনটার জন্য কী বদলাল বোঝা যায় না। কিছু API দুটো একসাথে নেয়ও না।</td><td>একটা বদলান, অন্যটা default-এ রাখুন।</td></tr>
+<tr><td>"Top-p ০.৯ মানে ৯০% token থাকে।"</td><td>যত token মিলে মোট সম্ভাবনা ৯০% হয়, তত token থাকে: কখনো ২টা, কখনো ২০০টা।</td><td>Lab-এ নিজের prompt-এ গুনে দেখুন।</td></tr>
+<tr><td>একবার চালিয়ে prompt-কে ভালো বা খারাপ বলা।</td><td>একটা চালানো মানে বাক্স থেকে তোলা একটা টিকিট।</td><td>১০–২০ বার চালিয়ে গুনুন, তারপর বিচার করুন।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের মেশিনের model-এ এই slider-গুলোই নাড়বেন, এবার আসল সম্ভাবনায়। তারপর একই prompt ২০ বার চালিয়ে ভিন্ন উত্তর গুনবেন।</p>
+<p><a href="L11-sampling-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var WORDS = ["জ্যাকেট", "সোয়েটার", "হুডি", "কম্বল", "শাল", "মোজা", "ছাতা", "ফ্যান"];
+  var SCORES = [3.7, 3.1, 2.6, 2.3, 1.9, 1.4, 0.7, 0.0]; // example scores, highest first
+  var ODD_FROM = 6; // ছাতা and ফ্যান do not fit the sentence
+  var RUNS = 20;
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function sum(list) { return list.reduce(function (total, item) { return total + item; }, 0); }
+  function chip(word, isOdd) { return '<span class="tok' + (isOdd ? " tok--pick" : "") + '">' + word + "</span>"; }
+
+  /* Scores to shares, then the top-k and top-p cuts, in the order a real sampler applies them. */
+  function distribution(temperature, topK, topP) {
+    var size = SCORES.length;
+    if (temperature === 0) {
+      var winner = SCORES.map(function (score, index) { return index === 0 ? 1 : 0; });
+      return { before: winner, after: winner, kept: size, cutBy: "" };
+    }
+    var weights = SCORES.map(function (score) { return Math.exp((score - SCORES[0]) / temperature); });
+    var total = sum(weights);
+    var before = weights.map(function (weight) { return weight / total; });
+    var keptByK = Math.min(topK, size);
+    var shareOfK = sum(before.slice(0, keptByK));
+    var kept = keptByK, running = 0;
+    for (var i = 0; i < keptByK; i++) {
+      running += before[i] / shareOfK;
+      if (running >= topP - 1e-9) { kept = i + 1; break; }
+    }
+    var shareKept = sum(before.slice(0, kept));
+    var after = before.map(function (share, index) { return index < kept ? share / shareKept : 0; });
+    return { before: before, after: after, kept: kept, cutBy: kept < keptByK ? "top-p" : keptByK < size ? "top-k" : "" };
+  }
+
+  /* Where a dice value between 0 and 1 lands: which token, and how far inside its share. */
+  function locate(shares, dice) {
+    var start = 0, last = 0;
+    for (var i = 0; i < shares.length; i++) {
+      if (shares[i] <= 0) continue;
+      last = i;
+      if (dice < start + shares[i]) return { index: i, inside: (dice - start) / shares[i] };
+      start += shares[i];
+    }
+    return { index: last, inside: 1 };
+  }
+
+  /* Widget 1: one draw per click from the unchanged list. */
+  var plain = distribution(1, SCORES.length, 1).after;
+  var segments = byId("sp-meter").children;
+  var mark = byId("sp-mark");
+  var drawn = ["সোয়েটার"]; // the draw already shown in the markup
+  byId("sp-run").addEventListener("click", function () {
+    var dice = Math.random();
+    var hit = locate(plain, dice);
+    var rail = mark.parentNode.getBoundingClientRect();
+    var box = segments[hit.index].getBoundingClientRect();
+    for (var i = 0; i < segments.length; i++) segments[i].className = i === hit.index ? "meter-seg meter-seg--accent" : "meter-seg";
+    mark.style.left = ((box.left - rail.left + hit.inside * box.width) / rail.width * 100) + "%";
+    byId("sp-result").textContent = "দান পড়ল " + bn(Math.floor(dice * 100)) + " নম্বরে। ওই জায়গা যার ঘরে, সে-ই ওঠে: " + WORDS[hit.index] + "।";
+    drawn.push(WORDS[hit.index]);
+    byId("sp-log").innerHTML = drawn.map(function (word) { return chip(word, false); }).join("");
+    var kinds = drawn.filter(function (word, index) { return drawn.indexOf(word) === index; }).length;
+    byId("sp-count").textContent = bn(drawn.length) + " বার চালিয়ে " + bn(kinds) + " রকম শব্দ উঠেছে।";
+  });
+
+  /* Widget 2: three settings reshape and cut the list; 20 draws show the effect. */
+  var temp = byId("kn-temp"), topP = byId("kn-topp"), topK = byId("kn-topk");
+  var rows = byId("kn-bars").children;
+  function statusText(result) {
+    if (Number(temp.value) === 0) return "Temperature ০: ভাগ্যের কোনো ভূমিকা নেই। প্রতি বার সবচেয়ে উপরের token ওঠে।";
+    if (!result.cutBy) return "৮টা token-ই বাক্সে আছে, কিছু কাটা পড়েনি।";
+    return bn(result.kept) + "টা token বাক্সে রইল, " + bn(rows.length - result.kept) + "টা বাদ পড়ল (" + result.cutBy + "-র দাগে)। যারা রইল, তাদের ভাগ আবার ১০০% ধরে মেলানো হয়েছে।";
+  }
+  function renderBars() {
+    var result = distribution(Number(temp.value), Number(topK.value), Number(topP.value));
+    byId("kn-temp-out").textContent = bn(Number(temp.value).toFixed(1));
+    byId("kn-topp-out").textContent = bn(Number(topP.value).toFixed(2));
+    byId("kn-topk-out").textContent = Number(topK.value) === rows.length ? "৮ (সব)" : bn(topK.value);
+    for (var i = 0; i < rows.length; i++) {
+      var isCut = i >= result.kept;
+      var fill = rows[i].querySelector(".hbar-fill");
+      rows[i].className = isCut ? (i === result.kept ? "is-cut is-cut-first" : "is-cut") : "";
+      fill.className = isCut ? "hbar-fill hbar-fill--muted" : "hbar-fill";
+      fill.style.setProperty("--v", ((isCut ? result.before[i] : result.after[i]) * 100).toFixed(1));
+      rows[i].querySelector(".hbar-value").textContent = isCut ? "বাদ" : bn((result.after[i] * 100).toFixed(1)) + "%";
+    }
+    byId("kn-status").textContent = statusText(result);
+    return result;
+  }
+  function runSamples() {
+    var result = renderBars();
+    var counts = WORDS.map(function () { return 0; });
+    var chips = "";
+    for (var run = 0; run < RUNS; run++) {
+      var index = locate(result.after, Math.random()).index;
+      counts[index] += 1;
+      chips += chip(WORDS[index], index >= ODD_FROM);
+    }
+    var seen = [];
+    counts.forEach(function (count, index) { if (count > 0) seen.push(WORDS[index] + " " + bn(count)); });
+    byId("kn-picks").innerHTML = chips;
+    byId("kn-tally").textContent = "২০ বারে " + bn(seen.length) + " রকম শব্দ: " + seen.join(", ") + "। বেমানান শব্দ (ছাতা, ফ্যান) উঠেছে " + bn(sum(counts.slice(ODD_FROM))) + " বার।";
+  }
+  [temp, topP, topK].forEach(function (slider) { slider.addEventListener("input", renderBars); slider.addEventListener("change", runSamples); });
+  byId("kn-run").addEventListener("click", runSamples);
+  byId("kn-reset").addEventListener("click", function () { temp.value = 1; topP.value = 1; topK.value = 8; runSamples(); });
+  renderBars();
+})();
+</script>
+</body>
+</html>
