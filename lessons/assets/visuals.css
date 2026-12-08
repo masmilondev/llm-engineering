@@ -28,7 +28,8 @@
 }
 
 /* picker: choose one item, see its panel. Radio inputs drive it, so it needs no script.
-   Markup per item, as direct children: <input type="radio"> <label> <div class="picker-panel"> */
+   Markup per item, as direct children: <input type="radio"> <label> <div class="picker-panel">
+   A label is a flex box: wrap a label that mixes text and <code> in one <span>, or its spaces vanish. */
 .picker {
   position: relative;
   display: grid;
@@ -143,7 +144,8 @@
   color: var(--panel);
 }
 
-/* flow: steps joined by arrows, for pipelines and loops */
+/* flow: steps joined by arrows, for pipelines and loops.
+   Keep to four steps: a fifth wraps onto a new row and leaves a stray arrow. */
 .flow {
   display: flex;
   flex-wrap: wrap;

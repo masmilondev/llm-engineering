@@ -6,7 +6,7 @@ Rules for every lab in this course. Lesson writers follow them when writing a la
 
 - One PC for everything: Windows 11 with WSL2 installed, Ryzen 9 9900X, RTX 5070 Ti (16 GB VRAM), 64 GB RAM. The reader confirmed this on 2026-12-09.
 - The default shell is PowerShell on Windows. Use WSL2 (Ubuntu) only for a tool that needs Linux, and say so in the lab.
-- GPU work must fit 16 GB VRAM. RTX 50-series cards need a PyTorch build for CUDA 12.8 or newer, so every GPU lab starts by checking that `torch.cuda.is_available()` is true and printing the device name.
+- GPU work must fit 16 GB VRAM. RTX 50-series cards need a PyTorch build for CUDA 12.8 or newer (the `cu128` wheel index or a later one), so every GPU lab starts by checking that `torch.cuda.is_available()` is true and printing the device name.
 - The course was planned on a Mac, so the repo reaches the PC by cloning it from GitHub (`origin`). L02 does this.
 
 ## Python
@@ -23,7 +23,7 @@ Rules for every lab in this course. Lesson writers follow them when writing a la
 | L02 | `lab/L02-first-call/` | `first_call.py` |
 | L03 | `lab/L02-first-call/` | the same script, changed once and read as a diff |
 | L04 | `lab/L04-two-briefs/` | `vague/` and `clear/`: one small feature built two ways |
-| L05 | `content/` | `log.md` (what, when, where) and `posts/` |
+| L05 | `content/` | `profile.md`, `log.md` (what, when, where) and `posts/` |
 | L06–L13 | `lab/playground/` | one Streamlit app, one tab per step |
 
 Later steps use `lab/<ID>-<slug>/`.
@@ -34,6 +34,9 @@ Later steps use `lab/<ID>-<slug>/`.
 - Each step adds one module under `lab/playground/tabs/` with a `render()` function, and one line in `app.py` that registers the tab. Shared model loading sits in `lab/playground/models.py`, cached so a model loads once.
 - Tabs, in order: next token (L06), tokens (L07), embeddings (L08), attention (L09), context (L10), sampling (L11), traps (L12), model comparison (L13).
 - L06 creates the app. A lab that adds a tab also has the reader check that the earlier tabs still work.
+- Data a tab needs sits in `lab/playground/data/`. Notes and tables the reader writes sit in `lab/playground/notes/`, one file per step (`<ID>-<topic>.md`).
+- Tab labels are in English; the first is "Next token". Each lesson's brief names its own tab.
+- Charts with Bangla labels are drawn in the browser with Streamlit's own charts, not rendered to image files, so Bangla text does not break.
 
 ## Models
 
@@ -41,6 +44,10 @@ Later steps use `lab/<ID>-<slug>/`.
 - Local model for looking inside (next-token probabilities, attention): a small open model loaded with Hugging Face `transformers` on the GPU. Default `Qwen/Qwen2.5-1.5B-Instruct` (open licence, no access request). Any ungated model under about 3B parameters works.
 - Local embeddings: `sentence-transformers` with a multilingual model that handles Bangla. Default `BAAI/bge-m3`.
 - Token pieces can only be shown with an open tokenizer, such as the local model's. Claude's own token counts come from the API's token-counting endpoint.
+- Current Claude models reject or restrict `temperature`, `top_p` and `top_k`, so experiments that change sampling run on the local model (checked against the claude-api skill on 2026-12-09).
+- Hosted model IDs are set once in `lab/playground/models.py` and reused by every tab. Prices are typed in by the reader from the pricing page; Claude Code does not write them from memory.
+- The local model ships sampling defaults in its generation config (temperature, top-p, top-k, repetition penalty). A lab that studies sampling sets every value itself and shows the defaults it replaced.
+- Attention weights come back only when the model is loaded with eager attention; the default fast path returns none.
 
 ## Every lab brief
 

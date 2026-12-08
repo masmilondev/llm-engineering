@@ -189,3 +189,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৯: GPU-র lab-গুলো ভাড়া করা GPU-র বদলে নিজের PC ধরে লেখা হয়েছে (RTX 5070 Ti, 16 GB VRAM)। Lesson-এর CSS দুই ফাইলে ভাগ হয়েছে: `lesson.css` আর `visuals.css`।
 - ২০২৬-১২-০৯: সব lab নিজের GPU PC-তে, এক মেশিনে করার সিদ্ধান্ত হয়েছে।
 - ২০২৬-১২-০৯: PC-তে Windows 11 আর WSL2 নিশ্চিত হয়েছে। গভীর ধাপ এখন দুই পাতায় (ধারণা, তারপর lab), প্রতিটা পাতা ৪০০ লাইনের নিচে। Lab-এর নিয়ম `LABS.md`-এ, lesson যাচাইয়ের script `check-lesson.mjs`, নতুন component `widgets.css`-এ। প্রতিটা commit এখন GitHub-এ push হয়। Video ফাইল git-এ ওঠে না।
+- ২০২৬-১২-০৯: L02–L13 লেখার সময় দুটো জায়গায় এখনকার অবস্থা ধরে পড়ানো হয়েছে। এক, এখনকার Claude model-এ temperature, top-p আর top-k বদলানো যায় না বা সীমিত, তাই L11-এর lab শুধু local model-এ। দুই, "extended thinking" এখন adaptive thinking আর effort setting, L12 আর L13 সেভাবে লেখা।

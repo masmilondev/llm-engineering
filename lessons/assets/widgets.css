@@ -15,6 +15,7 @@
 
 .control input[type="range"] {
   width: 100%;
+  min-width: 0;
   accent-color: var(--next);
 }
 
@@ -194,6 +195,7 @@
 .diff .add,
 .diff .del {
   display: block;
+  min-width: max-content;
   padding: 0 0.4rem;
 }
 
@@ -356,6 +358,16 @@
 
 .diagram .on-accent {
   fill: var(--panel);
+}
+
+/* diagram-wrap: lets a wide drawing scroll sideways on a phone instead of shrinking its text.
+   <div class="diagram-wrap"><svg class="diagram diagram--wide" ...></svg></div> */
+.diagram-wrap {
+  overflow-x: auto;
+}
+
+.diagram--wide {
+  min-width: 34rem;
 }
 
 @media (max-width: 34rem) {
