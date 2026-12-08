@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L05: শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+.annotated--prose dt { font-family: var(--font-body); font-size: 0.95rem; } /* annotated whose left side is prose (a post's lines), not code */
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>শিখতে শিখতে দেখানো: personal brand-এর ভিত্তি</h1>
+<p class="lesson-meta"><span>L05</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ১</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>শেখার সময় থেকেই নিজের কাজ দেখানোর পদ্ধতি: এক লাইনের পরিচয়, কোন platform, চার রকম content, সপ্তাহে দুটো post-এর ছন্দ, আর Claude দিয়ে খসড়া ঠিক করিয়েও লেখা নিজের রাখা।</dd>
+<dt>কেন দরকার</dt><dd>আপনি company-র জন্য custom AI solution বানাতে চান, কিন্তু company আপনাকে চেনে না। সে ভরসা করে কাজের প্রমাণ দেখে। <strong>Personal brand</strong> বলতে এখানে এটুকুই: আপনার profile দেখে একজন অচেনা মানুষ কী বোঝে, আপনি কী পারেন আর কাদের জন্য কাজ করেন। এটা এক দিনে হয় না, প্রতি সপ্তাহে একটু একটু জমে।</dd>
+<dt>কোথায় লাগে</dt><dd>যিনি online দোকানের জন্য কাজ করতে চান, তিনি support আর পণ্যের content নিয়ে বানানো lab দেখান। যিনি হিসাবের firm বা clinic-এর মতো কাগজে ভরা প্রতিষ্ঠানের জন্য কাজ করতে চান, তিনি document থেকে তথ্য বের করার lab দেখান। পদ্ধতি দুই ক্ষেত্রেই এক।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে ৩০–৪০ মিনিট। Lab দ্বিতীয় ভাগে, ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>প্রথম post হবে L02-তে পাওয়া ফল দিয়ে, তাই নতুন API খরচ নেই। Screenshot-এর জন্য script আরেকবার চালালে শুধু সেই এক call-এর খরচ।</dd>
+</dl>
+<p>শুরুতেই একটা কথা। এই lesson-এ follower বাড়ানোর কোনো কৌশল নেই। কে পড়বে আর কতজন পড়বে, তা আপনার হাতে নেই, আর এই course তার কোনো প্রতিশ্রুতি দেয় না। কথা হবে শুধু যা আপনার হাতে আছে তা নিয়ে: যা বানালেন, তা সৎভাবে আর নিয়মিত দেখানো।</p>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L04: Claude Code বলল "feature তৈরি, সব test pass করেছে।" কথাটা মেনে নেওয়ার আগে আপনি কী করবেন?</summary>
+<p>নিজে চালিয়ে দেখবেন, test নিজে চালাবেন, আর diff পড়বেন। সিদ্ধান্ত হয় প্রমাণ দেখে, দাবি শুনে নয়। আজ একই নিয়ম নিজের লেখার উপর খাটাবেন।</p></details>
+<details class="ask"><summary>L02: API-র response-এর কোন তিনটা অংশ আপনি print করে দেখেছিলেন?</summary>
+<p>Content (উত্তরের লেখা), usage (কত token গেল আর কত এল) আর stop reason (model কেন থামল)। Usage থেকেই এক call-এর খরচ হিসাব করেছিলেন। এগুলোই আজকের প্রথম post-এর কাঁচামাল।</p></details>
+<details class="ask"><summary>L01: প্রতিটা ধাপ ছয় কাজে চলে: অনুমান, দেখা, করা, বোঝানো, জমানো, আর শেষে কোনটা? Course-এ সেটা কোন সপ্তাহ থেকে শুরু?</summary>
+<p>দেখানো। শুরু প্রথম সপ্তাহ থেকেই, সপ্তাহে দুটো post। আজ সেই কাজেরই পদ্ধতি শিখবেন।</p></details>
+</section>
+
+<section>
+<h2>কেন শেষে নয়, এখন থেকেই</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>দুজন developer একই ২৮ সপ্তাহের পথে হাঁটছেন, দক্ষতাও সমান। প্রথমজন প্রথম সপ্তাহ থেকে সপ্তাহে দুটো ছোট post দেন। দ্বিতীয়জন ঠিক করেছেন, সব শিখে শেষে একবারে দেখাবেন। সপ্তাহ ১৯-এ একটা company দুজনের profile খুলল। প্রথমজনের কয়টা post জমেছে? আর দ্বিতীয়জনের profile-এ কী দেখা যাবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কয়টা post? আর দ্বিতীয়জনের profile-এ কী?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>প্রথমজনের ৩৮টা (১৯ সপ্তাহ, সপ্তাহে দুটো), প্রতিটায় নিজের বানানো কিছুর ছবি। দ্বিতীয়জনের profile-এ নতুন কিছুই নেই, যদিও তিনিও একই জিনিস পারেন। দক্ষতা বাইরে থেকে দেখা যায় না। দেখা যায় শুধু যা প্রকাশ করেছেন।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>ছয় মাসের কাজ শেষে একটা বিশাল commit-এ তুললে কেউ বুঝবে না ভেতরে কী কী হয়েছে। ছোট ছোট commit-এর history পড়লে বোঝা যায় আপনি কীভাবে ভাবেন, কোথায় ভুল করে শুধরেছেন, আর কতটা নিয়মিত। Post-গুলো আপনার শেখার commit history। পার্থক্য শুধু এই যে এটা সবাই পড়তে পারে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">২৮ সপ্তাহে কী জমে। Slider টেনে সপ্তাহ বদলান।</p>
+<p class="track-label">শেখা আর বানানো (পাঁচ পর্ব)</p>
+<div class="track" style="--cols: 28" role="img" aria-label="পাঁচ পর্ব: সপ্তাহ ১ থেকে ৩, ৪ থেকে ১৬, ১৭ থেকে ১৯, ২০ থেকে ২৬, ২৭ থেকে ২৮"><span class="bar" style="--from: 1; --span: 3">১</span><span class="bar" style="--from: 4; --span: 13">২</span><span class="bar" style="--from: 17; --span: 3">৩</span><span class="bar" style="--from: 20; --span: 7">৪</span><span class="bar" style="--from: 27; --span: 2">৫</span></div>
+<p class="track-label">মাইলফলক (সপ্তাহ ১৯, ২৬, ২৮)</p>
+<div class="track" style="--cols: 28" aria-hidden="true"><span class="bar bar--done" style="--from: 19"></span><span class="bar bar--done" style="--from: 26"></span><span class="bar bar--done" style="--from: 28"></span></div>
+<p class="track-label">দেখানো: এ পর্যন্ত যা প্রকাশ হয়েছে</p>
+<div class="track" style="--cols: 28" aria-hidden="true"><span class="bar bar--accent" id="tl-bar" style="--from: 1; --span: 9">১৮টা post</span></div>
+<label class="control"><span>সপ্তাহ</span><input type="range" id="tl-week" min="1" max="28" step="1" value="9"><output id="tl-week-out">৯</output></label>
+<ul class="hbars">
+<li><span class="hbar-label">এখন থেকে</span><span class="hbar-track"><span class="hbar-fill" id="tl-fill" style="--v: 32"></span></span><span class="hbar-value" id="tl-count">১৮টা</span></li>
+<li><span class="hbar-label">শেষে একবারে</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 0"></span></span><span class="hbar-value">০টা</span></li>
+</ul>
+<div class="out"><p class="out-label">সপ্তাহ <span id="tl-week-2">৯</span>-এ কেউ আপনার profile খুললে</p><p><strong>এখন থেকে দেখালে, এই পর্বে যা জমছে:</strong> <span id="tl-see">RAG শেখার ধাপগুলো, আর সপ্তাহ ৯-এ নিজের document-এর উপর চলা RAG app-এর demo।</span></p><p><strong>শেষে একবারে দেখালে:</strong> <span id="tl-late">কিছুই না। ভেতরে একই জিনিস শিখছেন, কিন্তু বাইরে থেকে দেখার কিছু নেই।</span></p></div>
+<p class="sim-note">Post-এর সংখ্যা সপ্তাহে দুটো ধরে করা হিসাব, কোনো মাপ নয়। কতজন পড়বে বা তাতে কী হবে, এই ছবি তা বলে না।</p>
+<figcaption>"দেখানো" সারির দাগ প্রতি সপ্তাহে এক ঘর বাড়ে। মাইলফলকে পৌঁছানোর দিন আপনার পেছনে থাকে তারিখ সহ কাজের একটা সারি।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>এই course-এর পরিকল্পনা ধরে হিসাব করুন। সপ্তাহ ৩ শেষে ৬টা post, তার মধ্যে নিজের বানানো LLM playground-এর screenshot। সপ্তাহ ৯ শেষে ১৮টা, সাথে নিজের document-এর উপর চলা RAG app-এর demo। সপ্তাহ ১৯ শেষে ৩৮টা। সংখ্যাটা আসল কথা নয়। আসল কথা হলো প্রতিটা post তারিখ সহ একটা প্রমাণ: ওই দিন আপনি ওই জিনিসটা বানিয়েছিলেন।</p>
+<p>আরেকটা লাভ পুরোপুরি আপনার হাতে। যা লিখে বোঝাতে পারেন না, তা এখনো ভালো করে বোঝেননি। প্রতিটা post তাই আরেকবার বোঝানোর পরীক্ষা।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>প্রতিটা lab শেষে Claude Code-এর session-এ দেখানোর মতো জিনিস তৈরিই থাকে: চলা script, chart, diff, terminal-এর output। Content আলাদা করে বানাতে হয় না। Screenshot নিয়ে কয়েক লাইন লিখলেই হয়। তাই lab শেষ হলে session বন্ধ করার আগে ছবিটা নিয়ে নিন।</p>
+</div>
+</section>
+
+<section>
+<h2>এক লাইনের পরিচয়</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা profile-এর প্রথম লাইন: "Passionate developer | AI enthusiast | Lifelong learner"। একজন দোকান-মালিক এটা পড়ে কি বুঝবেন আপনি তাঁর কোন কাজে লাগতে পারেন? লাইনটায় কোন দুটো তথ্য নেই?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোন দুটো তথ্য নেই?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>বুঝবেন না। দুটো তথ্য নেই: আপনি <strong>কাকে</strong> সাহায্য করেন, আর <strong>কোন সমস্যায়</strong>। এক লাইনের পরিচয় মানে এই দুই প্রশ্নের উত্তর, এক বাক্যে।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>"এখানে সব পাওয়া যায়" লেখা সাইনবোর্ড দেখে কেউ থামে না। "মোবাইলের screen বদলানো হয়" দেখে থামে সে-ই, যার screen ভাঙা। সাইনবোর্ড সবার জন্য লেখা হয় না। লেখা হয় তার জন্য, যার ওই জিনিসটা দরকার।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">এক লাইনের পরিচয় বানান। ঘরে নিজের কথা লিখুন, নিচের লাইন সাথে সাথে বদলাবে।</p>
+<p class="track-label"><label for="intro-who">কাদের সাহায্য করবেন? (শেষে "-দের" বা "-কে" রাখুন)</label></p>
+<input class="predict-input" type="text" id="intro-who" value="ছোট online দোকানের মালিকদের">
+<p class="track-label"><label for="intro-problem">কোন কাজে? (শেষে "দিতে", "করতে" বা "কমাতে"-র মতো শব্দ রাখুন)</label></p>
+<input class="predict-input" type="text" id="intro-problem" value="customer-এর প্রশ্নের উত্তর দ্রুত দিতে">
+<label class="control"><span>এখন কোথায় আছেন</span><select id="intro-stage"><option value="learn" selected>শিখছি আর বানাচ্ছি</option><option value="do">অন্যের জন্য করে দিয়েছি</option></select></label>
+<div class="out"><p class="out-label">আপনার এক লাইনের পরিচয়</p><p id="intro-line">AI দিয়ে ছোট online দোকানের মালিকদের customer-এর প্রশ্নের উত্তর দ্রুত দিতে সাহায্য করা শিখছি। যা বানাই, এখানে দেখাই।</p></div>
+<ul>
+<li id="intro-c1" class="verdict--good">✓ কাকে, তা নির্দিষ্ট।</li>
+<li id="intro-c2" class="verdict--good">✓ প্রমাণ চাইবে এমন বড় শব্দ নেই।</li>
+<li id="intro-c3" class="verdict--good">✓ এক নিঃশ্বাসে পড়া যায় (১৮ শব্দ)।</li>
+</ul>
+<p id="intro-note">"শিখছি" রূপটা আজকের জন্য সৎ। অন্তত একজনের জন্য কাজটা করে দেওয়ার পর "সাহায্য করি" লিখবেন।</p>
+<figcaption>"সবাই" বা "expert"-এর মতো শব্দ লিখে দেখুন, পরীক্ষার লাইনগুলো কী বলে। এই তিন পরীক্ষা মোটা দাগের; শেষ বিচার আপনার।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>একই মানুষের তিনটা লাইন:</p>
+<ol>
+<li><strong>চওড়া:</strong> "AI দিয়ে business-এর সমস্যা সমাধান করি।" কাকে? কোন সমস্যা? দুটোই নেই, আর "সমাধান করি" এমন দাবি যার প্রমাণ এখনো নেই।</li>
+<li><strong>আজকের জন্য ঠিক:</strong> "AI দিয়ে ছোট online দোকানের মালিকদের customer-এর প্রশ্নের উত্তর দ্রুত দিতে সাহায্য করা শিখছি। যা বানাই, এখানে দেখাই।"</li>
+<li><strong>প্রথম কাজ করে দেওয়ার পর:</strong> "AI দিয়ে ছোট online দোকানের মালিকদের customer-এর প্রশ্নের উত্তর দ্রুত দিতে সাহায্য করি।"</li>
+</ol>
+<p>ইংরেজিতে একই ছাঁচ: "Learning to help small online shops answer customer questions faster with AI. I share what I build each week." এটা প্রথম খসড়া, চূড়ান্ত নয়। কোন সরু জায়গায় দাঁড়াবেন আর কী offer দেবেন, সেটা L66-এর কাজ, সপ্তাহ ২৭-এ। ততদিনে লাইনটা কয়েকবার বদলাবে, সেটাই স্বাভাবিক।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>এই লাইনটা Claude-কে দেওয়ার মতো সবচেয়ে কাজের context। খসড়া ঠিক করতে দেওয়ার সময় "আমার পাঠক ছোট online দোকানের মালিক" বলে দিলে সে পাঠকের ভাষায় ভাবে, developer-এর ভাষায় নয়। Lab-এ লাইনটা <code>content/profile.md</code>-তে রাখবেন, যাতে প্রতিবার নতুন করে বলতে না হয়।</p>
+</div>
+</section>
+
+<section>
+<h2>কোন platform-এ থাকবেন</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Post-এর জন্য আপনার হাতে সপ্তাহে মোট ৪০ মিনিট। পাঁচটা platform-এ account খুলে সবখানে লিখবেন, নাকি একটায়? আর কোনটায়, তা কী দেখে ঠিক করবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কয়টায়? কী দেখে বাছবেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>একটায়। ৪০ মিনিট পাঁচ ভাগ করলে কোথাও নিয়মিত থাকা যায় না। কোনটায়, তা ঠিক হয় একটা প্রশ্নে: আপনি যাদের জন্য কাজ করতে চান, তারা কোথায় পড়ে?</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>যে হাটে আপনার ক্রেতা আসে, সেখানে একটা দোকান নিয়মিত খোলা রাখা ভালো। পাঁচ হাটে পাঁচটা দোকান মাঝেমধ্যে খুললে কোনো হাটের ক্রেতাই আপনাকে চেনে না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">কোন platform-এ কে পড়ে। একটা বাছুন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="plat" id="pl-linkedin" checked><label for="pl-linkedin">LinkedIn</label>
+<div class="picker-panel"><p><strong>কে পড়ে:</strong> চাকরিজীবী, ব্যবসার মালিক, manager, আর যারা কাজের জন্য লোক বা vendor খোঁজে।</p><p><strong>কী মানায়:</strong> ছবি সহ কয়েক অনুচ্ছেদের লেখা: কী বানালেন, কী শিখলেন।</p><p><strong>কখন বাছবেন:</strong> company-র জন্য কাজ করতে চাইলে শুরুর জন্য ভালো জায়গা।</p></div>
+<input type="radio" name="plat" id="pl-facebook"><label for="pl-facebook">Facebook</label>
+<div class="picker-panel"><p><strong>কে পড়ে:</strong> বাংলাভাষী developer-দের group, আর অনেক ছোট ব্যবসার মালিক, যাঁরা নিজের দোকানের page-ও এখানে চালান।</p><p><strong>কী মানায়:</strong> বাংলায় লেখা, ছবি আর ছোট video।</p><p><strong>কখন বাছবেন:</strong> আপনি যাদের জন্য কাজ করতে চান, তারা স্থানীয় ছোট ব্যবসা হলে।</p></div>
+<input type="radio" name="plat" id="pl-x"><label for="pl-x">X</label>
+<div class="picker-panel"><p><strong>কে পড়ে:</strong> AI নিয়ে কাজ করা developer আর গবেষক, বেশিরভাগ ইংরেজিতে।</p><p><strong>কী মানায়:</strong> কয়েক লাইনের লেখা, সাথে একটা ছবি বা ছোট clip।</p><p><strong>কখন বাছবেন:</strong> অন্য builder-দের সাথে আলাপ করে শিখতে চাইলে।</p></div>
+<input type="radio" name="plat" id="pl-github"><label for="pl-github">GitHub</label>
+<div class="picker-panel"><p><strong>কে পড়ে:</strong> অন্য developer, আর যে আপনার কাজ খুঁটিয়ে যাচাই করতে চায়।</p><p><strong>কী মানায়:</strong> Post নয়, প্রমাণ: code, README, commit history।</p><p><strong>কখন বাছবেন:</strong> সব সময়, দ্বিতীয় ঠিকানা হিসেবে। Post-এ থাকে দাবি, এখানে তার প্রমাণ।</p></div>
+<input type="radio" name="plat" id="pl-site"><label for="pl-site">নিজের site</label>
+<div class="picker-panel"><p><strong>কে পড়ে:</strong> যে আপনার নাম খুঁজে বা link ধরে আসে।</p><p><strong>কী মানায়:</strong> লম্বা লেখা আর case study, যা অনেক দিন পরেও পড়া হবে।</p><p><strong>কখন বাছবেন:</strong> এখনই নয়। Portfolio site বানানো L67-এর কাজ। আপাতত post আর repo-ই যথেষ্ট।</p></div>
+</div>
+<figcaption>এগুলো মোটা দাগের ধরন, মাপা তথ্য নয়। দেশ আর শিল্পভেদে বদলায়, তাই নিচের পাঁচ মিনিটের পরীক্ষাটা নিজে করে নিন।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক আপনি online দোকানের জন্য কাজ করতে চান। পাঁচ মিনিটের পরীক্ষা: এমন তিনজন দোকান-মালিক বা তাঁদের manager-কে খুঁজুন। দেখুন তাঁরা কোথায় নিজে লেখেন আর কোথায় অন্যের লেখায় সাড়া দেন। তিনজনের দুজন যেখানে সক্রিয়, সেটাই আপনার মূল platform। দ্বিতীয় ঠিকানা GitHub, কারণ lab-এর code এমনিতেই সেখানে যাচ্ছে।</p>
+<p><strong>নিয়ম:</strong> একটা মূল platform, একটা প্রমাণের ঠিকানা। সপ্তাহে দুটোর ছন্দ অভ্যাস হওয়ার আগে তৃতীয় কিছু নয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>কখনো দ্বিতীয় platform-এ একই লেখা দিতে হলে Claude-কে দিয়ে সেটা ওই জায়গার মাপে ছোট করিয়ে নেওয়া যায়। কিন্তু কোন platform, তা Claude ঠিক করে দিতে পারে না। জিজ্ঞেস করলে সে একটা উত্তর দেবে, তবে সেটা সাধারণ ধারণা থেকে বলা। আপনার পাঠক কোথায় পড়ে, তা সে দেখেনি। ওই তথ্য উপরের পরীক্ষা করে আপনাকেই আনতে হবে।</p>
+</div>
+</section>
+
+<section>
+<h2>চার রকম content আর একটা ভালো post</h2>
+<p><strong>Content</strong> মানে যা আপনি প্রকাশ করেন: লেখা, ছবি, ছোট video। একবারে প্রকাশ করা একটা টুকরোই একটা <strong>post</strong>।</p>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>L02-তে আপনি প্রথম API call করেছেন, response-এর অংশগুলো print করেছেন, আর ভুল key দিয়ে error দেখেছেন। এই এক lab থেকে কয়টা আলাদা post হতে পারে বলে মনে হয়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কয়টা? কোনগুলো?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>অন্তত চারটা, কারণ একই ফল চার দিক থেকে দেখানো যায়: কী বানালাম, কী শিখলাম, আগে-পরে, ছোট demo। নিচে চারটারই নমুনা আছে।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>একটা ক্রিকেট ম্যাচ থেকে পত্রিকা চার রকম জিনিস বানায়: scorecard (কী হল), বিশ্লেষণ (কী বোঝা গেল), আগের ম্যাচের সাথে তুলনা, আর highlights-এর video। ম্যাচ কিন্তু একটাই।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটাই lab-এর ফল (L02-এর প্রথম API call), চার রকম content। একটা রকম বাছুন।</p>
+<div class="picker" style="--picker-cols: 4">
+<input type="radio" name="kind" id="k-built"><label for="k-built">কী বানালাম</label>
+<div class="picker-panel"><p><strong>কী দেখায়:</strong> একটা জিনিস আজ চলছে, যা গতকাল ছিল না।</p><p><strong>কখন বাছবেন:</strong> lab-এ নতুন কিছু তৈরি হলে। সবচেয়ে সহজ রকম এটাই।</p><p><strong>L02 থেকে নমুনা:</strong> "ছোট একটা Python script বানালাম। সে Claude-কে একটা প্রশ্ন পাঠায়, আর উত্তরের সাথে token-এর হিসাব ছাপে।"</p><p><strong>ছবি:</strong> terminal-এ script-এর output।</p></div>
+<input type="radio" name="kind" id="k-learned" checked><label for="k-learned">কী শিখলাম</label>
+<div class="picker-panel"><p><strong>কী দেখায়:</strong> আপনার ধারণা কোথায় বদলাল।</p><p><strong>কখন বাছবেন:</strong> অনুমান ভুল হলে, বা কিছু অবাক করলে।</p><p><strong>L02 থেকে নমুনা:</strong> "ভাবতাম API শুধু উত্তরটা ফেরত দেয়। আসলে সাথে আসে usage আর stop reason: কত token গেল আর এল, আর model কেন থামল।"</p><p><strong>ছবি:</strong> response-এর ওই দুই অংশ দাগ দিয়ে চিহ্নিত।</p></div>
+<input type="radio" name="kind" id="k-before"><label for="k-before">আগে-পরে</label>
+<div class="picker-panel"><p><strong>কী দেখায়:</strong> একটা জিনিস বদলালে ফল কীভাবে বদলায়।</p><p><strong>কখন বাছবেন:</strong> lab-এর "একটা জিনিস বদলান" ধাপের পর। প্রতিটা lab-এ এই ধাপ আছে।</p><p><strong>L02 থেকে নমুনা:</strong> "একই script দুইবার চালালাম। ঠিক key-তে উত্তর এল। ভুল key-তে error এল, আর error নিজেই বলে দিল সমস্যা কোথায়।"</p><p><strong>ছবি:</strong> দুই output পাশাপাশি।</p></div>
+<input type="radio" name="kind" id="k-demo"><label for="k-demo">ছোট demo</label>
+<div class="picker-panel"><p><strong>কী দেখায়:</strong> জিনিসটা সত্যিই চলে।</p><p><strong>কখন বাছবেন:</strong> নড়াচড়া আছে এমন কিছু বানালে: playground, chat, agent।</p><p><strong>L02 থেকে নমুনা:</strong> ৩০ সেকেন্ডের screen recording: command দিলেন, উত্তর এল, নিচে token-এর হিসাব।</p><p><strong>ছবি:</strong> recording নিজেই। কথা না বললেও চলে, নিচে দুই লাইন লিখে দিন।</p></div>
+</div>
+<figcaption>রকম বদলায়, কিন্তু কাঁচামাল একই: নিজের lab-এ যা সত্যিই ঘটেছে।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">একটা ভালো post-এর ছয় অংশ ("কী শিখলাম" রকমের নমুনা)। প্রতিটা লাইনের পাশে তার কাজ।</p>
+<dl class="annotated annotated--prose">
+<dt>আজ প্রথমবার code থেকে Claude-কে প্রশ্ন পাঠালাম। উত্তরের সাথে এমন দুটো জিনিস এল, যা chat-এ কখনো চোখে পড়েনি।</dt><dd><strong>১. প্রথম লাইন।</strong> কী করলেন আর কেন পড়া উচিত, এক নিঃশ্বাসে। ভূমিকা বা নিজের গুণগান নয়।</dd>
+<dt>AI engineering শিখছি, এটা সপ্তাহ ১। ছোট একটা Python script Claude API-তে একটা প্রশ্ন পাঠায়।</dt><dd><strong>২. প্রসঙ্গ।</strong> আপনি কোথায় আছেন। "শিখছি" শব্দটা সৎ, আর পাঠক জানে কী আশা করবে।</dd>
+<dt>উত্তরের সাথে এল usage: input ২১ token, output ৬৪ token। আর stop reason: model কেন থামল।</dt><dd><strong>৩. একটা আসল সংখ্যা।</strong> নিজের lab থেকে নেওয়া। সংখ্যা থাকলে কথাটা দাবি থেকে প্রমাণ হয়।</dd>
+<dt>[ছবি: terminal-এ script-এর output, API key ঢাকা]</dt><dd><strong>৪. ছবি।</strong> যা বানিয়েছেন তার screenshot। ছবি ছাড়া post শুধু কথা।</dd>
+<dt>অবাক হলাম: প্রতিটা call-এর খরচ হিসাব করা যায়, কারণ token গোনা থাকে।</dt><dd><strong>৫. কী শিখলেন।</strong> একটাই কথা, নিজের ভাষায়। পাঠকের মনে এটাই থাকে।</dd>
+<dt>পরের ধাপ: token জিনিসটা আসলে কী, তা নিজের playground-এ দেখব।</dt><dd><strong>৬. পরের ধাপ।</strong> পাঠক বোঝে আপনি থেমে নেই।</dd>
+</dl>
+<p class="sim-note">Post-এর দুটো সংখ্যা (২১ আর ৬৪) নমুনা, মাপা নয়। আপনার post-এ বসবে L02-এর lab-এ নিজের terminal-এ দেখা সংখ্যা।</p>
+<figcaption>যা এই post-এ নেই, সেটাও দেখুন: কোনো পদবি নেই, hashtag-এর সারি নেই, "follow করুন" নেই।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>সপ্তাহে দুটো post মানে চার রকমের যেকোনো দুটো। সপ্তাহ ১-এ: L02 থেকে "কী শিখলাম" (উপরের নমুনা), আর L04 থেকে "আগে-পরে" (অস্পষ্ট brief আর পরিষ্কার brief-এর ফল পাশাপাশি)। সপ্তাহ ২-এ playground-এর প্রথম tab থেকে "ছোট demo"। রকম ঘুরিয়ে দিলে লেখা একঘেয়ে হয় না, আর প্রতিবার শূন্য থেকে ভাবতেও হয় না।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Lab-এর শেষে Claude Code-কে বলতে পারেন: "এই session-এ কী বানালাম, কোন সংখ্যা পেলাম, আর কোথায় আমার অনুমান ভুল ছিল, তার তালিকা দাও। শুধু যা সত্যিই ঘটেছে।" এটা post নয়, post-এর কাঁচামাল। তালিকা থেকে একটা জিনিস বেছে লেখাটা আপনি লিখবেন।</p>
+</div>
+</section>
+
+<section>
+<h2>সপ্তাহে দুটো post-এর ছন্দ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>কোনটা বেশি দিন টিকবে বলে মনে হয়? (ক) প্রতিদিন একটা post, (খ) সপ্তাহে দুটো, আগে থেকে ঠিক করা দুই দিনে, (গ) যেদিন ইচ্ছা হবে সেদিন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(খ)। প্রতিদিন লিখতে গেলে শেখার সময়ে টান পড়ে। "ইচ্ছা হলে" মানে বেশিরভাগ সময় কখনোই নয়। সপ্তাহে দুটো মানে মোট ৪০ মিনিট, যা দিনে ২–৩ ঘণ্টার পড়া আর lab-এর পাশে চালানো যায়।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>সপ্তাহে তিন দিন আধঘণ্টা হাঁটা মাসে একদিন পাঁচ ঘণ্টা হাঁটার চেয়ে বেশি কাজের, আর বেশি দিন টেকে। লেখার বেলায়ও ছোট আর নিয়মিত জেতে।</p>
+</div>
+<p>এরপর থেকে প্রতিটা lesson-এর শেষ অংশের নাম <strong>"দেখানো"</strong>। সেখানে তিনটা জিনিস থাকে: কোন ছবি দেবেন, কোন একটা কথা বলার মতো, আর প্রথম লাইনের নমুনা বাংলায় আর ইংরেজিতে। ওটা ছাঁচ, তৈরি লেখা নয়। ব্যবহারের নিয়ম তিনটা:</p>
+<ol>
+<li>ছবিটা নিজের lab থেকে নিন, lesson-এর ছবি থেকে নয়।</li>
+<li>"বলার মতো কথা"-র জায়গায় নিজের আসল ফল বসান। আপনার ফল lesson-এর কথার সাথে না মিললে সেটাই বেশি ভালো post।</li>
+<li>সব lesson থেকে post হবে না। সপ্তাহে তিন থেকে পাঁচটা "দেখানো" পাবেন; যে দুটোর ফল আপনাকে সবচেয়ে অবাক করেছে, সে দুটো বাছুন।</li>
+</ol>
+<figure class="visual">
+<p class="visual-title">এক সপ্তাহের ছন্দ আর এক post-এর ২০ মিনিট</p>
+<p class="track-label">সপ্তাহের সাত দিন</p>
+<div class="track" style="--cols: 7" role="img" aria-label="সপ্তাহের সাত দিন। Post-এর জন্য দুটো দিন ঠিক করা: এই নমুনায় দিন ৩ আর দিন ৬।"><span class="bar" style="--from: 1">১</span><span class="bar" style="--from: 2">২</span><span class="bar" style="--from: 3">৩</span><span class="bar" style="--from: 4">৪</span><span class="bar" style="--from: 5">৫</span><span class="bar" style="--from: 6">৬</span><span class="bar" style="--from: 7">৭</span></div>
+<p class="track-label">Post-এর দুই দিন (কোন দুই দিন, তা আপনি ঠিক করবেন)</p>
+<div class="track" style="--cols: 7" aria-hidden="true"><span class="bar bar--accent" style="--from: 3">post ১</span><span class="bar bar--accent" style="--from: 6">post ২</span></div>
+<p class="track-label">এক post-এর ২০ মিনিট কোথায় যায়</p>
+<div class="meter" role="img" aria-label="ছবি ৩ মিনিট, নিজের খসড়া ১০ মিনিট, Claude দিয়ে আঁটসাঁট করা ৪ মিনিট, প্রকাশ আর খাতা ৩ মিনিট"><span class="meter-seg" style="--v: 3">ছবি ৩</span><span class="meter-seg meter-seg--accent" style="--v: 10">নিজের খসড়া ১০</span><span class="meter-seg" style="--v: 4">আঁটসাঁট ৪</span><span class="meter-seg meter-seg--done" style="--v: 3">প্রকাশ ৩</span></div>
+<ol class="flow">
+<li class="flow-mine">"দেখানো" খুলে ছবি নেওয়া<span class="flow-who">আপনি, ৩ মিনিট</span></li>
+<li class="flow-mine">খসড়া লেখা<span class="flow-who">আপনি, ১০ মিনিট</span></li>
+<li>আঁটসাঁট করা<span class="flow-who">Claude; কোনটা থাকবে তা আপনি ঠিক করেন, ৪ মিনিট</span></li>
+<li class="flow-mine">প্রকাশ, তারপর খাতায় এক লাইন<span class="flow-who">আপনি, ৩ মিনিট</span></li>
+</ol>
+<p class="sim-note">মিনিটের ভাগটা প্রস্তাব, মাপা নয়। প্রথম কয়েকটা post-এ বেশি সময় লাগা স্বাভাবিক।</p>
+<figcaption>চার ধাপের তিনটা আপনার। অর্ধেক সময় যায় নিজে খসড়া লিখতে, আর সেটাই হওয়া উচিত।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>সপ্তাহ ২-এ চারটা lesson (L06 থেকে L09), তাই "দেখানো" অংশও চারটা। ধরা যাক দিন ৩-এ এসে L06 আর L07 শেষ। দুটোর মধ্যে যেটার ফল বেশি অবাক করেছে, সেটা থেকে post ১। দিন ৬-এ L08 আর L09-এর একটা থেকে post ২। বাকি দুটো "দেখানো" পড়ে থাকল, তাতে ক্ষতি নেই। আর কোনো সপ্তাহে একটাও না হলে পরের সপ্তাহে চারটা লিখে পোষাতে যাবেন না। আবার দুটোয় ফিরুন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>"দেখানো" ধাপটাকে lab-এরই শেষ অংশ ধরুন, আলাদা কাজ নয়। Lab-এর session খোলা থাকতেই ছবি নিন আর খসড়া লিখে ফেলুন, কারণ তখন সব মাথায় তাজা। প্রতিটা post-এর পর <code>content/log.md</code>-তে এক লাইন লিখুন: কী, কবে, কোথায়। মাস শেষে এই খাতা খুললেই দেখবেন ছন্দ আছে কি না।</p>
+</div>
+</section>
+
+<section>
+<h2>Claude আঁটসাঁট করবে, গলা আর দাবি আপনার</h2>
+<p>দুটো শব্দ আগে ঠিক করে নিই। <strong>নিজের গলা</strong> মানে আপনি যেভাবে কথা বলেন: কোন শব্দ বাছেন, কতটা সোজাসুজি বলেন, কোথায় অবাক হন। <strong>আঁটসাঁট করা</strong> মানে বানান ঠিক করা, বাড়তি শব্দ ফেলা, লম্বা বাক্য ভাঙা। নতুন কিছু যোগ করা এর মধ্যে পড়ে না।</p>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আজ আপনার হাতে আছে একটা script, যা Claude API-তে একটা call করে। নিচের কোন বাক্যটা আপনি আজ লিখতে পারেন? (ক) "AI engineer হিসেবে production-মানের LLM integration বানাই।" (খ) "AI engineering শিখছি। আজ প্রথম API call করলাম, input গেল ২১ token।" (গ) "আমার বানানো AI solution ব্যবসার খরচ কমায়।"</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(খ)। পরীক্ষাটা সরল: কেউ "দেখান তো" বললে দেখাতে পারবেন? (খ)-র প্রমাণ আপনার terminal-এ আছে। (ক) আর (গ)-র প্রমাণ এখনো কোথাও নেই।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>পত্রিকার সম্পাদক বানান ঠিক করেন, লম্বা বাক্য কাটেন। কিন্তু সাংবাদিক যা দেখেননি, সম্পাদক তা খবরে যোগ করেন না। আর খবরের নিচে নামটা সাংবাদিকেরই থাকে। এখানে Claude সম্পাদক, আপনি সাংবাদিক।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই খসড়া, তিন রূপ। একটা একটা করে খুলে মিলিয়ে দেখুন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="voice" id="v-mine" checked><label for="v-mine">আপনার খসড়া</label>
+<div class="picker-panel"><p>"আজকে আমি প্রথমবারের মতো code থেকে Claude API-তে একটা call করলাম এবং দেখলাম যে উত্তরের সাথে usage বলে একটা জিনিস আসে যেটার মধ্যে token-এর হিসাব থাকে। ব্যাপারটা আমার কাছে বেশ মজার লাগল, কারণ এটা দিয়ে খরচ বের করা যায়, মানে খরচের হিসাবটা বের করা যায়।"</p><p>লম্বা, একটা কথা দুবার আছে। কিন্তু প্রতিটা কথা সত্য, আর শব্দগুলো আপনার।</p></div>
+<input type="radio" name="voice" id="v-tight"><label for="v-tight">আঁটসাঁট করা</label>
+<div class="picker-panel"><p>"আজ প্রথমবার code থেকে Claude API-তে call করলাম। উত্তরের সাথে usage বলে একটা জিনিস আসে, তাতে token-এর হিসাব থাকে। বেশ মজার লাগল, কারণ এটা দিয়ে খরচ বের করা যায়।"</p><p><strong>যা বদলাল:</strong> এক লম্বা বাক্য ভেঙে দুটো হল, দুবার বলা কথা একবার হল, বাড়তি শব্দ গেল। <strong>যা বদলায়নি:</strong> তথ্য, আর "মজার লাগল" কথাটা।</p><p><span class="verdict--good">✓ গলা আছে, নতুন কোনো দাবি নেই।</span></p></div>
+<input type="radio" name="voice" id="v-gloss"><label for="v-gloss">"আকর্ষণীয়" করা</label>
+<div class="picker-panel"><p>"<ins>AI-এর জগতে আমার যাত্রা শুরু হল!</ins> Claude API-র সাথে <ins>production-মানের integration সফলভাবে তৈরি করেছি</ins>, <ins>যা যেকোনো ব্যবসার খরচ অনেকখানি কমাতে পারে</ins>। <ins>#AI #LLM #AIExpert</ins>"</p><p><strong>যা যোগ হল (নিচে দাগ দেওয়া):</strong> শুরুতে একটা ফাঁপা ঘোষণা। তারপর তিনটা দাবি: একটা script হয়ে গেল "production-মানের integration", এল একটা না-মাপা ফল, আর hashtag-এ এল এমন পদবি যা আপনার এখনো নেই। <strong>যা হারাল:</strong> usage-এ token-এর হিসাব থাকার কথা, আর আপনার "মজার লাগল"।</p><p><span class="verdict--bad">✗ এটা আর আপনার লেখা নয়, আর এর তিনটা দাবি আপনি দেখাতে পারবেন না।</span></p></div>
+</div>
+<p class="sim-note">তিনটা রূপই এই lesson-এর জন্য লেখা নমুনা, কোনো model-এর আসল output নয়। Claude আপনার খসড়ায় কী করে, তা lab-এ নিজের চোখে দেখবেন আর গুনবেন।</p>
+</figure>
+<figure class="visual">
+<p class="visual-title">একই ঘটনা, সৎ দাবি আর বাড়িয়ে বলা পাশাপাশি</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>যা সত্যিই হয়েছে</th><th><span class="verdict--good">✓ সৎ দাবি</span></th><th><span class="verdict--bad">✗ বাড়িয়ে বলা</span></th></tr></thead>
+<tbody>
+<tr><td>Course-এর সপ্তাহ ১ চলছে</td><td>"AI engineering শিখছি, সপ্তাহ ১"</td><td>"AI engineer", "AI expert"</td></tr>
+<tr><td>একটা script, একটা API call</td><td>"প্রথম API call করলাম"</td><td>"LLM integration বানাই"</td></tr>
+<tr><td>নিজের ১০টা প্রশ্নে পরীক্ষা, ৮টা ঠিক</td><td>"আমার ১০টা প্রশ্নের ৮টায় ঠিক উত্তর এল"</td><td>"৮০% নির্ভুল chatbot"</td></tr>
+<tr><td>নিজের জন্য বানানো demo</td><td>"নিজের project-এ পরীক্ষা করেছি"</td><td>"Client-এর জন্য বানিয়েছি"</td></tr>
+<tr><td>Code লিখেছে Claude Code; brief আর যাচাই আপনার</td><td>"Claude Code দিয়ে বানিয়েছি। কী চাই তা আমি ঠিক করেছি, ফল আমি যাচাই করেছি।"</td><td>"পুরোটা নিজে হাতে লিখেছি"</td></tr>
+</tbody></table></div>
+<p class="sim-note">তৃতীয় সারির ১০ আর ৮ বোঝানোর জন্য ধরে নেওয়া সংখ্যা।</p>
+<figcaption>দাবির তিন পরীক্ষা: কেউ চাইলে দেখাতে পারবেন? সংখ্যার পাশে লেখা আছে কিসের উপর মাপা? "শিখছি" আর "করি"-র মধ্যে ঠিকটা বেছেছেন?</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Lab-এ Claude-কে যে brief দেবেন, তার মূল তিন কথা: "আমার শব্দ আর বলার ধরন রাখো। শুধু বানান, পুনরাবৃত্তি আর লম্বা বাক্য ঠিক করো। আমি লিখিনি এমন কোনো দাবি, সংখ্যা বা বিশেষণ যোগ কোরো না; সন্দেহ হলে আমাকে প্রশ্ন করো।"</p>
+<p>ক্রমটাও জরুরি: আগে আপনি লেখেন, পরে Claude ছাঁটে। উল্টোটা করলে (Claude লেখে, আপনি একটু বদলান) লেখায় আপনার গলা থাকে না। তখন কোন দাবি কোথা থেকে এল, তা আপনি নিজেও জানেন না।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>L04-এ শিখেছেন Claude-এর দাবি যাচাই করতে। এখানে যাচাই করবেন Claude-এর হাত ঘুরে আসা নিজের দাবি। সে যা ফেরত দেয়, তা diff-এর মতো পড়ুন: কোন শব্দ গেল, কোন শব্দ এল। নতুন আসা প্রতিটা বিশেষণ আর সংখ্যায় থামুন আর নিজেকে জিজ্ঞেস করুন: এটা কি আমি বলেছিলাম?</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<ul>
+<li><strong>"আরেকটু শিখে তারপর লিখব।"</strong> দেখানোর বিষয় শেষ হওয়া দক্ষতা নয়, এগোনো। সপ্তাহ ১-এর post সপ্তাহ ১-এই লেখা যায়, আর তখনই লেখা সবচেয়ে সহজ।</li>
+<li><strong>সবার জন্য লেখা।</strong> "AI নিয়ে আগ্রহী সবাই" কোনো পাঠক নয়। এক লাইনের পরিচয়ে যাকে বেছেছেন, তার জন্য লিখুন।</li>
+<li><strong>পাঁচ platform-এ একসাথে শুরু করা।</strong> সময় ভাগ হয়ে যায়, কোনোটাই নিয়মিত থাকে না। একটা মূল platform, একটা প্রমাণের ঠিকানা।</li>
+<li><strong>ছবিতে গোপন তথ্য রয়ে যাওয়া।</strong> Publish-এর আগে screenshot বড় করে দেখুন: API key, <code>.env</code>-এর লেখা, কারো নাম বা ফোন নম্বর আছে কি না। থাকলে ঢেকে নতুন ছবি নিন।</li>
+<li><strong>Claude-কে দিয়ে পুরো post লেখানো।</strong> "L02 নিয়ে একটা post লিখে দাও" বললে একটা লেখা পাবেন, কিন্তু তাতে আপনার ভুল অনুমান, আপনার অবাক হওয়া আর আপনার গলা থাকবে না।</li>
+<li><strong>AI-এর হাত ঘুরে আসা লেখা না পড়ে publish করা।</strong> যা খুঁজবেন: আপনি করেননি এমন দাবি ("production-ready", "expert"), আপনি মাপেননি এমন সংখ্যা, বড় বড় বিশেষণ, hashtag-এর সারি, আর আপনার অবাক হওয়ার কথাটা বাদ পড়ল কি না।</li>
+<li><strong>ছোট পরীক্ষার ফলকে বড় সত্য বানানো।</strong> "আমার ১০টা বাক্যে এমন হল" আর "সব সময় এমন হয়" এক কথা নয়। সংখ্যার পাশে লিখুন কিসের উপর মাপা।</li>
+<li><strong>Like আর follower গোনা।</strong> ওগুলো আপনার হাতে নেই, আর শুরুতে পাঠক কম থাকাই স্বাভাবিক। যা আপনার হাতে, তা-ই গুনুন: এ সপ্তাহে দুটো হল কি না।</li>
+</ul>
+<div class="next-step">
+<p><strong>এবার দ্বিতীয় ভাগ: lab আর যাচাই।</strong> সেখানে নিজের এক লাইনের পরিচয় লিখবেন, profile ঠিক করবেন, L02-এর প্রথম API call নিয়ে প্রথম post publish করবেন, আর content-এর খাতা শুরু করবেন।</p>
+<p><a href="L05-learning-in-public-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  var bn = function (n) { return String(n).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); };
+  var stages = [
+    [1, "প্রথম API call আর Claude Code দিয়ে কাজের পদ্ধতি নিয়ে দুটো post। ছোট, কিন্তু শুরুটা দেখা যাচ্ছে।"],
+    [2, "নিজের LLM playground-এর tab-গুলোর screenshot: token, embedding, attention, sampling।"],
+    [4, "নিজের বানানো chat, prompt-এর আগে-পরে তুলনা, আর সপ্তাহ ৫-এ প্রথম project।"],
+    [6, "RAG শেখার ধাপগুলো, আর সপ্তাহ ৯-এ নিজের document-এর উপর চলা RAG app-এর demo।"],
+    [10, "Tool, agent আর harness-এর পরীক্ষা, আর সপ্তাহ ১৩-তে নিজের harness-এ চলা support agent।"],
+    [14, "Eval-এর সংখ্যা সহ post, নিজের app-এর security review, আর deploy।"],
+    [17, "Company-র সমস্যা বোঝা আর solution design নিয়ে লেখা। সপ্তাহ ১৯-এ প্রথম মাইলফলক: একটা পূর্ণ proposal।"],
+    [20, "Fine-tuning আর optimization-এর পরীক্ষা, আর সপ্তাহ ২৪-এ নিজের fine-tune করা model।"],
+    [25, "Capstone তৈরির ধাপগুলো। সপ্তাহ ২৬-এ দ্বিতীয় মাইলফলক: একটা company-র জন্য পুরো solution।"],
+    [27, "Offer, portfolio আর case study। সপ্তাহ ২৮-এ তৃতীয় মাইলফলক: নিজের business চালুর kit।"]
+  ];
+  var week = document.getElementById("tl-week"), bar = document.getElementById("tl-bar");
+  function set(id, text) { document.getElementById(id).textContent = text; }
+  function draw() {
+    var w = Number(week.value), posts = w * 2, seen = stages[0][1];
+    stages.forEach(function (stage) { if (w >= stage[0]) seen = stage[1]; });
+    bar.style.setProperty("--span", w);
+    bar.textContent = w >= 6 ? bn(posts) + "টা post" : "";
+    document.getElementById("tl-fill").style.setProperty("--v", Math.round(posts / 56 * 100));
+    set("tl-week-out", bn(w));
+    set("tl-week-2", bn(w));
+    set("tl-count", bn(posts) + "টা");
+    set("tl-see", seen);
+    set("tl-late", w < 28 ? "কিছুই না। ভেতরে একই জিনিস শিখছেন, কিন্তু বাইরে থেকে দেখার কিছু নেই।" : "এখন লেখা শুরু। কাজ সব আছে, কিন্তু ২৮ সপ্তাহ ধরে এগোনোর তারিখ সহ কোনো চিহ্ন নেই।");
+  }
+  week.addEventListener("input", draw);
+  draw();
+
+  var who = document.getElementById("intro-who"), problem = document.getElementById("intro-problem"), stage = document.getElementById("intro-stage");
+  var wide = /সবাই|সবার|সকল|সব ধরনের|যে কেউ|যেকোনো|everyone|anyone/i;
+  var big = /expert|বিশেষজ্ঞ|সেরা|best|গ্যারান্টি|guarantee|এক নম্বর|#1|১০০%|100%/i;
+  function mark(id, ok, good, bad) {
+    var el = document.getElementById(id);
+    el.className = ok ? "verdict--good" : "verdict--bad";
+    el.textContent = ok ? "✓ " + good : "✗ " + bad;
+  }
+  function drawIntro() {
+    var w = who.value.trim(), p = problem.value.trim(), doing = stage.value === "do";
+    var line = "AI দিয়ে " + (w || "[কাদের]") + " " + (p || "[কোন কাজে]") + (doing ? " সাহায্য করি।" : " সাহায্য করা শিখছি। যা বানাই, এখানে দেখাই।");
+    var words = line.split(/\s+/).length;
+    document.getElementById("intro-line").textContent = line;
+    mark("intro-c1", w !== "" && !wide.test(w), "কাকে, তা নির্দিষ্ট।", "কাকে, তা এখনো চওড়া। এক ধরনের মানুষ বা ব্যবসা বাছুন।");
+    mark("intro-c2", !big.test(w + " " + p), "প্রমাণ চাইবে এমন বড় শব্দ নেই।", "বড় শব্দ আছে। কেউ প্রমাণ চাইলে দেখাতে পারবেন?");
+    mark("intro-c3", words <= 22, "এক নিঃশ্বাসে পড়া যায় (" + bn(words) + " শব্দ)।", "লম্বা হয়ে গেছে (" + bn(words) + " শব্দ)। ২২ শব্দের মধ্যে আনুন।");
+    document.getElementById("intro-note").textContent = doing ? "\"সাহায্য করি\" একটা দাবি। অন্তত একজনের জন্য কাজটা সত্যিই করে দিয়ে থাকলে তবেই এই রূপ লিখুন।" : "\"শিখছি\" রূপটা আজকের জন্য সৎ। অন্তত একজনের জন্য কাজটা করে দেওয়ার পর \"সাহায্য করি\" লিখবেন।";
+  }
+  [who, problem, stage].forEach(function (el) { el.addEventListener("input", drawIntro); });
+  drawIntro();
+})();
+</script>
+</body>
+</html>
