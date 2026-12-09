@@ -10,6 +10,8 @@ import { DEPTH_LABEL, root } from "./course.mjs";
 import { bn, escapeHtml, weeksLabel } from "./text.mjs";
 
 const APP_NAME = "AI Engineering শেখার পথ";
+// The label under the icon on the phone. Kept in English so it is easy to find in the app list.
+const APP_SHORT_NAME = "AI Engineering";
 const APP_SHELL = [
   "index.html",
   "reader.html",
@@ -95,6 +97,16 @@ export function renderHome(course, themeColor) {
         <h1>${APP_NAME}</h1>
         <p class="home-summary">পড়ার জন্য তৈরি ${bn(ready)}টা ধাপ। <span id="done-count"></span></p>
         <button class="app-btn" id="install" type="button" hidden>App হিসেবে install করুন</button>
+        <details class="help">
+          <summary>Install করার পর app খুঁজে পাচ্ছেন না?</summary>
+          <ul>
+            <li>App-এর নাম "${APP_SHORT_NAME}", icon বেগুনি রঙের। Home screen-এ না থাকলে phone-এর সব app-এর তালিকায় নাম লিখে খুঁজুন।</li>
+            <li>Install হতে এক-দুই মিনিট লাগতে পারে। ততক্ষণ notification-এ install চলার খবর দেখায়।</li>
+            <li>Xiaomi, Redmi, POCO, Vivo, Oppo বা Realme phone-এ Chrome-কে home screen-এ shortcut বসানোর অনুমতি দিতে হতে পারে: phone-এর Settings থেকে Apps, Chrome, Permissions-এ গিয়ে "Home screen shortcuts" চালু করুন, তারপর আবার install করুন। নামটা phone ভেদে একটু আলাদা হয়।</li>
+            <li>Link-টা Chrome-এ খুলুন। Facebook বা Messenger-এর ভেতরের browser থেকে install হয় না।</li>
+            <li>Install ছাড়াও চলে: এই পাতাটা Chrome-এ bookmark করে রাখলেই পড়া যায়।</li>
+          </ul>
+        </details>
       </header>
 
       <section class="resume" id="resume" hidden>
@@ -120,7 +132,7 @@ export function renderManifest(themeColor) {
   const icon = (size, purpose) => ({ src: `app/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose });
   const manifest = {
     name: APP_NAME,
-    short_name: "AI শেখা",
+    short_name: APP_SHORT_NAME,
     lang: "bn",
     start_url: "./index.html",
     scope: "./",

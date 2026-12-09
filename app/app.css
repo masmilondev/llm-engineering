@@ -36,6 +36,25 @@
   margin-top: 0.9rem;
 }
 
+.help {
+  margin-top: 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.help > summary {
+  cursor: pointer;
+}
+
+.help ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.help li + li {
+  margin-top: 0.4rem;
+}
+
 .resume {
   margin-top: 1.5rem;
   padding: 0.9rem 1.2rem 1rem;
@@ -158,6 +177,7 @@
 .reader {
   display: flex;
   flex-direction: column;
+  height: 100vh; /* for browsers that do not know dvh; without a height the lesson frame collapses */
   height: 100dvh;
 }
 
