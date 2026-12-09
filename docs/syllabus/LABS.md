@@ -55,3 +55,10 @@ Later steps use `lab/<ID>-<slug>/`.
 - Asks Claude Code to print or plot something the reader can look at, and to say how to run it.
 - Tells Claude Code what it must not invent: the reader's data, prices, results.
 - Ends with checks the reader does themself, not checks that Claude reports.
+
+## Hardware for the special tracks (weeks 29 to 40)
+
+- The multimodal track (L70–L76) needs only the PC's GPU and a phone for photos, recordings and video.
+- The physical AI track (L85–L92) needs parts the reader buys: an ESP32 development board, a few sensors (temperature, vibration, current, distance), a small relay or lamp, and a Raspberry Pi with a camera. Every hardware lab lists its parts with an approximate local price, which the reader checks before buying.
+- Low voltage only. No lab has the reader work on mains wiring; anything on mains power is a job for a qualified electrician, and the lesson says so.
+- Claude Code writes the firmware; the reader flashes it and checks the readings against something they can observe.

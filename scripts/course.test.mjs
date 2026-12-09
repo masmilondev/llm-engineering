@@ -76,3 +76,9 @@ test("title, depth and missing-step differences with the roadmap are reported", 
     /missing from progress\.mjs/,
   );
 });
+
+test("project ids may have two digits", () => {
+  assert.deepEqual(parseRoadmapSteps("### P10: Project: pilot (গভীর)"), [{ id: "P10", title: "Project: pilot", depthLabel: "গভীর" }]);
+  const course = courseWith({ id: "P10" });
+  assert.deepEqual(findDataProblems(course, everyFileExists), []);
+});

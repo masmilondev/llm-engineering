@@ -1,4 +1,4 @@
-# AI Engineering শেখার Roadmap (Claude Code দিয়ে কাজ করা developer-এর জন্য, ২৮ সপ্তাহ)
+# AI Engineering শেখার Roadmap (Claude Code দিয়ে কাজ করা developer-এর জন্য: মূল course ২৮ সপ্তাহ, বিশেষ track ১২ সপ্তাহ)
 
 > **নতুন Claude session:** এই ফাইলটাই নির্দেশনা। "Lesson লেখার নিয়ম" অংশ মেনে
 > `docs/syllabus/progress.mjs`-এর প্রথম `pending` ধাপটা লিখুন। পুরো course নতুন করে plan করবেন না।
@@ -6,11 +6,12 @@
 ## লক্ষ্য
 
 - **কে:** একজন developer, যিনি Claude Code দিয়ে production-মানের software বানান। LLM-এর ভেতরের কাজ তাঁর কাছে নতুন। মুখস্থ করে নয়, বানিয়ে শেখেন।
-- **পরিধি:** AI engineering-এর পুরোটা: তৈরি model-এর উপর app আর agent বানানো, agent চালানোর harness, model নিজের মতো করে নেওয়া (fine-tuning, distillation), দ্রুত আর সস্তা করা (optimization), আর একটা company-র জন্য custom solution বানিয়ে চালু করে দেওয়া (forward deployed engineering)। সাথে নানা industry-র আসল use case, নিজে idea বের করা, নিজের কাজ দেখানো আর নিজের business শুরু করা।
+- **পরিধি:** AI engineering-এর পুরোটা: তৈরি model-এর উপর app আর agent বানানো, agent চালানোর harness, model নিজের মতো করে নেওয়া (fine-tuning, distillation), দ্রুত আর সস্তা করা (optimization), আর একটা company-র জন্য custom solution বানিয়ে চালু করে দেওয়া (forward deployed engineering)। সাথে নানা industry-র আসল use case, নিজে idea বের করা, নিজের কাজ দেখানো আর নিজের business শুরু করা। মূল course-এর পরে তিনটা বিশেষ track: multimodal (ছবি, audio, video), কারখানা আর SME-র জন্য local AI, আর physical AI (ESP32, Raspberry Pi)।
 - **শেষে যা পারবেন:** একটা company-র সমস্যা বুঝে সেরা সমাধান design করা; prompt, RAG, agent আর harness দিয়ে তা বানানো; দরকারে model fine-tune আর optimize করা; মান মাপা, নিরাপদ রাখা, খরচ হিসাব করা; চালু করে বুঝিয়ে দেওয়া; নিজের কাজের প্রমাণ দেখিয়ে client পাওয়া।
 - **Claude Code:** প্রতিটা ধাপের lab Claude Code দিয়ে হবে। Code Claude লিখবে; আপনার কাজ চাওয়া, বোঝা আর যাচাই করা। তাই কোথাও হাতে algorithm বা training loop লেখা নেই।
-- **সময়:** ২৮ সপ্তাহ, দিনে ২–৩ ঘণ্টা। ৬৯টা lesson আর ৮টা project, মোট ৭৭ ধাপ।
+- **সময়:** মূল course ২৮ সপ্তাহ (৭৭ ধাপ), তারপর তিনটা বিশেষ track মিলিয়ে ১২ সপ্তাহ (২৬ ধাপ)। দিনে ২–৩ ঘণ্টা। সব মিলিয়ে ৯২টা lesson আর ১১টা project, মোট ১০৩ ধাপ।
 - **তিন মাইলফলক:** ১৯ সপ্তাহ শেষে তৈরি model আর API দিয়ে company-র জন্য custom solution বানিয়ে দিতে পারবেন। ২৬ সপ্তাহ শেষে model customize, train আর optimize করেও, একটা পূর্ণ capstone সহ। ২৮ সপ্তাহ শেষে নিজের offer, portfolio আর client পাওয়ার পথ তৈরি।
+- **বিশেষ track:** তিনটা track একটা আরেকটার উপর খুব কম নির্ভর করে। যেটা আপনার client-এর কাজে আগে লাগবে সেটা আগে নিতে পারেন, তবে মূল course-এর ২৪ সপ্তাহ (optimization পর্যন্ত) শেষ করার পরে।
 - **শিখতে শিখতে দেখানো:** প্রথম সপ্তাহ থেকে প্রতিটা ধাপের ফল দিয়ে content বানাবেন, যাতে course শেষ হওয়ার আগেই লোকে আপনার দক্ষতা চেনে।
 - **নীতি:** যেটা জানা দরকার নেই, সেটা এখানে নেই। প্রতিটা ধাপে লেখা আছে কতটুকু জানতে হবে আর কী বাদ।
 - **ধরে নেওয়া হয়েছে:** Git আর terminal জানা আছে। Lab-এর code Python-এ (এই ক্ষেত্রের মূল ভাষা)।
@@ -80,7 +81,7 @@ When the user asks for the next lesson (or hands you this file):
 **The reader**
 - Learns by building, not by memorizing, and says so. Never ask them to memorize; when a term returns after a gap, re-explain it in a few words.
 - Already ships production software with Claude Code. LLM internals are new. Define each term on first use, in plain words and short sentences, with no math notation.
-- Examples come from their world by default: e-commerce (products, orders, customer support, SEO content), with Bangla text where natural.
+- Examples rotate across three settings, in the Bangladesh context: e-commerce (products, orders, customer support, SEO content), a factory (steel, plastic goods, garments, food) and a small business or workshop. Use Bangla text where natural. A real company's name may stand for a kind of business, never with invented facts about it.
 - Wants to build custom AI solutions for companies and start a business on that. Tie each technique to where it earns its keep in real work.
 - If they say a part was unclear, add an "আরেকভাবে দেখুন" block to that lesson with a different analogy and a new visual, instead of only answering in chat.
 
@@ -96,7 +97,7 @@ When the user asks for the next lesson (or hands you this file):
   7. নিজেকে যাচাই: 4–6 questions with hidden answers
   8. Card: a one-screen "কখন কী করব" decision card (a reference to look up later, not a summary to memorize)
   9. দেখানো: one post idea built from this step's lab result: what to screenshot, the one finding worth sharing, and a first line in Bangla and in English. Then a link to the next step.
-- Project guides (P1–P8) use: লক্ষ্য, architecture diagram, ধাপের checklist, "শেষ হয়েছে বুঝবেন যখন" (acceptance checks), Claude-কে দেওয়ার মতো শুরুর prompt, and a case-study outline with a two-minute demo script.
+- Project guides (P1–P11) use: লক্ষ্য, architecture diagram, ধাপের checklist, "শেষ হয়েছে বুঝবেন যখন" (acceptance checks), Claude-কে দেওয়ার মতো শুরুর prompt, and a case-study outline with a two-minute demo script.
 
 **Real use cases and honest claims**
 - An industry use case is described as a pattern. Name a company or quote a number only from a source you opened in this session, and link it. Never invent a case study, a client or a result.
@@ -110,6 +111,7 @@ When the user asks for the next lesson (or hands you this file):
 - State what each lab costs in API calls, and offer the cheapest route that still uses a real model.
 - Every lab runs on the reader's own GPU PC: Windows 11 with WSL2, RTX 5070 Ti (16 GB VRAM), Ryzen 9 9900X, 64 GB RAM. `docs/syllabus/LABS.md` holds the lab conventions (shell, Python environment, folders, the playground app, default models): read it before writing a lab.
 - Secrets stay in `.env`, which is git-ignored. Never print or commit a key.
+- Hardware labs (the physical AI track) list every part with an approximate price, use low voltage only, and never have the reader work on mains wiring. Claude Code writes the firmware; the reader flashes it and checks the readings.
 
 **Visual rule (hard requirement)**
 - Every concept gets a visual made for it: an inline SVG diagram, a step-through, or a small interactive widget (slider, toggle, text input). No concept is explained by text alone.
@@ -155,6 +157,20 @@ When the user asks for the next lesson (or hands you this file):
 | ২৬ | P7 শেষ | একটা company-র জন্য চালু, বুঝিয়ে দেওয়া custom AI solution |
 | ২৭ | L66–L68 | নিজের offer, portfolio আর client পাওয়ার পথ |
 | ২৮ | L69, P8 | দাম আর proposal, নিজের business চালুর kit |
+| ২৯ | L70–L71 | ছবি বোঝানো আর নিজের detector train করা |
+| ৩০ | L72–L73 | কাগজ থেকে তথ্য তোলা, বাংলা কথা লেখায় বদলানো |
+| ৩১ | L74–L75 | Voice সহকারী, video থেকে ঘটনা ধরা |
+| ৩২ | L76, P9 | কথা আর ছবি দিয়ে মান যাচাইয়ের খাতা |
+| ৩৩ | L77–L79 | কারখানা আর ছোট ব্যবসার কাজ বোঝা, use case চেনা |
+| ৩৪ | L80–L81 | Local নাকি cloud ঠিক করা, নিজের PC-কে অফিসের AI server বানানো |
+| ৩৫ | L82–L83 | Local stack বসানো, client-এর সাথে use case workshop চালানো |
+| ৩৬ | L84, P10 | কারখানার data-র সাথে জোড়া, একটা local AI pilot |
+| ৩৭ | L85–L86 | Physical AI-র মানচিত্র, ESP32 থেকে data পাঠানো |
+| ৩৮ | L87–L88 | Raspberry Pi-তে camera আর model, ESP32-এ ছোট model |
+| ৩৯ | L89–L90 | নষ্ট হওয়ার আগে টের পাওয়া, agent-কে যন্ত্রের সাথে জোড়া |
+| ৪০ | L91–L92, P11 | মাঠের বাস্তবতা, একটা machine monitor station |
+
+সপ্তাহ ২৯ থেকে ৪০ তিনটা বিশেষ track। মূল course ২৮ সপ্তাহেই শেষ হয়।
 
 ## যা এই course-এ নেই
 
@@ -162,14 +178,14 @@ When the user asks for the next lesson (or hands you this file):
 
 - Linear algebra, calculus আর probability-র সূত্র
 - Backpropagation-এর অঙ্ক, হাতে training loop লেখা, নিজে GPT বানানো
-- RNN/LSTM, CNN, classical ML algorithm (forecasting, recommendation)
+- RNN/LSTM আর CNN-এর তত্ত্ব, classical ML algorithm (forecasting, recommendation)
 - শূন্য থেকে model pretrain করা, scaling law
 - Inference engine-এর ভেতরের কাজ, GPU ও CUDA programming
 - Kubernetes আর GPU cluster চালানো
 - LangChain বা LlamaIndex-এর syntax মুখস্থ করা
 - Research paper পড়া
-- Image, audio আর video generation
-- Voice আর realtime agent বানানো
+- ছবি, audio বা video তৈরির model নিজে train করা
+- Circuit আর PCB design, PLC programming, robot-এর গতির অঙ্ক, বাড়ির বিদ্যুতের লাইনে কাজ
 - Company নিবন্ধন, কর আর আইনি পরামর্শ
 - বিজ্ঞাপন চালানো আর follower বাড়ানোর কৌশল
 
@@ -177,7 +193,7 @@ When the user asks for the next lesson (or hands you this file):
 
 - [x] Roadmap লেখা (২০২৬-১২-০৮)
 - [x] Tracker আর যাচাইয়ের script তৈরি (২০২৬-১২-০৮)
-- [ ] ৭৭টা ধাপ লেখা: কোনটা হয়েছে তার হিসাব `progress.mjs`-এ, দেখতে `tracker.html` খুলুন
+- [ ] ১০৩টা ধাপ লেখা: কোনটা হয়েছে তার হিসাব `progress.mjs`-এ, দেখতে `tracker.html` খুলুন
 
 ## Roadmap-এর পরিবর্তন
 
@@ -190,3 +206,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৯: সব lab নিজের GPU PC-তে, এক মেশিনে করার সিদ্ধান্ত হয়েছে।
 - ২০২৬-১২-০৯: PC-তে Windows 11 আর WSL2 নিশ্চিত হয়েছে। গভীর ধাপ এখন দুই পাতায় (ধারণা, তারপর lab), প্রতিটা পাতা ৪০০ লাইনের নিচে। Lab-এর নিয়ম `LABS.md`-এ, lesson যাচাইয়ের script `check-lesson.mjs`, নতুন component `widgets.css`-এ। প্রতিটা commit এখন GitHub-এ push হয়। Video ফাইল git-এ ওঠে না।
 - ২০২৬-১২-০৯: L02–L13 লেখার সময় দুটো জায়গায় এখনকার অবস্থা ধরে পড়ানো হয়েছে। এক, এখনকার Claude model-এ temperature, top-p আর top-k বদলানো যায় না বা সীমিত, তাই L11-এর lab শুধু local model-এ। দুই, "extended thinking" এখন adaptive thinking আর effort setting, L12 আর L13 সেভাবে লেখা।
+- ২০২৬-১২-০৯: তিনটা বিশেষ track যোগ হয়েছে, মূল course-এর পরে (সপ্তাহ ২৯–৪০): multimodal (L70–L76, P9), কারখানা আর SME-র জন্য local AI (L77–L84, P10), physical AI আর edge (L85–L92, P11)। আগের ৭৭ ধাপের নম্বর আর সপ্তাহ বদলায়নি। উদাহরণ এখন e-commerce, কারখানা আর ছোট ব্যবসা, তিন জায়গা থেকেই আসবে। Voice agent আর ছবি-audio-video তৈরি আর বাদের তালিকায় নেই।

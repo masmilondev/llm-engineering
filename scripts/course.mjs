@@ -10,9 +10,9 @@ const stepsDir = join(root, "docs/syllabus/steps");
 
 export const DEPTH_LABEL = { deep: "গভীর", concept: "ধারণা" };
 const STATUSES = new Set(["pending", "written"]);
-const ID_PATTERN = /^(L\d{2}|P\d)$/;
+const ID_PATTERN = /^(L\d{2}|P\d{1,2})$/;
 const LESSON_FILE_PATTERN = /^lessons\/[\w.-]+\.html$/;
-const HEADING_PATTERN = /^### (L\d{2}|P\d): (.+) \((গভীর|ধারণা)\)$/;
+const HEADING_PATTERN = /^### (L\d{2}|P\d{1,2}): (.+) \((গভীর|ধারণা)\)$/;
 
 export async function loadCourse() {
   const { default: course } = await import(pathToFileURL(progressPath).href);

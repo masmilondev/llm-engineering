@@ -8,7 +8,7 @@
 // depth: "deep" (গভীর) | "concept" (ধারণা).  status: "pending" | "written".
 
 export default {
-  totalWeeks: 28,
+  totalWeeks: 40,
   phases: [
     { id: 0, title: "প্রস্তুতি", weeks: [1, 1] },
     { id: 1, title: "LLM ভেতরে কীভাবে কাজ করে", weeks: [2, 3] },
@@ -24,6 +24,9 @@ export default {
     { id: 11, title: "Optimization ও serving", weeks: [22, 24] },
     { id: 12, title: "Capstone", weeks: [25, 26] },
     { id: 13, title: "নিজের brand ও business", weeks: [27, 28] },
+    { id: 14, title: "বিশেষ track: Multimodal (ছবি, audio, video)", weeks: [29, 32] },
+    { id: 15, title: "বিশেষ track: কারখানা আর SME-র জন্য local AI", weeks: [33, 36] },
+    { id: 16, title: "বিশেষ track: Physical AI আর edge (ESP32, Raspberry Pi)", weeks: [37, 40] },
   ],
   lessons: [
     { id: "L01", phase: 0, week: 1, depth: "concept", status: "written", file: "lessons/L01-big-picture.html", title: "বড় ছবি: AI engineer আসলে কী করে" },
@@ -116,5 +119,34 @@ export default {
     { id: "L68", phase: 13, week: 27, depth: "deep", status: "pending", file: "", title: "Client পাওয়া: content, outreach, referral" },
     { id: "L69", phase: 13, week: 28, depth: "deep", status: "pending", file: "", title: "দাম, proposal ও চুক্তির ভিত্তি" },
     { id: "P8", phase: 13, week: 28, depth: "deep", status: "pending", file: "", title: "Project: নিজের business চালুর kit" },
+
+    { id: "L70", phase: 14, week: 29, depth: "deep", status: "pending", file: "", title: "Vision model দিয়ে ছবি বোঝা" },
+    { id: "L71", phase: 14, week: 29, depth: "deep", status: "pending", file: "", title: "Object detection: ছোট model-এ দ্রুত চোখ" },
+    { id: "L72", phase: 14, week: 30, depth: "deep", status: "pending", file: "", title: "Document আর OCR pipeline" },
+    { id: "L73", phase: 14, week: 30, depth: "deep", status: "pending", file: "", title: "Speech-to-text: কথা থেকে লেখা" },
+    { id: "L74", phase: 14, week: 31, depth: "deep", status: "pending", file: "", title: "Text-to-speech আর voice agent" },
+    { id: "L75", phase: 14, week: 31, depth: "deep", status: "pending", file: "", title: "Video বোঝা" },
+    { id: "L76", phase: 14, week: 32, depth: "concept", status: "pending", file: "", title: "ছবি, কণ্ঠ আর video তৈরি: কখন কাজে লাগে" },
+    { id: "P9", phase: 14, week: 32, depth: "deep", status: "pending", file: "", title: "Project: কথা আর ছবি দিয়ে মান যাচাইয়ের খাতা" },
+
+    { id: "L77", phase: 15, week: 33, depth: "deep", status: "pending", file: "", title: "কারখানা আর ছোট ব্যবসা কীভাবে চলে" },
+    { id: "L78", phase: 15, week: 33, depth: "deep", status: "pending", file: "", title: "বড় শিল্পের use case: steel, plastic, garments, খাদ্য" },
+    { id: "L79", phase: 15, week: 33, depth: "deep", status: "pending", file: "", title: "ছোট ব্যবসা আর workshop-এর use case" },
+    { id: "L80", phase: 15, week: 34, depth: "deep", status: "pending", file: "", title: "কেন local AI: data, খরচ, সংযোগ, নিয়ন্ত্রণ" },
+    { id: "L81", phase: 15, week: 34, depth: "deep", status: "pending", file: "", title: "Local AI box: hardware বাছা আর বসানো" },
+    { id: "L82", phase: 15, week: 35, depth: "deep", status: "pending", file: "", title: "Local stack: model, RAG, অনুমতি আর দেখাশোনা" },
+    { id: "L83", phase: 15, week: 35, depth: "deep", status: "pending", file: "", title: "Use case workshop চালানো: client-কে ভাবতে শেখানো" },
+    { id: "L84", phase: 15, week: 36, depth: "deep", status: "pending", file: "", title: "ERP, Excel আর machine-এর data-র সাথে জোড়া" },
+    { id: "P10", phase: 15, week: 36, depth: "deep", status: "pending", file: "", title: "Project: একটা কারখানা বা ছোট ব্যবসার local AI pilot" },
+
+    { id: "L85", phase: 16, week: 37, depth: "concept", status: "pending", file: "", title: "Physical AI-র মানচিত্র: sensor, edge, model, actuator" },
+    { id: "L86", phase: 16, week: 37, depth: "deep", status: "pending", file: "", title: "ESP32 দিয়ে শুরু: sensor পড়া আর data পাঠানো" },
+    { id: "L87", phase: 16, week: 38, depth: "deep", status: "pending", file: "", title: "Raspberry Pi: camera আর edge-এ model চালানো" },
+    { id: "L88", phase: 16, week: 38, depth: "deep", status: "pending", file: "", title: "TinyML: microcontroller-এ ছোট model" },
+    { id: "L89", phase: 16, week: 39, depth: "deep", status: "pending", file: "", title: "Sensor-এর data থেকে সিদ্ধান্ত: নষ্ট হওয়ার আগে টের পাওয়া" },
+    { id: "L90", phase: 16, week: 39, depth: "deep", status: "pending", file: "", title: "LLM agent-কে যন্ত্রের সাথে জোড়া" },
+    { id: "L91", phase: 16, week: 40, depth: "concept", status: "pending", file: "", title: "Robot আর দেখে-বুঝে-কাজ-করা model: এখন কোথায় দাঁড়িয়ে" },
+    { id: "L92", phase: 16, week: 40, depth: "deep", status: "pending", file: "", title: "মাঠের বাস্তবতা: নিরাপত্তা, ভরসা, দেখাশোনা" },
+    { id: "P11", phase: 16, week: 40, depth: "deep", status: "pending", file: "", title: "Project: একটা machine monitor station" },
   ],
 };
