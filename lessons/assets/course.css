@@ -1,36 +1,24 @@
-/* Shared design tokens and base type for the tracker and every lesson. */
+/* Shared design tokens and base type for the tracker and every lesson.
+   One theme on purpose: paper. The reader asked for a paper look by default, so pages do not
+   follow the device's dark mode. Do not add a prefers-color-scheme rule. */
 
 :root {
-  --surface: #f2f5f9;
-  --panel: #ffffff;
-  --ink: #14213d;
-  --ink-soft: #55617a;
-  --line: #d3dae6;
-  --mark-empty: #94a1b8;
-  --done: #0e7c6b;
-  --next: #5b3fd6;
-  --bad: #b3261e;
+  --surface: #f4efe3; /* the page: paper */
+  --panel: #fffdf8; /* cards and figures: a lighter sheet */
+  --ink: #1d2433;
+  --ink-soft: #5c5f66;
+  --line: #ddd4c0;
+  --mark-empty: #8f8778;
+  --done: #0b6b5d;
+  --next: #5236c9;
+  --bad: #a8241d;
 
   --font-body: "Kohinoor Bangla", "Nirmala UI", "Noto Sans Bengali", system-ui, sans-serif;
   --font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --measure: 46rem;
   --radius: 6px;
 
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #0e1525;
-    --panel: #161f33;
-    --ink: #e9edf6;
-    --ink-soft: #9aa7c0;
-    --line: #2b3653;
-    --mark-empty: #55648a;
-    --done: #35c9ae;
-    --next: #a996ff;
-    --bad: #ff8a80;
-  }
+  color-scheme: light;
 }
 
 *,

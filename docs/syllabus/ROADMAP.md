@@ -123,7 +123,7 @@ When the user asks for the next lesson (or hands you this file):
 - Put all JavaScript in inline `<script>` tags. The desktop app's preview pane shows a page as a static snapshot: it loads stylesheets from the page's own folder or below, but no external script files and no `../` paths (verified 2026-12-08).
 - Every widget shows a meaningful default state before any script runs, and hidden answers use `<details>`, so the page still teaches with scripts off.
 - Every page stays under 400 lines; `check-lesson.mjs` enforces it. That is why a গভীর step is two pages.
-- Respect `prefers-color-scheme` and `prefers-reduced-motion`; keyboard focus must be visible.
+- One theme: paper, set in `course.css`. The reader asked for paper by default, so do not add dark-mode rules or hard-coded colours; use the tokens. Respect `prefers-reduced-motion`; keyboard focus must be visible.
 
 ## সপ্তাহ অনুযায়ী পরিকল্পনা
 
@@ -207,3 +207,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৯: PC-তে Windows 11 আর WSL2 নিশ্চিত হয়েছে। গভীর ধাপ এখন দুই পাতায় (ধারণা, তারপর lab), প্রতিটা পাতা ৪০০ লাইনের নিচে। Lab-এর নিয়ম `LABS.md`-এ, lesson যাচাইয়ের script `check-lesson.mjs`, নতুন component `widgets.css`-এ। প্রতিটা commit এখন GitHub-এ push হয়। Video ফাইল git-এ ওঠে না।
 - ২০২৬-১২-০৯: L02–L13 লেখার সময় দুটো জায়গায় এখনকার অবস্থা ধরে পড়ানো হয়েছে। এক, এখনকার Claude model-এ temperature, top-p আর top-k বদলানো যায় না বা সীমিত, তাই L11-এর lab শুধু local model-এ। দুই, "extended thinking" এখন adaptive thinking আর effort setting, L12 আর L13 সেভাবে লেখা।
 - ২০২৬-১২-০৯: তিনটা বিশেষ track যোগ হয়েছে, মূল course-এর পরে (সপ্তাহ ২৯–৪০): multimodal (L70–L76, P9), কারখানা আর SME-র জন্য local AI (L77–L84, P10), physical AI আর edge (L85–L92, P11)। আগের ৭৭ ধাপের নম্বর আর সপ্তাহ বদলায়নি। উদাহরণ এখন e-commerce, কারখানা আর ছোট ব্যবসা, তিন জায়গা থেকেই আসবে। Voice agent আর ছবি-audio-video তৈরি আর বাদের তালিকায় নেই।
+- ২০২৬-১২-০৯: সব পাতার রং এখন paper-এর মতো, device dark mode-এ থাকলেও। Dark mode-এর নিয়ম সরানো হয়েছে।
