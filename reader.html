@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- The reader shell of the study app. It shows a lesson page from lessons/ in the frame; see app/reader.js. -->
+<html lang="bn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>পড়া</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="app/icon-192.png">
+    <link rel="stylesheet" href="lessons/assets/course.css">
+    <link rel="stylesheet" href="app/app.css">
+  </head>
+  <body class="reader">
+    <header class="reader-bar">
+      <a class="reader-home" href="index.html">তালিকা</a>
+      <span class="reader-title" id="title"></span>
+      <span class="reader-tools">
+        <button class="tool-btn" id="font-down" type="button" aria-label="লেখা ছোট করুন">A−</button>
+        <button class="tool-btn" id="font-up" type="button" aria-label="লেখা বড় করুন">A+</button>
+      </span>
+    </header>
+
+    <iframe class="reader-frame" id="frame" title="Lesson-এর পাতা"></iframe>
+    <p class="reader-problem" id="problem" hidden>এই পাতাটা খুঁজে পাওয়া যায়নি। <a href="index.html">তালিকায় ফিরে যান</a>।</p>
+
+    <footer class="reader-foot">
+      <button class="app-btn" id="done" type="button" aria-pressed="false" hidden></button>
+    </footer>
+
+    <noscript><p class="reader-problem">এই app চালাতে JavaScript লাগে। <a href="index.html">তালিকায় ফিরে যান</a>।</p></noscript>
+    <script src="app/store.js"></script>
+    <script src="app/reader.js"></script>
+  </body>
+</html>

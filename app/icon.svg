@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Source of the app icon: the tracker's step marks (done, next, still to come).
+       Colours follow lessons/assets/course.css. The marks stay inside the centre 80%, so the icon
+       survives a round or squircle mask. Regenerate icon-192.png and icon-512.png after changing it. -->
+  <rect width="512" height="512" fill="#f4efe3"/>
+  <rect x="116" y="116" width="80" height="80" rx="14" fill="#0b6b5d"/>
+  <rect x="216" y="116" width="80" height="80" rx="14" fill="#0b6b5d"/>
+  <rect x="316" y="116" width="80" height="80" rx="14" fill="#0b6b5d"/>
+  <rect x="116" y="216" width="80" height="80" rx="14" fill="#0b6b5d"/>
+  <rect x="216" y="216" width="80" height="80" rx="14" fill="#5236c9"/>
+  <g fill="none" stroke="#8f8778" stroke-width="10">
+    <rect x="321" y="221" width="70" height="70" rx="10"/>
+    <rect x="121" y="321" width="70" height="70" rx="10"/>
+    <rect x="221" y="321" width="70" height="70" rx="10"/>
+    <rect x="321" y="321" width="70" height="70" rx="10"/>
+  </g>
+</svg>

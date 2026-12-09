@@ -26,9 +26,19 @@
 | `docs/syllabus/LABS.md` | Lab-এর পরিবেশ, folder আর model-এর নিয়ম |
 | `docs/syllabus/progress.mjs` | কোন ধাপ লেখা হয়েছে তার একমাত্র হিসাব |
 | `tracker.html` | Browser-এ খুললে অগ্রগতি দেখায়। Script দিয়ে তৈরি হয়, হাতে বদলাবেন না |
+| `index.html`, `reader.html`, `app/`, `sw.js`, `manifest.webmanifest` | Phone-এর study app। `index.html`, `sw.js` আর manifest script দিয়ে তৈরি হয়, হাতে বদলাবেন না |
 | `lessons/` | লেখা lesson-গুলো (HTML), আর `lessons/assets/`-এ তাদের CSS |
 | `lab/` | Lab-এর code, যা আপনি Claude Code দিয়ে বানাবেন |
 | `scripts/build-tracker.mjs` | হিসাব যাচাই করে `tracker.html` নতুন করে বানায় |
+
+## Phone-এ পড়া
+
+Course-টা phone-এ app-এর মতো install করা যায়: https://masmilondev.github.io/llm-engineering/
+
+- Android-এর Chrome-এ link-টা খুলে "App হিসেবে install করুন" বোতাম চাপুন, অথবা Chrome-এর menu থেকে "Add to Home screen"।
+- একবার খোলার পর offline-ও চলে। নতুন lesson push হলে পরের বার online-এ খুললেই চলে আসে।
+- "শেখা শেষ" চিহ্ন, থেমে যাওয়া জায়গা আর লেখার আকার শুধু ওই phone-এই জমা থাকে।
+- Lab-গুলো PC-তে করতে হবে; app পড়া, visual আর যাচাইয়ের প্রশ্নের জন্য।
 
 ## গভীরতার মাপ
 
@@ -67,7 +77,7 @@ When the user asks for the next lesson (or hands you this file):
 2. Find that step's entry with `grep -rn "^### <ID>:" docs/syllabus/steps/` and read only that entry and the one before it, so the new lesson builds on the last. Skim the most recent file in `lessons/` to match its structure and components.
 3. Write the lesson. A ধারণা step is one page, `lessons/<ID>-<slug>.html`. A গভীর step is two pages that link to each other: `lessons/<ID>-<slug>-1.html` holds sections 1–4 (ideas and visuals) and `lessons/<ID>-<slug>-2.html` holds sections 5–9 (lab and checks). A project guide is one page.
 4. In `progress.mjs`, set that entry to `status: "written"` and `file` to the single page, or to part 1 of a two-page step. Change nothing else.
-5. Run `node scripts/check-lesson.mjs <your pages>` and `node scripts/build-tracker.mjs`; both must print `OK`. Never edit `tracker.html` by hand. Open each page in a browser and confirm every visual renders and the console is clean.
+5. Run `node scripts/check-lesson.mjs <your pages>` and `node scripts/build-tracker.mjs`; both must print `OK`. Never edit `tracker.html` by hand. Open each page in a browser and confirm every visual renders and the console is clean. The build also regenerates the phone study app (`index.html`, `manifest.webmanifest`, `sw.js`), which is how a new lesson reaches the reader's phone: commit those files too.
 6. Commit the step on its own and push it: `git add -A && git commit -m "Add <ID>: <short title>" && git push`. The user asked for every change to be tracked in git and kept on GitHub (`origin`).
 7. Report what was written and which ID is next. One step per request unless the user asks for more.
 
@@ -208,3 +218,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৯: L02–L13 লেখার সময় দুটো জায়গায় এখনকার অবস্থা ধরে পড়ানো হয়েছে। এক, এখনকার Claude model-এ temperature, top-p আর top-k বদলানো যায় না বা সীমিত, তাই L11-এর lab শুধু local model-এ। দুই, "extended thinking" এখন adaptive thinking আর effort setting, L12 আর L13 সেভাবে লেখা।
 - ২০২৬-১২-০৯: তিনটা বিশেষ track যোগ হয়েছে, মূল course-এর পরে (সপ্তাহ ২৯–৪০): multimodal (L70–L76, P9), কারখানা আর SME-র জন্য local AI (L77–L84, P10), physical AI আর edge (L85–L92, P11)। আগের ৭৭ ধাপের নম্বর আর সপ্তাহ বদলায়নি। উদাহরণ এখন e-commerce, কারখানা আর ছোট ব্যবসা, তিন জায়গা থেকেই আসবে। Voice agent আর ছবি-audio-video তৈরি আর বাদের তালিকায় নেই।
 - ২০২৬-১২-০৯: সব পাতার রং এখন paper-এর মতো, device dark mode-এ থাকলেও। Dark mode-এর নিয়ম সরানো হয়েছে।
+- ২০২৬-১২-০৯: Phone-এ install করা যায় এমন study app যোগ হয়েছে, GitHub Pages-এ চলে: তালিকা, পড়ার পাতা, "শেখা শেষ" চিহ্ন, থেমে যাওয়া জায়গা মনে রাখা, offline পড়া। Lesson-এর ফাইল বদলায়নি; app সেগুলোকে একটা frame-এ দেখায়। Build script এখন app-এর অংশও বানায়।

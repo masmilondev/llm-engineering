@@ -1,17 +1,16 @@
-// Validates the course data, then writes tracker.html: one self-contained page (styles inlined, no scripts)
-// so it opens anywhere, including the desktop app's static preview pane.
-// Run after every change to docs/syllabus/progress.mjs: node scripts/build-tracker.mjs
+// Validates the course data, then writes two things:
+// - tracker.html: one self-contained page (styles inlined, no scripts), so it opens anywhere,
+//   including the desktop app's static preview pane;
+// - the generated parts of the study app for phones (index.html, manifest.webmanifest, sw.js).
+// Run after every change to docs/syllabus/progress.mjs or to a lesson: node scripts/build-tracker.mjs
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { buildApp } from "./build-app.mjs";
 import { DEPTH_LABEL, findProblems, loadCourse, root } from "./course.mjs";
+import { bn, escapeHtml } from "./text.mjs";
 
 const STATE_LABEL = { written: "লেখা হয়েছে", next: "এরপর লেখা হবে", pending: "বাকি" };
-const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-const bnNumber = new Intl.NumberFormat("bn-BD", { useGrouping: false });
-const bn = (value) => bnNumber.format(value);
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 
 function stateOf(lesson, nextId) {
   if (lesson.status === "written") return "written";
@@ -174,10 +173,19 @@ async function main() {
     .join("\n\n");
   writeFileSync(join(root, "tracker.html"), renderPage(course, styles));
 
+  let cachedFiles;
+  try {
+    cachedFiles = buildApp(course);
+  } catch (error) {
+    console.error(`FAIL: tracker.html was written, but the study app was not: ${error.message}`);
+    process.exit(1);
+  }
+
   const written = course.lessons.filter((lesson) => lesson.status === "written").length;
   const next = course.lessons.find((lesson) => lesson.status !== "written");
   console.log(
-    `OK: ${course.lessons.length} steps, ${written} written, next: ${next ? next.id : "none (all written)"}. Wrote tracker.html`,
+    `OK: ${course.lessons.length} steps, ${written} written, next: ${next ? next.id : "none (all written)"}. ` +
+      `Wrote tracker.html and the study app (${cachedFiles} files for offline use)`,
   );
 }
 

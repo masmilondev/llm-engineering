@@ -23,3 +23,6 @@ media/video/
 *.mov
 *.mkv
 *.avi
+
+# Local Claude Code settings stay on this machine
+.claude/settings.local.json
