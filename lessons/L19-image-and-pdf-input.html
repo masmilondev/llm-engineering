@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L19: ছবি ও PDF input</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L19 only: the patch-grid drawing with its size inputs, and the challan mock-up with its field buttons. */
+.l19-gridsvg { max-width: 24rem; margin-inline: auto; } .l19-sizes .field { width: 6rem; }
+.l19-sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.2rem; margin-top: 0.8rem; font-size: 0.95rem; font-weight: 600; }
+.l19-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 1rem; margin-top: 0.8rem; }
+.l19-paper { padding: 0.7rem 0.9rem 0.9rem; border: 1px solid var(--mark-empty); border-radius: 2px; background: var(--surface); font-size: 0.9rem; line-height: 1.6; }
+.l19-paper p { margin: 0.3rem 0 0; } .l19-paper table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; } .l19-paper td { padding: 0.15rem 0.35rem; border: 1px solid var(--mark-empty); }
+.l19-hand { color: var(--next); font-style: italic; font-weight: 600; }
+.l19-stamp { display: inline-block; padding: 0 0.6rem; border: 2px solid var(--bad); border-radius: 999px; color: var(--bad); font-size: 0.8rem; font-weight: 700; transform: rotate(-7deg); }
+.l19-paper [data-zone] { padding: 0 0.2rem; } .l19-paper .is-hot { outline: 3px solid var(--next); outline-offset: 2px; background: color-mix(in srgb, var(--next) 12%, var(--panel)); }
+.l19-pick { padding: 0.1rem 0.5rem; border: 1.5px solid var(--next); border-radius: 4px; background: transparent; color: var(--next); font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; cursor: pointer; }
+.l19-pick[aria-pressed="true"] { background: var(--next); color: var(--panel); } @media (max-width: 34rem) { .l19-two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>ছবি ও PDF input</h1>
+<p class="lesson-meta"><span>L19</span><span class="chip">ধারণা</span><span>সপ্তাহ ৫</span><span>পড়া ২০–৩০ মিনিট, lab ১০–১৫ মিনিট</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model ছবি আর PDF কীভাবে পায় আর দেখে, কোন কাজে তার চোখে ভরসা করা যায় আর কোথায় সে ভুল পড়ে, একটা ছবিতে কত token খরচ হয়, আর কখন ছবি সরাসরি দেবেন, কখন আগে লেখা বের করে নেবেন।</dd>
+<dt>কেন দরকার</dt><dd>Company-র কাজের বড় অংশ পরিষ্কার লেখা হয়ে আসে না। আসে চালানের ছবি, scan করা PDF, screenshot আর হাতে লেখা slip হয়ে। এগুলো model-কে দিতে পারলে তবেই সেই কাজে AI বসানো যায়। আর না মেপে দিলে bill আর ভুল, দুটোই বাড়ে।</dd>
+<dt>কোথায় লাগে</dt><dd>কারখানায় delivery challan আর quality report থেকে তথ্য তুলে খাতায় বসানো। E-commerce-এ পণ্যের ছবি থেকে listing-এর খসড়া লেখা। ছোট workshop-এ হাতে লেখা job slip-এর ছবি থেকে দিনের কাজের তালিকা বানানো।</dd>
+<dt>সময়</dt><dd>পড়া ২০–৩০ মিনিট, lab ১০–১৫ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>৪ থেকে ৬টা ছোট API call। ছোট model-এ সব মিলিয়ে কয়েক cent-এর বেশি হওয়ার কথা নয়। আসল token সংখ্যা আপনার script-ই দেখাবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>আগের ধাপগুলোর তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে মিলিয়ে নিন। তিনটাই আজ আবার কাজে লাগবে।</p>
+<details class="ask"><summary>L18 থেকে: সারা দিনে জমা ৫০০টা কাগজ থেকে রাতে তথ্য তুলতে হবে, ফল সকালে পেলেই চলে। API-র কোন ব্যবস্থায় খরচ কমে?</summary><p>Batch API। কেউ উত্তরের অপেক্ষায় বসে না থাকলে অনেক request একসাথে জমা দেওয়া যায়, কম দামে। ছবি আর PDF-ও এভাবে batch-এ দেওয়া যায়। (<a href="L18-api-in-production-1.html">L18</a>)</p></details>
+<details class="ask"><summary>L14 থেকে: chat-এর তৃতীয় turn-এ আপনার code API-তে কী পাঠায়: শুধু নতুন প্রশ্ন, নাকি আরও কিছু?</summary><p>পুরো history: আগের সব user আর assistant message, সাথে নতুন প্রশ্ন। Model নিজে কিছু মনে রাখে না। আজকের জন্য এর মানে: প্রথম turn-এ একটা ছবি দিলে সেটা প্রতিটা turn-এ আবার যায়, আর তার token আবার গোনা হয়। (<a href="L14-messages-api-1.html">L14</a>)</p></details>
+<details class="ask"><summary>L12 থেকে: model কোনো তথ্য না জানলে বা নিশ্চিত না হলে সাধারণত কী করে?</summary><p>থামে না। সম্ভাব্য পরের token বানিয়ে যায়, তাই বানানো তথ্যও সাবলীল আর আত্মবিশ্বাসী শোনায়। প্রতিকার ছিল দরকারি তথ্য হাতে দেওয়া আর "জানি না" বলার অনুমতি। আজ দেখবেন, ঝাপসা সংখ্যা পড়ার সময়ও একই ঘটনা ঘটে। (<a href="L12-hallucination-1.html">L12</a>)</p></details>
+</section>
+
+<section>
+<h2>Model ছবি আর PDF কীভাবে দেখে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Model পড়ে token, মানে লেখার ছোট টুকরো। তাহলে ৩ পাতার একটা PDF পাঠালে তার কাছে কী পৌঁছায় বলে মনে হয়? (ক) শুধু PDF-এর লেখা, (খ) শুধু পাতাগুলোর ছবি, (গ) দুটোই।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(গ)। প্রতিটা পাতা থেকে একটা ছবি বানানো হয়, আর পাতার লেখাটাও আলাদা করে তুলে সেই ছবির সাথে দেওয়া হয়। তাই PDF-এর chart বা টেবিল নিয়েও প্রশ্ন করা যায়। আর শুধু একটা ছবি পাঠালে যায় শুধু ছবিটাই।</p></details></div>
+<p>L14-এ user message-এর <code>content</code> ছিল সাধারণ একটা লেখা। Content কয়েকটা <strong>block</strong>-এর তালিকাও হতে পারে, যেমনটা model-এর উত্তরে দেখেছেন। লেখার জন্য <code>text</code> block, ছবির জন্য <code>image</code> block, আর PDF-এর জন্য <code>document</code> block। ছবি বোঝার এই ক্ষমতার নাম <strong>vision</strong>। Claude-এর এখনকার সব model-এ এটা আছে, আলাদা করে চালু করতে হয় না।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ফোনে কাউকে একটা চালান পড়ে শোনানো আর WhatsApp-এ চালানটার ছবি পাঠানোর পার্থক্য ভাবুন। পড়ে শোনালে সে পায় শুধু আপনার বলা কথাটুকু। ছবি পাঠালে সে নিজে দেখে নেয় ছক, সিল, কাটাকুটি, আর কোন সংখ্যা কোন ঘরে। Image আর document block হলো model-কে সেই ছবিটা পাঠানো।</p></div>
+<figure class="visual">
+<p class="visual-title">Request-এর ভেতরে ছবি আর PDF। দুটোর যেকোনোটা চাপুন।</p>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="l19-kind" id="l19-kind-image" checked><label for="l19-kind-image">ছবি পাঠালে</label>
+<div class="picker-panel"><p><strong>User message-এর content-এ যা থাকে:</strong></p><dl class="annotated"><dt>{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4AAQ..."}}</dt><dd>ছবির block। ছবির byte-গুলো base64 নামের লেখায় বদলে request-এর ভেতরেই বসে।</dd>
+<dt>{"type": "text", "text": "এই চালানের নম্বর আর মোট কার্টন কত?"}</dt><dd>আপনার প্রশ্ন, সাধারণ text block। ছবি আগে আর প্রশ্ন পরে রাখলে ফল ভালো হয়।</dd></dl>
+<p><strong>Model-এর কাছে পৌঁছানোর পথ:</strong></p><ol class="flow"><li>ছবি<span class="flow-who">JPEG, PNG, GIF বা WebP</span></li><li>মাপ ঠিক করা<span class="flow-who">খুব বড় হলে ছোট হয়</span></li><li>ঘরে ভাগ<span class="flow-who">প্রতি ঘর ২৮×২৮ pixel</span></li><li>Visual token<span class="flow-who">প্রশ্নের token-এর সাথে পড়া হয়</span></li></ol></div>
+<input type="radio" name="l19-kind" id="l19-kind-pdf"><label for="l19-kind-pdf">PDF পাঠালে</label>
+<div class="picker-panel"><p><strong>User message-এর content-এ যা থাকে:</strong></p><dl class="annotated"><dt>{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": "JVBERi0x..."}}</dt><dd>PDF-এর block। পুরো file একই ভাবে base64 হয়ে যায়।</dd>
+<dt>{"type": "text", "text": "কোন কোন batch-এর আর্দ্রতা সীমার বাইরে?"}</dt><dd>প্রশ্ন। এখানেও file আগে, প্রশ্ন পরে।</dd></dl>
+<p><strong>Model-এর কাছে পৌঁছানোর পথ:</strong></p><ol class="flow"><li>PDF<span class="flow-who">password ছাড়া</span></li><li>পাতায় ভাগ<span class="flow-who">প্রতিটা পাতা আলাদা</span></li><li>পাতার ছবি আর পাতার লেখা<span class="flow-who">প্রতি পাতায় দুটোই তৈরি হয়</span></li><li>Model<span class="flow-who">লেখা আর ছবি মিলিয়ে পড়ে</span></li></ol></div>
+</div>
+<figcaption>ছবির বেলায় model পায় শুধু ছবি। PDF-এর বেলায় প্রতি পাতার ছবি আর লেখা দুটোই। <code>data</code>-র লেখাটা এখানে কেটে ছোট করা; আসলে ওটা অনেক লম্বা।</figcaption>
+</figure>
+<p>File তিনভাবে দেওয়া যায়: request-এর ভেতরে base64 হিসেবে, একটা URL দিয়ে, অথবা Files API-তে একবার upload করে তার <code>file_id</code> দিয়ে। নিজের মেশিনের file-এর জন্য প্রথমটাই সবচেয়ে সরল; lab-এ সেটাই করবেন।</p>
+<p>সীমাগুলো Anthropic-এর নিজের API-র, documentation থেকে নেওয়া (ডিসেম্বর ২০২৬-এ দেখা)। ছবি হতে হবে JPEG, PNG, GIF বা WebP; প্রতিটা সর্বোচ্চ ৮০০০×৮০০০ pixel আর ১০ MB (base64 হওয়ার পরের মাপ)। PDF-এ password থাকা চলবে না; এক request-এ সর্বোচ্চ ৬০০ পাতা, আর যে model-এর context window ১০ লাখ token-এর কম সেখানে ১০০ পাতা। পুরো request ১২৮ MB-র বেশি হতে পারে না। সীমা বদলায়, তাই কাজের আগে <a href="https://platform.claude.com/docs/en/build-with-claude/vision">vision</a> আর <a href="https://platform.claude.com/docs/en/build-with-claude/pdf-support">PDF support</a> পাতা দেখে নিন।</p>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>একটা খাদ্য কারখানার দিনের quality report ধরুন: ৩ পাতার PDF। প্রথম পাতায় সারাংশ, বাকি দুই পাতায় batch ধরে মাপের টেবিল। Document block-এ পুরো file দিলেন, text block-এ প্রশ্ন: "কোন কোন batch-এর আর্দ্রতা সীমার বাইরে?" Model পায় তিনটা পাতার ছবি আর তিন পাতার লেখা। টেবিলের কোন সংখ্যা কোন সারির, তা সে পাতার ছবি থেকে দেখে নিতে পারে। আপনাকে আগে থেকে টেবিল ভেঙে সাজিয়ে দিতে হয় না।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code নিজেও ছবি দেখে: ভাঙা UI-র screenshot বা error-এর ছবি দিয়ে বলতে পারেন "এটা ঠিক করো"। আর তাকে দিয়ে যখন ছবি বা PDF নেয় এমন feature বানাবেন, brief-এ তিনটা কথা বলে দিন: ছবির জন্য image block আর PDF-এর জন্য document block; file আগে, প্রশ্ন পরে; আর block-এর গঠন সে যেন স্মৃতি থেকে না লিখে official docs দেখে নেয়।</p></div>
+</section>
+
+<section>
+<h2>ছবির token খরচ</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Phone-এ তোলা একটা পণ্যের ছবি ৪০০০×৩০০০ pixel, মানে ১ কোটি ২০ লাখ pixel। সেটাই ছোট করে ১০০০×৭৫০ করলে pixel থাকে ১৬ ভাগের ১ ভাগ। আপনার ধারণায় বড় ছবিটায় token কত গুণ বেশি লাগবে: ১৬ গুণ, তার কম, নাকি সমান?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কত গুণ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>১৬ গুণ নয়। নতুন model-গুলোতে প্রায় ৫ গুণ, বাকিগুলোতে দেড় গুণের মতো। কারণ খুব বড় ছবি model-এর কাছে যাওয়ার আগে নিজে থেকেই ছোট হয়ে একটা সীমার মধ্যে আসে। তবু ৫ গুণ কম কথা নয়: দিনে শত শত ছবি গেলে bill-এ পার্থক্যটা বড়।</p></details></div>
+<p>Token মানে model যে ছোট টুকরোয় input পড়ে, আর যাতে খরচ গোনা হয় (L07)। ছবিরও token হয়। Model ছবিটাকে ২৮×২৮ pixel-এর ঘরে ভাগ করে; প্রতিটা ঘর একটা <strong>visual token</strong>। হিসাবটা তাই সরল: প্রস্থে যত ঘর × উচ্চতায় যত ঘর। কিনারে আধা ঘর থাকলে সেটাও পুরো ধরা হয়। File কত MB, তাতে token বদলায় না; বদলায় pixel-এর মাপে।</p>
+<p>ছবি খুব বড় হলে আগে ছোট করা হয়, অনুপাত ঠিক রেখে। সীমা দুই রকম। নতুন model-গুলোতে লম্বা দিক সর্বোচ্চ ২,৫৭৬ pixel আর মোট ৪,৭৮৪ token; documentation-এ এর নাম high-resolution স্তর। বাকিগুলোতে ১,৫৬৮ pixel আর ১,৫৬৮ token; নাম standard স্তর। PDF-এর প্রতিটা পাতার ছবিও এভাবে গোনা হয়, তবে সব model-এই পাতায় সর্বোচ্চ ১,৫৬৮ token; সাথে যোগ হয় পাতার লেখার token।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ছবির ওপর একটা ছক কাটা স্বচ্ছ কাগজ বসান। যতগুলো ঘর ছবিটাকে ঢাকে, তত token। ছবি দ্বিগুণ চওড়া আর দ্বিগুণ লম্বা হলে ঘর হয় চার গুণ। আর ছক কাগজটার একটা সর্বোচ্চ মাপ আছে: ছবি তার চেয়ে বড় হলে আগে ছবিটাকেই ছোট করে কাগজের মাপে আনা হয়।</p></div>
+<figure class="visual" id="l19-grid">
+<p class="visual-title">ছবি যত ঘরে ভাগ হয়, তত visual token। একটা নমুনা বাছুন, বা নিজের ছবির মাপ বসান।</p>
+<div class="btn-row"><button class="btn" type="button" data-w="1000" data-h="750" aria-pressed="true">পণ্যের ছবি, ছোট করা</button><button class="btn" type="button" data-w="4000" data-h="3000" aria-pressed="false">Phone-এর ছবি, ১২ megapixel</button><button class="btn" type="button" data-w="1920" data-h="1080" aria-pressed="false">Screenshot</button><button class="btn" type="button" data-w="1075" data-h="1520" aria-pressed="false">A4 scan</button></div>
+<p class="l19-sizes"><label>প্রস্থ <input class="field" type="number" id="l19-w" min="1" max="8000" step="1" value="1000"> px</label><label>উচ্চতা <input class="field" type="number" id="l19-h" min="1" max="8000" step="1" value="750"> px</label></p>
+<div class="btn-row"><button class="btn" type="button" data-tier="high" aria-pressed="true">নতুন model (high-resolution স্তর)</button><button class="btn" type="button" data-tier="standard" aria-pressed="false">বাকি model (standard স্তর)</button></div>
+<svg class="diagram l19-gridsvg" viewBox="0 0 320 240" role="img" aria-label="ছবির ওপর ২৮ pixel-এর ঘরের ছক। প্রতিটা ঘর একটা visual token।">
+<defs><pattern id="l19-cell" x="13.33" y="10" width="8.148" height="8.148" patternUnits="userSpaceOnUse"><path class="line" style="stroke-width: 0.6" d="M8.148 0H0V8.148"/></pattern></defs>
+<rect class="node" data-fit x="13.33" y="10" width="293.33" height="220"/>
+<rect data-fit x="13.33" y="10" width="293.33" height="220" fill="url(#l19-cell)"/>
+</svg>
+<div class="out" aria-live="polite"><p class="out-label">হিসাব</p><p id="l19-grid-sum">পাঠানো মাপ ১০০০×৭৫০ pixel। ছোট করা লাগেনি। ৩৬ × ২৭ ঘর = <strong>৯৭২ visual token</strong>।</p></div>
+<label class="control"><span>Input-এর দাম, ১০ লাখ token-এ ($)</span><input type="number" id="l19-price" min="0" step="0.05" value="1"><output id="l19-cost">১,০০০টা এমন ছবিতে $০.৯৭</output></label>
+<p class="sim-note">Token-এর সংখ্যাগুলো মাপা নয়, হিসাব করা: Anthropic-এর vision documentation-এর সূত্র আর ছোট করার নিয়ম থেকে (ডিসেম্বর ২০২৬-এ দেখা)। ছোট করা মাপ এক-দুই pixel এদিক-ওদিক হতে পারে। দামটা উদাহরণ, আজকের দাম নয়; <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতা</a> দেখে নিজের model-এর দাম বসান। নিজের ছবির আসল token দেখবেন lab-এ।</p>
+<figcaption>ঘর যত ঘন, token তত বেশি। "Phone-এর ছবি" চাপলে দেখবেন ছবিটা আগে ছোট হয়, তবু ঘর অনেক। তারপর স্তর বদলে দেখুন।</figcaption>
+</figure>
+<script>
+(() => {
+  const root = document.getElementById("l19-grid");
+  const parts = ["l19-cell", "l19-grid-sum", "l19-cost", "l19-w", "l19-h", "l19-price"].map((id) => document.getElementById(id));
+  if (!root || parts.includes(null)) return;
+  const [pattern, summary, cost, widthInput, heightInput, priceInput] = parts;
+  const TIERS = { high: [2576, 4784], standard: [1568, 1568] };
+  const BOX = { x: 10, y: 10, width: 300, height: 220 };
+  let tier = "high";
+  const bangla = (value) => String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+  const cells = (pixels) => Math.ceil(pixels / 28);
+  const roundHalfEven = (value) => (value % 1 === 0.5 && Math.floor(value) % 2 === 0 ? Math.floor(value) : Math.round(value));
+  // The resize rule from Anthropic's vision docs: the largest size of the same shape that fits both limits.
+  const resized = (width, height, edge, budget) => {
+    const fits = (w, h) => cells(w) * 28 <= edge && cells(h) * 28 <= edge && cells(w) * cells(h) <= budget;
+    if (fits(width, height)) return [width, height];
+    if (height > width) return resized(height, width, edge, budget).reverse();
+    const shortSide = (longSide) => Math.max(roundHalfEven(longSide / (width / height)), 1);
+    let low = 1;
+    let high = width;
+    while (low + 1 < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (fits(middle, shortSide(middle))) low = middle;
+      else high = middle;
+    }
+    return [low, shortSide(low)];
+  };
+  const setAll = (element, values) => Object.entries(values).forEach(([name, value]) => element.setAttribute(name, value));
+  const press = (selector, chosen) => root.querySelectorAll(selector).forEach((button) => button.setAttribute("aria-pressed", String(button === chosen)));
+  const draw = () => {
+    const [width, height] = [widthInput, heightInput].map((input) => Math.round(Number(input.value)));
+    if (!(width >= 1 && width <= 8000 && height >= 1 && height <= 8000)) {
+      summary.textContent = "প্রস্থ আর উচ্চতা ১ থেকে ৮০০০ pixel-এর মধ্যে বসান। এর চেয়ে বড় ছবি API নেয় না।";
+      cost.textContent = "";
+      return;
+    }
+    const [seenWidth, seenHeight] = resized(width, height, ...TIERS[tier]);
+    const [columns, rows] = [cells(seenWidth), cells(seenHeight)];
+    const cell = Math.min(BOX.width / columns, BOX.height / rows);
+    const left = BOX.x + (BOX.width - columns * cell) / 2;
+    setAll(pattern, { x: left, y: BOX.y, width: cell, height: cell });
+    pattern.firstElementChild.setAttribute("d", `M${cell} 0H0V${cell}`);
+    root.querySelectorAll("[data-fit]").forEach((shape) => setAll(shape, { x: left, width: columns * cell, height: rows * cell }));
+    const sizeNote = seenWidth === width && seenHeight === height ? "ছোট করা লাগেনি।" : `Model-এর কাছে যাওয়ার আগে ছোট হয়ে প্রায় ${bangla(seenWidth)}×${bangla(seenHeight)}।`;
+    const tokens = bangla((columns * rows).toLocaleString("en-IN"));
+    summary.innerHTML = `পাঠানো মাপ ${bangla(width)}×${bangla(height)} pixel। ${sizeNote} ${bangla(columns)} × ${bangla(rows)} ঘর = <strong>${tokens} visual token</strong>।`;
+    const price = Number(priceInput.value);
+    cost.textContent = priceInput.value !== "" && price >= 0 ? `১,০০০টা এমন ছবিতে $${bangla(((columns * rows * price) / 1000).toFixed(2))}` : "দাম বসান";
+  };
+  root.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.tier) tier = button.dataset.tier;
+    if (button.dataset.w) [widthInput.value, heightInput.value] = [button.dataset.w, button.dataset.h];
+    press(button.dataset.tier ? "[data-tier]" : "[data-w]", button);
+    draw();
+  });
+  root.addEventListener("input", (event) => {
+    if (event.target !== priceInput) press("[data-w]", null);
+    draw();
+  });
+})();
+</script>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরা যাক একটা online দোকানে দিনে ৫০০টা নতুন পণ্যের ছবি থেকে listing-এর খসড়া লেখানো হয়। Phone-এর ছবি যেমন আছে তেমন পাঠালে নতুন model-এ প্রতিটায় ৪,৭৪০ token: দিনে ২৩ লাখ ৭০ হাজার input token, শুধু ছবিতেই। পাঠানোর আগে লম্বা দিক ১০০০ pixel করলে প্রতিটায় ৯৭২ token: দিনে ৪ লাখ ৮৬ হাজার। (সংখ্যাগুলো উপরের সূত্র থেকে হিসাব করা।) পণ্যের রং আর ধরন বোঝার জন্য ছোট ছবিই অনেক সময় যথেষ্ট। কিন্তু label-এর ছোট লেখা পড়াতে হলে ছোট করায় লেখা ঝাপসা হয়, তখন ভুল বাড়ে। কোন মাপে আপনার কাজ চলে, তা মেপে ঠিক করতে হয়।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে শুধু "ছবিটা model-কে পাঠাও" বললে সে ছবি যেমন আছে তেমনই পাঠাতে পারে, আর কত token গেল তা কোথাও লেখা থাকে না। Brief-এ তাই দুটো কথা বলুন: পাঠানোর আগে ছবির লম্বা দিক একটা মাপে নামাও (মাপটা থাকবে config-এ), আর প্রতিটা call-এর <code>usage</code> থেকে input token log করো। Chat-এর মতো multi-turn feature-এ মনে রাখুন, history-র সাথে ছবিও প্রতি turn-এ আবার যায়।</p></div>
+</section>
+
+<section>
+<h2>কোন কাজে ভালো, কোথায় ভুল করে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা চালানের ছবিতে দুটো তথ্য আছে। উপরে বড় হরফে ছাপা চালান নম্বর। নিচে গাড়ির নম্বর, যার শেষ চার অঙ্ক সিলের নিচে ঢাকা পড়েছে। গাড়ির নম্বর জিজ্ঞেস করলে model কী করবে বলে মনে হয়: বলবে "পড়া যাচ্ছে না", নাকি একটা নম্বর লিখে দেবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোনটা? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>দুটোই হতে পারে, আর বিপদটা সেখানেই। বলে না দিলে সে একটা পুরো নম্বর লিখে দিতে পারে, দেখতে একদম ঠিকঠাক। L12-এর hallucination এখানেও খাটে: ছবিতে যা পড়া যায় না, model তা আন্দাজে ভরে দিতে পারে। তাই prompt-এ বলতে হয় "পড়া না গেলে null দাও", আর জরুরি ঘর মানুষকে মিলিয়ে দেখতে হয়।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দূর থেকে দোকানের signboard পড়ার কথা ভাবুন। বড়, পরিষ্কার লেখা সবাই ঠিক পড়ে। ছোট বা ঝাপসা লেখায় মানুষ চেনা শব্দ ধরে আন্দাজ করে নেয়। Model-ও তাই করে। পার্থক্য হলো, মানুষ বলে "মনে হচ্ছে এটা লেখা"। Model-কে বলে না দিলে সে আন্দাজটাও নিশ্চিত গলায় লেখে।</p></div>
+<figure class="visual" id="l19-challan">
+<p class="visual-title">একটা চালানের ছবি, আর model-এর বের করা ছয়টা তথ্য। ছকের যেকোনো ঘরের নাম চাপুন।</p>
+<div class="l19-two">
+<div class="l19-paper">
+<p><strong>ডেলিভারি চালান</strong> · <span data-zone="no">নং DC-2417</span></p>
+<p>দিশারী প্লাস্টিকস · <span data-zone="date">তারিখ: ০৭/১২/২০২৬</span></p>
+<p>ক্রেতা: <span class="l19-hand" data-zone="buyer">করিম ট্রেডার্স</span></p>
+<table><tbody><tr><td>২০ লিটার বালতি</td><td>১২০ পিস</td></tr><tr><td>১ লিটার মগ</td><td><span class="is-hot" data-zone="qty"><s>৩০০</s> <span class="l19-hand">৩৫০</span> পিস</span></td></tr><tr><td>বালতির ঢাকনা</td><td>১২০ পিস</td></tr></tbody></table>
+<p>মোট কার্টন: <span class="l19-hand" data-zone="cartons">১৮</span></p>
+<p>গাড়ি নং: <span data-zone="truck">ঢাকা মেট্রো-ট ১১-<span class="l19-stamp">গৃহীত</span></span></p></div>
+<div class="sheet-wrap"><table class="sheet"><thead><tr><th>ঘর</th><th>Model লিখল</th><th>কাগজের সাথে মিলিয়ে</th></tr></thead><tbody>
+<tr><td><button class="l19-pick" type="button" aria-pressed="false" data-pick="no" data-note="বড়, ছাপা, পরিষ্কার লেখা। ছবিতে এ রকম লেখাই model সবচেয়ে ভালো পড়ে।">চালান নম্বর</button></td><td>DC-2417</td><td><span class="verdict--good">✓ ঠিক।</span> বড় ছাপা লেখা।</td></tr>
+<tr><td><button class="l19-pick" type="button" aria-pressed="false" data-pick="date" data-note="ঠিক এসেছে, কারণ prompt-এ বলা ছিল তারিখ দিন/মাস/বছর ক্রমে লেখা। না বললে ০৭/১২ হতে পারত ১২ জুলাই। এটা চোখের ভুল নয়, নির্দেশের ফাঁক: L15-এর কথা।">তারিখ</button></td><td>2026-12-07</td><td><span class="verdict--good">✓ ঠিক।</span> ক্রমটা prompt-এ বলা ছিল।</td></tr>
+<tr><td><button class="l19-pick" type="button" aria-pressed="false" data-pick="buyer" data-note="হাতের লেখা হলেও বড় আর পরিষ্কার। হাতের লেখা মানেই ভুল নয়, আবার ভরসাও নয়: নিজের কাগজে মেপে দেখতে হয়।">ক্রেতা</button></td><td>করিম ট্রেডার্স</td><td><span class="verdict--good">✓ ঠিক।</span> হাতের লেখা, কিন্তু পরিষ্কার।</td></tr>
+<tr><td><button class="l19-pick" type="button" aria-pressed="true" data-pick="qty" data-note="কাটাকুটি: ছাপা ৩০০ কেটে পাশে হাতে ৩৫০ লেখা হয়েছে। Model কাটা সংখ্যাটাই তুলেছে। উত্তরটা দেখতে একদম স্বাভাবিক, তাই কাগজ না মেলালে ধরা পড়ে না। প্রতিকার: prompt-এ বলা 'কাটা লেখা বাদ দাও, শোধরানো মান নাও, আর কাটাকুটি থাকলে জানাও'। পরিমাণের ঘর মানুষও দেখবে।">মগের পরিমাণ</button></td><td>300</td><td><span class="verdict--bad">✗ ভুল।</span> কাটা ৩০০ নিয়েছে, শোধরানো ৩৫০ নয়।</td></tr>
+<tr><td><button class="l19-pick" type="button" aria-pressed="false" data-pick="cartons" data-note="পরিষ্কার লেখা ছোট সংখ্যা, ঠিক এসেছে। তবে model কার্টন গুনে দেখেনি, শুধু লেখাটা পড়েছে। ছবিতে কার্টনের স্তূপ দিয়ে গুনতে বললে তার ভুল হয়, বিশেষ করে জিনিস ছোট আর অনেক হলে।">মোট কার্টন</button></td><td>18</td><td><span class="verdict--good">✓ ঠিক।</span> পরিষ্কার সংখ্যা।</td></tr>
+<tr><td><button class="l19-pick" type="button" aria-pressed="false" data-pick="truck" data-note="শেষ চার অঙ্ক সিলের নিচে, মানুষও পড়তে পারে না। তবু model একটা পুরো নম্বর লিখেছে, চেনা ছাঁচ মিলিয়ে। এটাই hallucination। প্রতিকার: prompt-এ বলা 'যা পড়া যায় না সেখানে null দাও আর কারণ লেখো, অনুমান কোরো না'।">গাড়ির নম্বর</button></td><td>ঢাকা মেট্রো-ট ১১-৪৫২৭</td><td><span class="verdict--bad">✗ বানানো।</span> শেষ চার অঙ্ক সিলের নিচে।</td></tr>
+</tbody></table></div>
+</div>
+<div class="out" aria-live="polite"><p class="out-label">এই ঘরে কী হল</p><p id="l19-challan-note">কাটাকুটি: ছাপা ৩০০ কেটে পাশে হাতে ৩৫০ লেখা হয়েছে। Model কাটা সংখ্যাটাই তুলেছে। উত্তরটা দেখতে একদম স্বাভাবিক, তাই কাগজ না মেলালে ধরা পড়ে না। প্রতিকার: prompt-এ বলা 'কাটা লেখা বাদ দাও, শোধরানো মান নাও, আর কাটাকুটি থাকলে জানাও'। পরিমাণের ঘর মানুষও দেখবে।</p></div>
+<p class="sim-note">চালান, নামগুলো আর model-এর উত্তর সবই বানানো, ভুলের ধরন দেখানোর জন্য। এটা কোনো model চালিয়ে পাওয়া ফল নয়। আপনার কাগজে কোনটা ঠিক আর কোনটা ভুল আসে, তা দেখবেন lab-এ।</p>
+<figcaption>বেগুনি বাঁকা হরফ মানে হাতের লেখা। ছয় ঘরের চারটা ঠিক। কিন্তু ভুল দুটোও দেখতে ঠিকের মতোই: উত্তর দেখে ভুল চেনা যায় না, কাগজ মেলাতে হয়।</figcaption>
+</figure>
+<script>
+(() => {
+  const root = document.getElementById("l19-challan");
+  const note = document.getElementById("l19-challan-note");
+  if (!root || !note) return;
+  root.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-pick]");
+    if (!button) return;
+    root.querySelectorAll("[data-pick]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+    root.querySelectorAll("[data-zone]").forEach((zone) => zone.classList.toggle("is-hot", zone.dataset.zone === button.dataset.pick));
+    note.textContent = button.dataset.note;
+  });
+})();
+</script>
+<figure class="visual">
+<p class="visual-title">Model-এর চোখ: কোথায় ভালো, কোথায় সাবধান</p>
+<div class="compare">
+<div><p class="compare-head compare-head--accent">যে কাজে ভালো</p><ul><li>Screenshot: app-এর error, dashboard, chat-এর ছবি</li><li>Chart আর graph: কোন মাসে বিক্রি বেশি, কোন রেখা নামছে</li><li>ছাপা form, invoice, চালান আর টেবিল</li><li>পণ্যের ছবির বর্ণনা: রং, ধরন, ছবিতে কী কী আছে</li><li>কয়েকটা ছবি পাশাপাশি তুলনা করা</li></ul></div>
+<div><p class="compare-head">যেখানে ভুল করে</p><ul><li>ছোট, ঝাপসা, কাত বা উল্টো ছবির লেখা</li><li>অনেক ছোট জিনিস গোনা: সংখ্যাটা আন্দাজ</li><li>মাপ আর অবস্থান: কত বড়, ঠিক কোথায়</li><li>ছবিটা আসল নাকি AI-র বানানো, তা বলতে পারে না</li><li>মানুষের ছবি দেখে নাম বলে না, নিয়মেই মানা</li></ul></div>
+</div>
+<figcaption>"যেখানে ভুল করে" তালিকাটা Anthropic-এর vision documentation-এর সীমার অংশ থেকে নেওয়া (ডিসেম্বর ২০২৬-এ দেখা)। ভালো কাজগুলোতেও যাচাই লাগে; ভুলের তালিকায় আরও বেশি।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>একটা গাড়ির workshop-এ মিস্ত্রি হাতে job slip লেখেন: গাড়ির নম্বর, কী কাজ হল, যন্ত্রাংশের দাম, মজুরি, মোট। মালিক চান দিনের শেষে slip-গুলোর ছবি থেকে একটা তালিকা। এখানে ভরসার মাপ ঘর ভেদে আলাদা। "কী কাজ হল" একটু এদিক-ওদিক হলে ক্ষতি কম। কিন্তু যন্ত্রাংশের ৩,২০০ টাকাকে ৩,৮০০ পড়লে হিসাব ভুল। নিজে ধরার সহজ উপায়: slip-এ যন্ত্রাংশ ৩,২০০, মজুরি ১,৫০০, মোট ৪,৭০০ লেখা থাকলে model-এর দেওয়া তিনটা সংখ্যা যোগ করে মেলান। না মিললে কোনো একটা ভুল পড়া হয়েছে।</p>
+<p>হাতের লেখা, বিশেষ করে বাংলা হাতের লেখা model কতটা ঠিক পড়ে, তা Anthropic-এর documentation বলে না। ওটা নিজের কাগজে মেপে দেখার জিনিস। এমন যাচাইকে নিয়মে বেঁধে পুরো ব্যবস্থা বানানো আসবে অনেক পরে, L72-এ।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>ছবি থেকে তথ্য তোলার feature বানাতে দিলে brief-এ তিনটা নিয়ম রাখুন: পড়া না গেলে ঘরে <code>null</code> আর কারণ, অনুমান নয়; কাটাকুটি বা সিল থাকলে আলাদা করে জানানো; আর টাকার অঙ্ক ও পরিমাণের ঘর যাবে মানুষের দেখার তালিকায়। তারপর নিজের ১০টা আসল কাগজে চালিয়ে কাগজের সাথে মেলান। Claude Code "সব ঠিক এসেছে" বললেও মেলানোর দায়িত্ব আপনার: কাগজে আসলে কী লেখা, তা আপনিই জানেন।</p></div>
+</section>
+
+<section>
+<h2>সরাসরি ছবি, নাকি আগে লেখা বের করে নেওয়া</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একজন supplier ৪০ পাতার দামের তালিকা পাঠিয়েছে। PDF-টা computer-এ বানানো: লেখা select আর copy করা যায়। এ থেকে রোজ অনেক প্রশ্নের উত্তর বের করতে হবে। পুরো PDF সরাসরি model-কে দেবেন, নাকি আগে code দিয়ে লেখাটা বের করে শুধু লেখা দেবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোন পথ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>এখানে আগে লেখা বের করাই সাধারণত ভালো শুরু। লেখাটা আগে থেকেই পরিষ্কার, আর সরাসরি দিলে প্রতিটা পাতার ছবির জন্য বাড়তি token লাগে: ৪০ পাতায় ৬২,৭২০ পর্যন্ত, প্রতিটা প্রশ্নে। তবে লেখা বের করার সময় টেবিলের সারি আর কলাম এলোমেলো হয়ে গেলে উত্তর ভুল হবে। তাই দুই পথেই তিন পাতা চালিয়ে মিলিয়ে তবে ঠিক করুন।</p></details></div>
+<p><strong>সরাসরি দেওয়া</strong> মানে ছবি বা PDF block-এ পাঠানো, যেমন উপরে দেখলেন। <strong>আগে লেখা বের করা</strong> মানে আপনার code PDF-এর ভেতরের লেখাটুকু তুলে নেয়, তারপর সেটা সাধারণ text হিসেবে পাঠায়। ছবি থেকে লেখা তোলার আলাদা যন্ত্রও আছে, নাম OCR। সেটা এই ধাপের বিষয় নয়; আসবে L72-এ।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>কাউকে একটা দলিলের তথ্য জানানোর দুই উপায়: মূল কাগজের photocopy পাঠানো, অথবা দরকারি অংশ টাইপ করে message করা। Message ছোট আর সস্তা, কিন্তু সিল, সই আর ছকের চেহারা তাতে থাকে না। Photocopy-তে সব থাকে, কিন্তু ভারী। আর কাগজটা যদি আগে থেকেই টাইপ করা থাকে, নতুন করে photocopy করার দরকার পড়ে না।</p></div>
+<figure class="visual" id="l19-pdf">
+<p class="visual-title">একটা PDF, দুই পথ: token কত লাগতে পারে। পাতার সংখ্যা নাড়ান।</p>
+<label class="control"><span>পাতা</span><input type="range" id="l19-pages" min="1" max="100" step="1" value="30"><output id="l19-pages-out">৩০</output></label>
+<ul class="hbars"><li><span class="hbar-label">শুধু লেখা</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" id="l19-bar-text" style="--v: 19.7"></span></span><span class="hbar-value" id="l19-val-text">৯০,০০০ পর্যন্ত</span></li>
+<li><span class="hbar-label">PDF সরাসরি</span><span class="hbar-track"><span class="hbar-fill" id="l19-bar-pdf" style="--v: 30"></span></span><span class="hbar-value" id="l19-val-pdf">১,৩৭,০৪০ পর্যন্ত</span></li></ul>
+<div class="out" aria-live="polite"><p class="out-label">হিসাব</p><p id="l19-pdf-sum">৩০ পাতা। লেখার অংশ: ৪৫,০০০ থেকে ৯০,০০০ token। পাতার ছবির অংশ: ৪৭,০৪০ token পর্যন্ত। সরাসরি দিলে দুটোই লাগে; শুধু লেখা দিলে প্রথমটা।</p></div>
+<p class="sim-note">এগুলো মাপা সংখ্যা নয়, Anthropic-এর PDF documentation-এর সাধারণ হিসাব (ডিসেম্বর ২০২৬-এ দেখা): পাতা প্রতি লেখায় ১,৫০০ থেকে ৩,০০০ token, আর পাতার ছবিতে সর্বোচ্চ ১,৫৬৮। ঘন লেখার পাতায় আরও বেশি হতে পারে। আপনার PDF-এর আসল সংখ্যা দেখবেন lab-এ।</p>
+<figcaption>পাতা বাড়লে দুই দাগই বাড়ে, কিন্তু ফারাকটাও বাড়ে। আর এই token গোনা হয় প্রতিটা প্রশ্নে; cache করলে দাম কমে (L18)।</figcaption>
+</figure>
+<script>
+(() => {
+  const slider = document.getElementById("l19-pages");
+  const parts = ["l19-pages-out", "l19-bar-text", "l19-val-text", "l19-bar-pdf", "l19-val-pdf", "l19-pdf-sum"].map((id) => document.getElementById(id));
+  if (!slider || parts.includes(null)) return;
+  const [pagesOut, textBar, textValue, pdfBar, pdfValue, summary] = parts;
+  const PER_PAGE = { textLow: 1500, textHigh: 3000, imageMax: 1568 };
+  const FULL_SCALE = 100 * (PER_PAGE.textHigh + PER_PAGE.imageMax);
+  const count = (value) => value.toLocaleString("en-IN").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+  slider.addEventListener("input", () => {
+    const pages = Number(slider.value);
+    const textHigh = pages * PER_PAGE.textHigh;
+    const pdfHigh = textHigh + pages * PER_PAGE.imageMax;
+    pagesOut.textContent = count(pages);
+    textBar.style.setProperty("--v", (textHigh / FULL_SCALE) * 100);
+    pdfBar.style.setProperty("--v", (pdfHigh / FULL_SCALE) * 100);
+    textValue.textContent = `${count(textHigh)} পর্যন্ত`;
+    pdfValue.textContent = `${count(pdfHigh)} পর্যন্ত`;
+    summary.textContent = `${count(pages)} পাতা। লেখার অংশ: ${count(pages * PER_PAGE.textLow)} থেকে ${count(textHigh)} token। পাতার ছবির অংশ: ${count(pages * PER_PAGE.imageMax)} token পর্যন্ত। সরাসরি দিলে দুটোই লাগে; শুধু লেখা দিলে প্রথমটা।`;
+  });
+})();
+</script>
+<figure class="visual">
+<p class="visual-title">চারটা পরিস্থিতি। আগে নিজে ভাবুন কোন পথ, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>পুরনো চালানের scan, PDF হিসেবে। লেখা select করা যায় না।</summary><p><span class="answer-part">সরাসরি।</span> এই PDF-এর পাতাগুলো আসলে ছবি, ভেতরে তোলার মতো লেখা নেই। লেখা বের করতে গেলে ফাঁকা আসবে। ভরসা পাতার ছবিই।</p></details>
+<details class="ask"><summary>Quality report-এর PDF। প্রশ্নটা তার একটা chart নিয়ে: কোন সপ্তাহে ত্রুটি সবচেয়ে বেশি।</summary><p><span class="answer-part">সরাসরি।</span> Chart-এর তথ্য লেখায় থাকে না, থাকে ছবিতে। শুধু লেখা পাঠালে model chart-টা দেখতেই পাবে না।</p></details>
+<details class="ask"><summary>Supplier-এর দামের তালিকা, Excel file।</summary><p><span class="answer-part">আগে লেখা।</span> Excel আর Word file document block-এ সরাসরি চলে না। CSV বা সাধারণ text করে পাঠান, নয়তো PDF করে নিন।</p></details>
+<details class="ask"><summary>Workshop-এর হাতে লেখা job slip-এর ছবি।</summary><p><span class="answer-part">সরাসরি,</span> আর যাচাই সহ। এখানে লেখা বলে আলাদা কিছু নেই, আছে শুধু ছবি। টাকার অঙ্ক যোগ করে মেলান, আর সন্দেহের ঘর মানুষ দেখুক।</p></details>
+<figcaption>নিয়মটা এক লাইনে: যা আগে থেকেই পরিষ্কার লেখা, তা লেখা হিসেবে দিন। যা শুধু চোখে দেখার, তা ছবি হিসেবে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>একটা online দোকানের support-এ customer ভাঙা পণ্যের ছবি পাঠায়, সাথে লেখে order নম্বর আর সমস্যা। Order নম্বরটা message-এর লেখাতেই আছে; ওটা ছবি থেকে পড়ানোর দরকার নেই। ছবিটা লাগে শুধু দেখতে, পণ্যের কোন অংশ ভাঙা। তাই request-এ যায় দুটো block: ছোট করা ছবিটা image block-এ, আর message-এর লেখা text block-এ। এক request-এ দুই পথই চলে, যার যেটা কাজ।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে পথ বেছে নিতে বলবেন না; মাপতে বলুন। যেমন: "এই তিনটা পাতা দুই পথে চালাও: PDF সরাসরি, আর শুধু বের করা লেখা। প্রতিটার input token আর উত্তর পাশাপাশি দেখাও।" তারপর উত্তরগুলো নিজে কাগজের সাথে মেলান। সস্তা পথে একই উত্তর এলে সেটাই রাখুন।</p></div>
+</section>
+
+<section>
+<h2>Lab: নিজের একটা ছবি আর একটা PDF-কে প্রশ্ন</h2>
+<p>নিজের একটা ছবি আর একটা ছোট PDF model-কে পাঠাবেন, প্রশ্ন করবেন, আর দেখবেন কত token গেল আর কোন তথ্য ঠিক এল। সময় ১০–১৫ মিনিট। খরচ: ৪ থেকে ৬টা ছোট call, ছোট model-এ সব মিলিয়ে কয়েক cent-এর বেশি হওয়ার কথা নয়। তৈরি হবে <code>lab/L19-image-pdf/</code>। এর <code>file_blocks.py</code> পরের ধাপ P1-এ আবার লাগবে।</p>
+<ol class="steps">
+<li><strong>দুটো file বাছুন, আর সঠিক উত্তর আগে লিখে রাখুন।</strong> একটা ছবি নিন: পণ্যের ছবি, চালান বা invoice-এর ছবি, অথবা হাতে লেখা job slip। আর একটা ছোট PDF, ১ থেকে ৩ পাতার: quality report, চালান বা quotation। দুটোই রাখুন <code>lab/L19-image-pdf/inputs/</code>-এ। File-গুলো Anthropic-এর API-তে যাবে, তাই নিজের কাগজ নিন, client-এর গোপন কাগজ নয়। Phone-এর ছবি HEIC হলে আগে JPEG করে নিন। তারপর প্রতিটা file থেকে তিনটা তথ্য বেছে তার সঠিক মান কাগজ দেখে লিখে রাখুন: একটা সহজ (বড় ছাপা লেখা), একটা কঠিন (ছোট বা হাতের লেখা), একটা সংখ্যা।</li>
+<li><strong>অনুমান লিখুন।</strong> উপরের ঘরের ছবিতে নিজের ছবির মাপ বসিয়ে দেখুন কত token হওয়ার কথা। আর ছয়টা তথ্যের কোনটা model ভুল পড়বে বলে মনে হয়?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="কত token? কোন তথ্যটা ভুল আসবে?"></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L19 lab করছি: নিজের একটা ছবি আর একটা ছোট PDF Claude-কে পাঠিয়ে প্রশ্ন করা, আর token খরচ দেখা। আগে docs/syllabus/LABS.md পড়ো, তারপর ছোট একটা plan দেখাও। আমি হ্যাঁ বললে code লেখো।
+
+Folder: lab/L19-image-pdf/ (নতুন)। যা থাকবে:
+- inputs/: আমার নিজের ছবি আর PDF। এগুলো আমি রেখেছি; তুমি কোনো নমুনা file বানাবে না। inputs/ যেন git-এ না যায়, তাই .gitignore-এ যোগ করো।
+- file_blocks.py: একটা function, যা একটা file-এর path নিয়ে Messages API-র ঠিক content block ফেরত দেয়। JPEG, PNG, GIF আর WebP ছবির জন্য image block, PDF-এর জন্য document block, দুটোতেই base64 source। অন্য ধরনের file (যেমন HEIC, Word, Excel) এলে পরিষ্কার বাংলা error দেবে, চুপচাপ কিছু পাঠাবে না। ছবির বেলায় pixel-এর মাপ আর PDF-এর বেলায় পাতার সংখ্যাও জানাবে। এই file পরের project-এ আবার ব্যবহার হবে, তাই এতে কোনো print, প্রশ্নের লেখা বা API call থাকবে না।
+- ask_file.py: command থেকে একটা file আর একটা প্রশ্ন নেয়। file_blocks.py দিয়ে block বানায়, file-এর block আগে আর প্রশ্ন পরে রেখে একটা request পাঠায়। তারপর দেখায়: উত্তর, কোন model, stop reason, আর response-এর usage থেকে input আর output token। একটা option --max-edge N: দিলে ছবির লম্বা দিক N pixel-এ ছোট করে (অনুপাত ঠিক রেখে, মূল file না বদলে) তারপর পাঠাবে, আর আগের ও পরের মাপ দেখাবে। PDF-এ এই option খাটবে না।
+- প্রতিটা call-এ file-এর ভাগের token আলাদা করে দেখাও: token গোনার endpoint দিয়ে একই request-টা file-এর block ছাড়া গুনে, সেটা আসল call-এর input token থেকে বাদ দিয়ে। ছবির বেলায় পাশে দেখাও সূত্রের হিসাব: পাঠানো মাপের প্রস্থ আর উচ্চতাকে ২৮ দিয়ে ভাগ করে, দুটোকেই উপরের পূর্ণ সংখ্যায় তুলে, গুণ। PDF-এর বেলায় দেখাও পাতার সংখ্যা আর পাতা প্রতি গড় token।
+- results.md: প্রতিটা call-এর জন্য ছকে এক সারি যোগ হবে: file-এর নাম, ধরন, পাঠানো মাপ বা পাতার সংখ্যা, প্রশ্ন, input token, file-এর ভাগের token, output token, আর একটা ফাঁকা ঘর "ঠিক/ভুল", যা আমি নিজে ভরব।
+
+নিয়ম:
+- Model ID নাও lab/playground/models.py-র ছোট Claude model থেকে। ওখানে না পেলে আমাকে জিজ্ঞেস করো, অনুমান কোরো না।
+- Image আর document block-এর গঠন, ছবির মাপ আর file size-এর সীমা, আর token গোনার endpoint নিজের স্মৃতি থেকে লিখো না। Anthropic-এর official docs-এর vision, PDF support আর token counting পাতা দেখে নাও, আর শেষে বলো কোন কোন পাতা দেখলে। File সীমার বেশি হলে পাঠানোর আগেই থেমে কারণ বলবে।
+- Prompt-এ model-কে বলো উত্তর ছোট রাখতে, আর যা পড়া যায় না সেখানে অনুমান না করে "পড়া যাচ্ছে না" লিখতে। max_tokens এমন রাখো যাতে model-এর ভাবা আর উত্তর দুটোই ধরে।
+- কোনো token সংখ্যা, দাম বা উত্তর বানিয়ে বসিও না। সব সংখ্যা আসবে আসল response থেকে। দাম code-এ লিখবে না।
+- নতুন package লাগলে uv add দিয়ে যোগ করো, আর কোনটা যোগ করলে বলো। API key .env থেকে পড়বে, কোথাও print হবে না।
+
+শেষ মানে: ask_file.py আমার একটা ছবি আর একটা PDF-এ চলে, প্রতিবার token-এর হিসাব দেখায়, আর results.md-তে সারি যোগ হয়। শেষে বলো ঠিক কোন command দিয়ে চালাব।</pre></li>
+<li><strong>চালান।</strong> Claude Code যে command বলেছে, তা দিয়ে আগে ছবিটা চালান, তারপর PDF। প্রশ্নে আপনার বেছে রাখা তিনটা তথ্যই চান, যেমন: "চালান নম্বর, ক্রেতার নাম আর মোট পরিমাণ কত?"</li>
+<li><strong>দেখুন, আর ছক ভরুন।</strong> ছবির token আপনার অনুমানের সাথে মিলল? ছবি বড় হলে এ থেকে এটাও বোঝা যায়, আপনার model কোন স্তরের। PDF-এ পাতা প্রতি গড়ে কত token গেল? এবার <code>results.md</code>-র "ঠিক/ভুল" ঘরে কাগজ দেখে লিখুন ছয়টা তথ্যের কোনটা ঠিক, কোনটা ভুল, আর কোনটায় model বলেছে "পড়া যাচ্ছে না"।</li>
+<li><strong>একটা জিনিস বদলান।</strong> একই ছবি <code>--max-edge 800</code> দিয়ে আবার চালান, একই প্রশ্নে। Token কত গুণ কমল? কঠিন তথ্যটা এখনো ঠিক আসে? সময় থাকলে আরও দুই রকম ছবি চালান: একটা screenshot, একটা হাতের লেখা।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong><ul>
+<li><code>file_blocks.py</code> খুলে পড়ুন; file-টা ছোট। ছবির জন্য type <code>image</code> আর PDF-এর জন্য <code>document</code> আছে?</li>
+<li>ছবির বেলায় সূত্রের হিসাব আর "file-এর ভাগের token" কাছাকাছি? অনেক ফারাক থাকলে Claude-কে জিজ্ঞেস করুন কেন: ছবিটা কি API-তে গিয়ে ছোট হয়েছে?</li>
+<li><code>--max-edge</code> চালানোর পর <code>inputs/</code>-এর মূল ছবিটা খুলে দেখুন। মাপ আগের মতোই আছে তো?</li>
+<li>একটা Word file বা HEIC ছবি দিয়ে চালান। পরিষ্কার error আসে, নাকি কিছু একটা পাঠিয়ে দেয়?</li>
+<li><code>git status</code> চালান। <code>inputs/</code>-এর file তালিকায় দেখা গেলে .gitignore কাজ করছে না।</li>
+<li>Code-এ খুঁজে দেখুন কোথাও দাম বা হাতে লেখা token সংখ্যা আছে কি না। থাকার কথা নয়।</li>
+</ul></li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> <code>results.md</code>-তে অন্তত তিনটা সারি আছে (ছবি, PDF, ছোট করা ছবি), প্রতিটায় token-এর সংখ্যা আর আপনার নিজের লেখা ঠিক/ভুল; আর নিচে এক লাইনে লিখেছেন কোন তথ্যটা ভুল এল আর ছোট করায় কত token বাঁচল।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "ছবি ও PDF input" lesson শেষ করেছি। নিচের চারটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। সংজ্ঞা চেয়ো না, আমার নিজের কাজ থেকে উদাহরণ চাও। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. একটা ছবি আর একটা PDF পাঠালে model-এর কাছে আসলে কী পৌঁছায়।
+২. একটা ছবির token কীভাবে ঠিক হয়, খরচ কমাতে কী করা যায়, আর তাতে কী হারানোর ঝুঁকি।
+৩. ছবি পড়ায় model কোন কাজে ভালো, কোথায় ভুল করে, আর ভুল হলে আমি কীভাবে টের পাব।
+৪. কখন ছবি বা PDF সরাসরি দেব, কখন আগে লেখা বের করে নেব।
+
+যাচাইয়ের মূল কথা:
+- ছবি যায় image block-এ, PDF যায় document block-এ, প্রশ্ন text block-এ; file আগে, প্রশ্ন পরে। PDF-এর প্রতিটা পাতা থেকে একটা ছবি আর পাতার লেখা, দুটোই model পায়। ছবির বেলায় শুধু ছবি।
+- ছবি ২৮×২৮ pixel-এর ঘরে ভাগ হয়, প্রতি ঘর একটা visual token: প্রস্থের ঘর × উচ্চতার ঘর। File-এর MB নয়, pixel-এর মাপ token ঠিক করে। খুব বড় ছবি আগে নিজে থেকে ছোট হয়, model ভেদে সীমা আলাদা। পাঠানোর আগে ছোট করলে token কমে, কিন্তু ছোট লেখা ঝাপসা হলে ভুল বাড়ে; তাই মেপে ঠিক করতে হয়। Multi-turn-এ ছবি প্রতি turn-এ আবার গোনা হয়।
+- ভালো: screenshot, chart, ছাপা form আর টেবিল, পরিষ্কার লেখা। সাবধান: ছোট, ঝাপসা বা কাত ছবি; অনেক জিনিস গোনা; মাপ আর অবস্থান; সিল বা কাটাকুটির জায়গা। মানুষের ছবি দেখে সে নাম বলে না। পড়তে না পারলে সে আন্দাজে ভরে দিতে পারে, আর উত্তর দেখে তা চেনা যায় না। তাই "পড়া না গেলে null" বলা, যোগফল মেলানো, আর জরুরি ঘর মানুষের চোখে দেখা।
+- লেখা আগে থেকেই পরিষ্কার text হলে আর চেহারা জরুরি না হলে লেখা পাঠানো সস্তা। Scan, ছবি, হাতের লেখা, chart, টেবিলের গঠন বা সিল-সই জরুরি হলে সরাসরি। Word আর Excel document block-এ চলে না। নিশ্চিত না হলে দুই পথে কয়েকটা পাতা চালিয়ে token আর উত্তর মিলিয়ে ঠিক করা।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>দুটো ছবি, দুটোরই মাপ ১০০০×৭৫০ pixel। একটা ২ MB, অন্যটা ৬ MB। কোনটায় token বেশি লাগবে?</summary><p>সমান: ৩৬ × ২৭ = ৯৭২। Token ঠিক করে pixel-এর মাপ, file-এর ওজন নয়। ওজন শুধু request-এর আকার আর পাঠানোর সময় বাড়ায়।</p></details></li>
+<li><details class="ask"><summary>Chat-এ customer প্রথম message-এ একটা ছবি দিল, তারপর আরও ৯টা প্রশ্ন করল। ছবির token কয়বার গোনা হবে?</summary><p>১০ বার, কারণ প্রতি turn-এ পুরো history আবার যায়, ছবি সহ। লম্বা আলাপে তাই ছবি ছোট করে পাঠানো কাজে দেয়। Prompt caching-এ দামও কমানো যায় (L18)।</p></details></li>
+<li><details class="ask"><summary>৩ পাতার scan করা চালান, PDF হিসেবে। লেখা select করা যায় না। আগে code দিয়ে লেখা বের করে পাঠালে কী হবে?</summary><p>প্রায় কিছুই আসবে না, কারণ পাতাগুলো আসলে ছবি। PDF সরাসরি দিতে হবে, যাতে model পাতার ছবি দেখে।</p></details></li>
+<li><details class="ask"><summary>Model একটা invoice-এর ছবি থেকে মোট টাকা লিখল ৪৮,৫০০। ছবিতে ওই জায়গাটা ঝাপসা। ঠিক না ভুল, কীভাবে বুঝবেন?</summary><p>শুধু উত্তর দেখে বোঝা যায় না; ভুল সংখ্যাও দেখতে ঠিকের মতো। Invoice-এর সারিগুলো যোগ করে মেলান, আর কাগজ দেখুন। পরের বার prompt-এ বলুন পড়া না গেলে null দিতে।</p></details></li>
+<li><details class="ask"><summary>৫০ megapixel-এর phone camera-র একটা ছবি, ৮১৬০×৬১২০ pixel। সরাসরি API-তে পাঠালে কী হতে পারে?</summary><p>API ফিরিয়ে দিতে পারে: এক দিক ৮০০০ pixel-এর সীমা পেরিয়েছে, আর file ১০ MB-ও ছাড়াতে পারে। পাঠানোর আগে ছোট করুন। ছোট করলে token-ও কমে।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card"><thead><tr><th>পরিস্থিতি</th><th>যা করবেন</th></tr></thead><tbody>
+<tr><td>হাতে আছে ছবি, scan বা হাতে লেখা কাগজ</td><td>সরাসরি দিন: ছবি image block-এ, PDF document block-এ। File আগে, প্রশ্ন পরে।</td></tr>
+<tr><td>লেখাটা আগে থেকেই পরিষ্কার text: message, email, computer-এ বানানো সরল PDF</td><td>লেখা হিসেবে দিন। ছবির token বাঁচে।</td></tr>
+<tr><td>PDF-এ chart, টেবিলের গঠন বা সিল-সই জরুরি</td><td>PDF সরাসরি। পাতায় ছবির জন্য বাড়তি ১,৫৬৮ token পর্যন্ত ধরে রাখুন।</td></tr>
+<tr><td>Word বা Excel file</td><td>আগে text, CSV বা PDF করুন।</td></tr>
+<tr><td>Phone-এর বড় ছবি, দরকারি জিনিস বড় করে দেখা যায়</td><td>পাঠানোর আগে ছোট করুন, আর <code>usage</code> থেকে token মাপুন।</td></tr>
+<tr><td>ছোট লেখা পড়াতে হবে, বা ছবি কাত আর ঝাপসা</td><td>বেশি ছোট করবেন না। সোজা, পরিষ্কার ছবি তুলুন বা ঘুরিয়ে নিন। কোন মাপে ঠিক পড়ে, মেপে দেখুন।</td></tr>
+<tr><td>টাকার অঙ্ক, পরিমাণ, নম্বর</td><td>"পড়া না গেলে null" বলুন, যোগফল মেলান, মানুষ দেখুক।</td></tr>
+<tr><td>গোনা, মাপ, অবস্থান</td><td>উত্তরকে আন্দাজ ধরুন, চূড়ান্ত নয়।</td></tr>
+<tr><td>একই PDF নিয়ে অনেক প্রশ্ন, বা রাতে অনেক কাগজ</td><td>Prompt caching, বা Batch API (L18)।</td></tr>
+<tr><td>অনেক পাতা বা অনেক ছবি</td><td>সীমা দেখে নিন, দরকারে ভাগ করুন। ডিসেম্বর ২০২৬: ৬০০ পাতা বা ছবি (ছোট context-এর model-এ ১০০), request ১২৮ MB। এক request-এ ২০টার বেশি ছবি দিলে প্রতিটা ছবির মাপের সীমা আরও কড়া হয়।</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই lab থেকে একটা ছোট post হয়।</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> <code>results.md</code>-র ছক: একই ছবি দুই মাপে, token পাশাপাশি। File-এর নাম ঢেকে দিন। কাগজের ছবিতে কারো নাম বা দাম থাকলে সেটা post-এ দেবেন না।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> ছোট করায় token কত গুণ কমল আর উত্তর বদলাল কি না; আর কোন তথ্যটা model ভুল পড়ল। নিজের আসল সংখ্যা লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "নিজের একটা চালানের ছবি AI-কে পড়তে দিলাম। [নিজের সংখ্যা]টা তথ্যের [নিজের সংখ্যা]টা ঠিক এল, আর ছবি ছোট করায় token কমল [নিজের সংখ্যা] গুণ।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I gave a model a photo of my own delivery challan. It got [your number] of [your number] facts right, and resizing the photo cut the tokens by [your number]x."</li>
+</ul>
+<p>বন্ধনীর জায়গায় নিজের আসল সংখ্যা বসান। এটা একটা ছবি আর একটা PDF-এর ফল, তাই "AI এত শতাংশ ঠিক পড়ে" লিখবেন না; লিখুন "আমার এই দুটো কাগজে যা দেখলাম"।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: P1, Project: লেখা থেকে তথ্য বের করার tool।</strong> সপ্তাহ ৪ আর ৫-এ যা শিখলেন, সব মিলিয়ে প্রথম project। এগোনোর আগে দেখে নিন: <code>results.md</code>-তে তিনটা সারি আছে, আর বোঝানোর পরীক্ষায় চারটা বিষয়ই পাস করেছেন।</p>
+<p><a href="P1-project-extraction-tool.html">P1-এ যান</a> · <a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p></div>
+</section>
+
+</main>
+</body>
+</html>

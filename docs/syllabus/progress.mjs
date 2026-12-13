@@ -50,7 +50,7 @@ export default {
     { id: "L16", phase: 2, week: 4, depth: "deep", status: "written", file: "lessons/L16-prompting-hard-tasks-1.html", slug: "prompting-hard-tasks", title: "Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া" },
     { id: "L17", phase: 2, week: 5, depth: "deep", status: "written", file: "lessons/L17-structured-output-1.html", slug: "structured-output", title: "Structured output" },
     { id: "L18", phase: 2, week: 5, depth: "deep", status: "written", file: "lessons/L18-api-in-production-1.html", slug: "api-in-production", title: "Production-এ API: খরচ, গতি, ভরসা" },
-    { id: "L19", phase: 2, week: 5, depth: "concept", status: "pending", file: "", slug: "image-and-pdf-input", title: "ছবি ও PDF input" },
+    { id: "L19", phase: 2, week: 5, depth: "concept", status: "written", file: "lessons/L19-image-and-pdf-input.html", slug: "image-and-pdf-input", title: "ছবি ও PDF input" },
     { id: "P1", phase: 2, week: 5, depth: "deep", status: "pending", file: "", slug: "project-extraction-tool", title: "Project: লেখা থেকে তথ্য বের করার tool" },
 
     { id: "L20", phase: 3, week: 6, depth: "deep", status: "pending", file: "", slug: "what-is-rag", title: "RAG কী ও কখন লাগে" },
