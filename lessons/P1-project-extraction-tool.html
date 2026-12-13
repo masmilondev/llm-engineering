@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P1: Project: লেখা থেকে তথ্য বের করার tool</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* P1 only: arrowheads of the architecture drawing, the tick lists of the six steps, and table cells that may break long code. */
+.p1-head { fill: var(--ink-soft); } .p1-head-accent { fill: var(--next); }
+.p1-ticks { margin: 0.6rem 0 0; padding: 0; list-style: none; } .p1-ticks li { margin: 0; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.p1-ticks label { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem; align-items: start; cursor: pointer; }
+.p1-ticks input { width: 1.15rem; height: 1.15rem; margin: 0.35rem 0 0; accent-color: var(--done); } .p1-ticks input:checked + span { color: var(--ink-soft); }
+.sheet td code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Project: লেখা থেকে তথ্য বের করার tool</h1>
+<p class="lesson-meta"><span>P1</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span>Project guide: পাঁচ বৈঠক, প্রতিটা ২–৩ ঘণ্টা</span></p>
+</header>
+
+<section>
+<h2>লক্ষ্য</h2>
+<p>সপ্তাহ ৪ আর ৫-এ ছয়টা lab করেছেন, প্রতিটায় একটা করে জিনিস: নিজের chat, prompt, chain, schema, খরচ আর retry, ছবি। এই project-এ সেগুলো জুড়ে একটা tool বানাবেন, যেটা আপনার নিজের আসল লেখায় চলে আর যার ফল আপনি সংখ্যা দিয়ে বলতে পারেন। এটা lesson নয়, guide। নতুন ধারণা নেই। আছে: কী বানাবেন, কোন ক্রমে, আর প্রতিটা অংশ কাজ করছে কি না কীভাবে বুঝবেন।</p>
+<dl class="glance">
+<dt>কী বানাবেন</dt><dd>একটা CLI, মানে terminal-এ command দিয়ে চালানো program। সে একটা অগোছালো লেখা নেয়, আগে ঠিক করে লেখাটা কোন ধরনের (এরই নাম classification, শ্রেণী ঠিক করা), তারপর সেই ধরনের ঘর ধরে তথ্য বের করে valid JSON দেয়। যেটায় ভরসা নেই, সেটা কারণ সহ যায় মানুষের দেখার তালিকায়।</dd>
+<dt>কীভাবে মাপবেন</dt><dd>নিজের ২০টা নমুনার সঠিক উত্তর আগে হাতে লিখবেন। তারপর tool-এর output তার সাথে মিলিয়ে গুনবেন কয়টা ঠিক। সাথে খরচের হিসাব: প্রতি লেখায় কত, প্রতি ১,০০০ লেখায় কত।</dd>
+<dt>কেন এই project</dt><dd>Inbox, খাতা আর কাগজে আটকে থাকা তথ্য software-এ তোলার কাজ দোকান, কারখানা আর workshop, তিন জায়গাতেই আছে। <a href="L01-big-picture.html">L01</a>-এর দুই উদাহরণের একটা ছিল এটাই: document থেকে তথ্য বের করা। এই project শেষে আপনার হাতে থাকবে একটা চলা tool, নিজের মাপা সংখ্যা, আর প্রথম case study।</dd>
+<dt>সময়</dt><dd>পাঁচ বৈঠক, প্রতিটা ২–৩ ঘণ্টা। সবচেয়ে বেশি সময় যাবে নমুনা গোছানো আর সঠিক উত্তর লেখায়, code-এ নয়।</dd>
+<dt>খরচ</dt><dd>ছোট Claude model-এ সব মিলিয়ে আনুমানিক ১৫০ থেকে ২৫০টা ছোট call। L17 আর L18-এর lab-এর মতোই সামান্য থাকার কথা। আসল সংখ্যা দেবে আপনার log আর pricing পাতার আজকের দাম।</dd>
+<dt>যা এতে নেই</dt><dd>UI, database, deploy। Output যায় terminal আর file-এ। এখন এগুলো যোগ করলে মূল কাজ, মানে মাপা, পিছিয়ে যাবে।</dd>
+<dt>Shell</dt><dd>PowerShell। WSL2 লাগবে না।</dd>
+</dl>
+<figure class="visual">
+<p class="visual-title">একই tool, তিনটা লেখা, তিন রকম ফল। একটা বেছে দেখুন।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="p1-route" id="p1-route-shop" checked><label for="p1-route-shop">দোকান: order-এর message</label>
+<div class="picker-panel"><p class="out">ভাই ২টা নীল থ্রি পিস (M) আর ১টা ওড়না দিবেন। মিরপুর ১০। বিকাশে দিব। 017XXXXXXXX সুমাইয়া</p><dl class="annotated"><dt>kind: "order_message"</dt><dd>Call ১, শ্রেণী: এটা order-এর message।</dd><dt>"customer_name": "সুমাইয়া",&#10;"phone": "017XXXXXXXX",&#10;"area": "মিরপুর ১০",&#10;"items": [&#10; {"product": "নীল থ্রি পিস (M)",&#10;  "quantity": 2},&#10; {"product": "ওড়না",&#10;  "quantity": 1}],&#10;"payment_method": "bkash",&#10;"total_taka": null</dt><dd>Call ২, তথ্য: order-এর ঘর ধরে। মোট টাকা লেখায় নেই, তাই null। বানিয়ে বসানো হয়নি।</dd><dt>ফল: পার → records.jsonl</dt><dd>সব পাহারা পার। এই সারি এখন অন্য program পড়তে পারে।</dd></dl></div>
+<input type="radio" name="p1-route" id="p1-route-factory"><label for="p1-route-factory">কারখানা: quality report</label>
+<div class="picker-panel"><p class="out">১২/১২ B shift line 3। ২০ লি বালতি ৫০০ পিস check। reject ৩৮: ফাটা ২১, রং ছোপ ১২, হাতল ঢিলা ৭। বাকি ok। QC রফিক</p><dl class="annotated"><dt>kind: "quality_report"</dt><dd>Call ১, শ্রেণী: এটা quality report।</dd><dt>"checked_quantity": 500,&#10;"defect_quantity": 38,&#10;"defects": [&#10; {"type": "crack", "count": 21},&#10; {"type": "color", "count": 12},&#10; {"type": "handle", "count": 7}]</dt><dd>Call ২, তথ্য: লেখায় যা আছে তা-ই। কিন্তু ২১ + ১২ + ৭ = ৪০, অথচ reject লেখা ৩৮।</dd><dt>ফল: মানুষ দেখবে → review.jsonl&#10;কারণ: defects-এর যোগফল ৪০, defect_quantity ৩৮</dt><dd>নিয়মের পাহারায় আটকাল। Retry-তেও মিলল না, কারণ গরমিলটা লেখাতেই। Tool সংখ্যা বদলে মেলায়নি। QC-কে জিজ্ঞেস করার কাজটা মানুষের।</dd></dl></div>
+<input type="radio" name="p1-route" id="p1-route-workshop"><label for="p1-route-workshop">Workshop: অন্য কথা</label>
+<div class="picker-panel"><p class="out">ওস্তাদ কাল দোকান খোলা? ১১টার দিকে আসব ইনশাআল্লাহ</p><dl class="annotated"><dt>kind: "other"&#10;reason: "কাজ বা দামের কথা নেই"</dt><dd>Call ১, শ্রেণী: job slip-ও নয়, quotation-ও নয়।</dd><dt>data: null</dt><dd>Call ২ হয়ইনি। তাই খরচ শুধু একটা ছোট call-এর।</dd><dt>ফল: পার → records.jsonl</dt><dd>"এটা আমার কাজ নয়" বলাও একটা ঠিক উত্তর। জোর করে ঘর ভরালে পেতেন একটা বানানো job slip।</dd></dl></div>
+</div>
+<p class="sim-note">তিনটা লেখা আর তিনটা output-ই বোঝানোর জন্য বানানো, কোনো model-এ চালানো নয়। ঘরের নামগুলো উদাহরণ; আপনার ঘর ঠিক হবে আপনার কাগজ দেখে।</p>
+<figcaption>তিনটা পথই ঠিক ফল: তথ্য বের হল, মানুষের কাছে গেল, অথবা চিনে ছেড়ে দেওয়া হল।</figcaption>
+</figure>
+<p>ভালো extraction tool মানে সব লেখা থেকে JSON বের করা নয়। মানে তিনটা কাজ: যেটা পারে সেটা ঠিক বের করা, যেটা তার কাজ নয় সেটা চিনে ছেড়ে দেওয়া, আর যেটায় ভরসা নেই সেটা কারণ লিখে মানুষের হাতে দেওয়া। Project-এর শেষে আপনি তিনটারই সংখ্যা জানবেন, নিজের ২০টা লেখায়।</p>
+</section>
+
+<section>
+<h2>Architecture: কোন অংশ কী করে, আর কোনটা আগের lab থেকে আসে</h2>
+<p>নতুন code কম। বেশির ভাগ অংশ আগের lab-এ একবার বানিয়েছেন; এখানে সেগুলো এক জায়গায় আসে। Lab-এর folder যেমন আছে তেমনই থাকবে, কারণ ওগুলো আপনার শেখার খাতা। যা লাগে, Claude Code project-এ copy করে মানিয়ে নেবে, যাতে <code>projects/P1-extractor/</code> একাই চলে।</p>
+<figure class="visual">
+<p class="visual-title">একটা লেখার পথ: ঢোকা থেকে record বা মানুষের তালিকা</p>
+<svg class="diagram" style="max-width: 30rem" viewBox="0 0 360 484" role="img" aria-label="Architecture। উপরে দুই রকম input: লেখা, আর ছবি বা PDF, যা file_blocks.py দিয়ে আসে। দুটোই যায় ১ নম্বর বাক্সে: শ্রেণী ঠিক করা, classify.py। other হলে সেখানেই শেষ। নইলে ২ নম্বর বাক্স: তথ্য বের করা, extract.py আর schemas। তারপর ৩ নম্বর: চার পাহারা, stop_reason থেকে নিয়ম পর্যন্ত; আটকালে error সহ retry ২ নম্বরে ফেরে। শেষে দুই গন্তব্য: records.jsonl আর review.jsonl। ডানে client.py: ১ আর ২-এর model call এখান দিয়ে যায়, আর তার log যায় cost.py-তে। records.jsonl যায় check.py-তে।">
+<defs><marker id="p1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="p1-head" d="M0 0 L10 5 L0 10 z"/></marker><marker id="p1-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="p1-head-accent" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<rect class="node" x="40" y="6" width="110" height="44" rx="6"/><text x="95" y="33" text-anchor="middle">লেখা</text>
+<rect class="node" x="170" y="6" width="150" height="44" rx="6"/><text x="245" y="25" text-anchor="middle">ছবি বা PDF</text><text class="soft-text" x="245" y="43" text-anchor="middle">file_blocks.py</text>
+<line class="line" x1="95" y1="50" x2="95" y2="76" marker-end="url(#p1-arrow)"/><line class="line" x1="210" y1="50" x2="210" y2="76" marker-end="url(#p1-arrow)"/>
+<rect class="node" x="40" y="78" width="210" height="50" rx="6"/><text x="145" y="99" text-anchor="middle">১ শ্রেণী ঠিক করা</text><text class="soft-text" x="145" y="118" text-anchor="middle">classify.py</text>
+<line class="line" x1="170" y1="128" x2="170" y2="160" marker-end="url(#p1-arrow)"/><text class="soft-text" x="180" y="149">ধরন ক বা খ</text><text class="soft-text" x="44" y="149">other হলে শেষ</text>
+<rect class="node" x="40" y="162" width="210" height="52" rx="6"/><text x="145" y="184" text-anchor="middle">২ তথ্য বের করা</text><text class="soft-text" x="145" y="203" text-anchor="middle">extract.py + schemas/</text>
+<line class="line" x1="170" y1="214" x2="170" y2="248" marker-end="url(#p1-arrow)"/><text class="accent" x="46" y="236">retry, error সহ</text>
+<rect class="node" x="40" y="250" width="210" height="52" rx="6"/><text x="145" y="272" text-anchor="middle">৩ চার পাহারা</text><text class="soft-text" x="145" y="291" text-anchor="middle">stop_reason থেকে নিয়ম</text>
+<path class="accent-line" d="M 40 276 H 20 V 188 H 37" marker-end="url(#p1-arrow-accent)"/>
+<line class="line" x1="100" y1="302" x2="100" y2="336" marker-end="url(#p1-arrow)"/><line class="line" x1="225" y1="302" x2="225" y2="336" marker-end="url(#p1-arrow)"/>
+<rect class="node" x="10" y="338" width="160" height="52" rx="6"/><text x="90" y="360" text-anchor="middle">records.jsonl</text><text class="soft-text" x="90" y="379" text-anchor="middle">পার হওয়া সারি</text>
+<rect class="node" x="190" y="338" width="142" height="52" rx="6"/><text x="261" y="360" text-anchor="middle">review.jsonl</text><text class="soft-text" x="261" y="379" text-anchor="middle">মানুষ দেখবে</text>
+<rect class="node" x="268" y="78" width="84" height="136" rx="6"/><text x="310" y="132" text-anchor="middle">client.py</text><text class="soft-text" x="310" y="152" text-anchor="middle">model call</text><text class="soft-text" x="310" y="170" text-anchor="middle">retry, log</text>
+<line class="line" x1="250" y1="103" x2="266" y2="103" marker-end="url(#p1-arrow)"/><line class="line" x1="250" y1="188" x2="266" y2="188" marker-end="url(#p1-arrow)"/>
+<path class="line" d="M 344 214 V 406 H 300 V 420" marker-end="url(#p1-arrow)"/><text class="soft-text" x="338" y="318" text-anchor="end">runs/</text>
+<line class="line" x1="90" y1="390" x2="90" y2="420" marker-end="url(#p1-arrow)"/>
+<rect class="node" x="10" y="422" width="160" height="52" rx="6"/><text x="90" y="444" text-anchor="middle">check.py</text><text class="soft-text" x="90" y="463" text-anchor="middle">উত্তরপত্রের সাথে মিল</text>
+<rect class="node" x="190" y="422" width="160" height="52" rx="6"/><text x="270" y="444" text-anchor="middle">cost.py</text><text class="soft-text" x="270" y="463" text-anchor="middle">token × আপনার দাম</text>
+</svg>
+<figcaption>একটা লেখায় সাধারণত দুটো model call: ১ আর ২। দুটোই যায় <code>client.py</code> দিয়ে, আর প্রতিটার token জমে <code>runs/</code>-এ। ৩ নম্বরে কোনো call নেই, শুধু আপনার code: L17-এর চার পাহারা, মানে <code>stop_reason</code>, JSON পড়া, চেহারা আর নিয়ম। পাহারায় আটকালে ২ নম্বর call আবার হয়, সর্বোচ্চ দুই বার। <code>other</code> হলে ২ আর ৩ চলেই না; সারিটা কারণ সহ সরাসরি <code>records.jsonl</code>-এ যায়। নিচের দুই বাক্স মাপার: একটা বলে কয়টা ঠিক, অন্যটা বলে কত খরচ।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title"><code>projects/P1-extractor/</code>: কোন file কোথা থেকে আসে</p>
+<dl class="annotated">
+<dt>SPEC.md&#10;docs/PLAN.md</dt><dd>SPEC লেখেন আপনি: setting, দুই ধরন, ঘর, নিয়ম। PLAN লেখে Claude Code: ছয় ধাপের কোনটা কোন অবস্থায়। Plan থাকে project-এর নিজের <code>docs/</code> folder-এ, যাতে পুরো project পরে আলাদা repository-তে সরানো যায়।</dd>
+<dt>data/build.jsonl&#10;data/samples.jsonl</dt><dd>৬টা গড়ার নমুনা আর ২০টা যাচাইয়ের নমুনা। গঠন <a href="L17-structured-output-2.html">L17</a>-এর <code>data/texts.jsonl</code>-এর মতো: <code>id</code>, <code>source</code>, <code>text</code>।</dd>
+<dt>data/key.jsonl</dt><dd>উত্তরপত্র: ২০টার সঠিক উত্তর, আপনার হাতে লেখা। এই project-এ নতুন।</dd>
+<dt>prompts/classify.md&#10;prompts/extract.md</dt><dd>Prompt আলাদা file-এ, git-এ version সহ: <a href="L15-prompting-clear-instructions-2.html">L15</a>-এর <code>prompts/</code> folder আর <a href="L16-prompting-hard-tasks-2.html">L16</a>-এর অভ্যাস।</dd>
+<dt>schemas/</dt><dd>ধরন প্রতি একটা Pydantic class। একটা আসে L17-এর <code>schema_v2.py</code> থেকে, আপনার লেখা বর্ণনা সহ। অন্যটা নতুন।</dd>
+<dt>extract.py&#10;test_rules.py</dt><dd>L17-এর একই নামের দুই file থেকে: চার পাহারা, error সহ retry, আর নিয়মের পরীক্ষা।</dd>
+<dt>classify.py</dt><dd>নতুন, ছোট। ধাপের মাঝে code-এর যাচাই বসানোর ধরনটা L16-এর <code>chain.py</code>-র।</dd>
+<dt>client.py</dt><dd><a href="L18-api-in-production-2.html">L18</a>-এর <code>client.py</code> থেকে: model-কে ডাকার একটাই জায়গা, SDK-র retry আর timeout, আলাদা আলাদা error, usage-এর চার ঘর।</dd>
+<dt>file_blocks.py</dt><dd><a href="L19-image-and-pdf-input.html">L19</a>-এর <code>file_blocks.py</code>, হুবহু: একটা path থেকে image বা document block।</dd>
+<dt>cli.py</dt><dd>নতুন। পাঁচটা command: <code>key</code>, <code>one</code>, <code>run</code>, <code>check</code>, <code>cost</code>।</dd>
+<dt>check.py&#10;cost.py&#10;prices.json</dt><dd>নতুন। উত্তরপত্রের সাথে মেলানো, আর log-এর token থেকে খরচ। দাম বসান আপনি, pricing পাতা দেখে, যেমন L18-এর <code>view.py</code>-তে বসিয়েছিলেন।</dd>
+<dt>runs/&#10;out/</dt><dd>প্রতিটা call-এর log, L17 আর L18-এর <code>runs/</code>-এর মতো। আর দফা ধরে ফল: <code>records.jsonl</code>, <code>review.jsonl</code>, <code>check.md</code>।</dd>
+<dt>data/files/</dt><dd>ছবি আর PDF। Git-এ যায় না। L19-এর <code>inputs/</code>-এর file এখানে copy করবেন।</dd>
+<dt>README.md&#10;report.md&#10;case-study.md</dt><dd>কীভাবে চালাবেন, কী মাপলেন, আর কী দেখাবেন।</dd>
+</dl>
+<figcaption><a href="L14-messages-api-2.html">L14</a>-এর <code>chat.py</code> থেকে কোনো file আসে না, আসে দুটো অভ্যাস: নিয়ম থাকে system prompt-এ আর লেখা user message-এ, আর উত্তর পড়ার আগে <code>stop_reason</code> দেখা। Model-এর নাম আগের মতোই আসে <code>lab/playground/models.py</code> থেকে।</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>ধাপ: ছয় ধাপের checklist</h2>
+<p>ক্রমটা ইচ্ছা করে এমন: আগে data আর সঠিক উত্তর, তারপর code, তারপর মাপা। উল্টো করলে tool যা দেয় সেটাকেই ঠিক মনে হয়। এক বারে এক ধাপ: Claude Code ধাপ শেষ করে থামবে, আপনি নিচের টিকগুলো নিজে মিলিয়ে তবে বলবেন "পরের ধাপ"। কোনো টিক না মিললে এগোবেন না: Claude Code-কে বলুন কোনটা মেলেনি আর আপনি কী দেখলেন।</p>
+<figure class="visual">
+<p class="visual-title">ছয় ধাপের অগ্রগতি। নিচের তালিকায় টিক দিলে এখানে ভরবে।</p>
+<div class="meter" id="p1-meter"><span class="meter-seg meter-seg--empty" style="--v: 1" data-step="1">ধাপ ১</span><span class="meter-seg meter-seg--empty" style="--v: 1" data-step="2">ধাপ ২</span><span class="meter-seg meter-seg--empty" style="--v: 1" data-step="3">ধাপ ৩</span><span class="meter-seg meter-seg--empty" style="--v: 1" data-step="4">ধাপ ৪</span><span class="meter-seg meter-seg--empty" style="--v: 1" data-step="5">ধাপ ৫</span><span class="meter-seg meter-seg--empty" style="--v: 1" data-step="6">ধাপ ৬</span></div>
+<div class="btn-row"><output id="p1-count">টিক দেওয়া: ০ / ২৮</output><button class="btn" type="button" id="p1-reset">সব টিক মুছুন</button></div>
+<p class="sim-note" id="p1-store-note">টিকগুলো এই browser-এ জমা থাকে, যাতে কাল খুললে আজকের জায়গা থেকে ধরতে পারেন। Project-এর আসল হিসাব থাকে <code>docs/PLAN.md</code>-তে।</p>
+<figcaption>বৈঠক ১: ধাপ ১। বৈঠক ২: ধাপ ২। বৈঠক ৩: ধাপ ৩। বৈঠক ৪: ধাপ ৪। বৈঠক ৫: ধাপ ৫ আর ৬। একটা ধাপের সব টিক পড়লে তার ঘরে ✓ বসে।</figcaption>
+</figure>
+
+<h3>ধাপ ১ (বৈঠক ১): setting, নমুনা আর SPEC</h3>
+<p>প্রথম বৈঠকে model চলবে না। নিচের <a href="#p1-prompt">শুরুর prompt</a> Claude Code-এ দিন। সে lab-এর file পড়ে <code>docs/PLAN.md</code> লিখবে, তারপর folder, ফাঁকা data file আর <code>SPEC.md</code>-র ছাঁচ বানিয়ে থামবে। বাকি কাজ আপনার: একটা setting বাছা, লেখা জোগাড় করা, আর SPEC লেখা।</p>
+<figure class="visual">
+<p class="visual-title">একটা setting বাছুন, আর শেষ পর্যন্ত সেটাই রাখুন</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="p1-setting" id="p1-set-shop" checked><label for="p1-set-shop">দোকান (e-commerce)</label>
+<div class="picker-panel"><p><strong>দুই ধরন:</strong> <code>review</code> (customer-এর মতামত বা অভিযোগ) আর <code>order_message</code> (inbox-এ লেখা order)। বাকি সব <code>other</code>।</p><p><strong>লেখা কোথায় পাবেন:</strong> page-এর inbox, WhatsApp, পণ্যের পাতার review।</p><p><strong>আগে থেকে আছে:</strong> L17-এ review নিয়ে থাকলে তার <code>schema_v2.py</code>।</p><p><strong>নতুন ধরনের ঘরের প্রস্তাব:</strong> <code>customer_name</code>, <code>phone</code>, <code>area</code>, <code>items</code> (প্রতিটায় <code>product</code>, <code>quantity</code>), <code>payment_method</code> (cod, bkash, nagad, card, other), <code>total_taka</code>। নিয়ম: <code>items</code>-এ অন্তত একটা; প্রতিটা <code>quantity</code> শূন্যের বেশি; <code>total_taka</code> থাকলে শূন্যের বেশি।</p><p><strong>কার কাজ হালকা হয়:</strong> যে মানুষটা inbox পড়ে order খাতায় তোলে।</p></div>
+<input type="radio" name="p1-setting" id="p1-set-factory"><label for="p1-set-factory">কারখানা</label>
+<div class="picker-panel"><p><strong>দুই ধরন:</strong> <code>challan</code> (delivery চালান) আর <code>quality_report</code> (QC, মানে quality control-এর report)। বাকি সব <code>other</code>।</p><p><strong>লেখা কোথায় পাবেন:</strong> চালানের খাতা বা ছবি, QC-র WhatsApp group, shift-এর খাতা।</p><p><strong>আগে থেকে আছে:</strong> L17-এ challan নিয়ে থাকলে তার <code>schema_v2.py</code>।</p><p><strong>নতুন ধরনের ঘরের প্রস্তাব:</strong> <code>report_date</code>, <code>shift</code>, <code>line</code>, <code>product</code>, <code>checked_quantity</code>, <code>defect_quantity</code>, <code>defects</code> (প্রতিটায় <code>type</code>, <code>count</code>), <code>decision</code> (pass, hold, reject)। নিয়ম: <code>defect_quantity</code> <code>checked_quantity</code>-র বেশি নয়; <code>defects</code>-এর <code>count</code>-এর যোগফল <code>defect_quantity</code>-র সমান; <code>report_date</code> আজকের পরে নয়।</p><p><strong>কার কাজ হালকা হয়:</strong> যে supervisor দিনের শেষে খাতা থেকে report বানান।</p></div>
+<input type="radio" name="p1-setting" id="p1-set-workshop"><label for="p1-set-workshop">Workshop</label>
+<div class="picker-panel"><p><strong>দুই ধরন:</strong> <code>job_note</code> (job slip) আর <code>quotation</code> (দামের প্রস্তাব)। বাকি সব <code>other</code>।</p><p><strong>লেখা কোথায় পাবেন:</strong> job slip-এর খাতা, customer-কে পাঠানো দামের message, quotation-এর PDF।</p><p><strong>আগে থেকে আছে:</strong> L17-এ job note নিয়ে থাকলে তার <code>schema_v2.py</code>।</p><p><strong>নতুন ধরনের ঘরের প্রস্তাব:</strong> <code>customer_name</code>, <code>phone</code>, <code>items</code> (প্রতিটায় <code>work</code>, <code>amount_taka</code>), <code>total_taka</code>, <code>delivery_days</code>, <code>valid_days</code>। নিয়ম: প্রতিটা <code>amount_taka</code> শূন্য বা বেশি; <code>items</code>-এর যোগফল <code>total_taka</code>-র সমান; দিনের ঘর শূন্যের বেশি।</p><p><strong>কার কাজ হালকা হয়:</strong> মালিক নিজে, যিনি রাতে বসে দিনের slip মেলান।</p></div>
+</div>
+<figcaption>ঘরগুলো প্রস্তাব। নিজের কাগজে যে তথ্য সত্যিই থাকে, সেটাই নিন; ধরন প্রতি ৬ থেকে ৮টা ঘরই যথেষ্ট। যে ঘরের তথ্য লেখায় না-ও থাকতে পারে, তাতে null-এর পথ রাখুন (L17)।</figcaption>
+</figure>
+<p><strong>লেখা জোগাড় করুন, দুই ভাগে।</strong> ৬টা <strong>গড়ার নমুনা</strong> (<code>data/build.jsonl</code>): এগুলো দেখে prompt আর বর্ণনা ঠিক করবেন। ৬টায় দুই ধরনই রাখুন, সাথে একটা <code>other</code>। কয়েকটা L17-এর <code>data/texts.jsonl</code> থেকে নিতে পারেন। আর ২০টা <strong>যাচাইয়ের নমুনা</strong> (<code>data/samples.jsonl</code>): নতুন লেখা, যার output ধাপ ৪-এর আগে দেখবেন না। কারণ, যে লেখা দেখে prompt ঠিক করা হয়, তাতে ফল সাধারণত একটু বেশি ভালো দেখায়। ২০টায় রাখুন: দুই ধরনের অন্তত ৭টা করে, ৩টা <code>other</code>, আর L17-এর মতো গোলমাল: অন্তত ৩টায় একটা তথ্য নেই, কয়েকটায় বাংলা অঙ্ক, একটায় একাধিক item, আর একটার হিসাব নিজেই মেলে না। আসল নাম আর ঠিকানা বদলান, phone নম্বরের জায়গায় একই চেহারার বানানো নম্বর দিন, কারণ লেখা API-তে যাবে। আসল লেখা কম পড়লে বাকিটা নিজে লিখুন আর <code>source</code>-এ "made-up" দিন।</p>
+<p><strong><code>SPEC.md</code> লিখুন, এক পাতা।</strong> কে এই output ব্যবহার করবে আর কী কাজে; দুই ধরনের এক লাইনের সংজ্ঞা; ধরন প্রতি ঘর, type আর নিয়ম; আর কখন লেখা মানুষের কাছে যাবে। প্রতিটা ঘরের পাশে লিখুন সেটা <strong>কড়া</strong> না <strong>নরম</strong>। কড়া ঘর: সংখ্যা, তারিখ, বাঁধা তালিকার মান, হ্যাঁ/না, phone। এগুলো code হুবহু মেলাতে পারে। নরম ঘর: নাম, পণ্য, কাজের বর্ণনা। একই কথা দুইভাবে লেখা যায়, তাই এগুলো আপনি চোখে মেলাবেন।</p>
+<ul class="p1-ticks">
+<li><label><input type="checkbox" data-k="1a"><span><code>SPEC.md</code>-র প্রথম লাইনে setting আর দুই ধরনের নাম লেখা।</span></label></li>
+<li><label><input type="checkbox" data-k="1b"><span>৬টা গড়ার নমুনা আর ২০টা যাচাইয়ের নমুনা file-এ আছে; নাম, ঠিকানা আর phone বদলানো।</span></label></li>
+<li><label><input type="checkbox" data-k="1c"><span>২০টায় দুই ধরনের অন্তত ৭টা করে, ৩টা <code>other</code>, আর হিসাব না মেলা একটা লেখা আছে।</span></label></li>
+<li><label><input type="checkbox" data-k="1d"><span><code>SPEC.md</code>-তে প্রতিটা ঘরের পাশে লেখা: কড়া না নরম, আর null চলে কি না।</span></label></li>
+</ul>
+
+<h3>ধাপ ২ (বৈঠক ২): schema, নিয়মের পরীক্ষা আর উত্তরপত্র</h3>
+<p>এই বৈঠকেও model চলবে না। Claude Code-কে বলুন "পরের ধাপ"। সে <code>SPEC.md</code> থেকে <code>schemas/</code>-এ ধরন প্রতি একটা Pydantic class বানাবে (ঘর, type আর নিয়ম এক জায়গায় লেখা ছাঁচ, L17), আর <code>test_rules.py</code>-তে প্রতিটা নিয়মের জন্য একটা ভুল নমুনা রাখবে। আপনার L17-এর ধরন এই setting-এর একটা হলে সেই class আসবে <code>schema_v2.py</code> থেকে, বর্ণনা সহ। নতুন ধরনের ঘরের বর্ণনা লিখবেন আপনি, L17-এর নিয়মে: format, একক, আর লেখায় না থাকলে কী হবে।</p>
+<p><strong>তারপর উত্তরপত্র।</strong> উত্তরপত্র (answer key) মানে প্রতিটা যাচাইয়ের নমুনার সঠিক উত্তর, যা আপনি লেখা পড়ে নিজে ঠিক করেছেন। <code>cli.py key --init</code> চালালে <code>data/key.jsonl</code>-এ ২০টা ফাঁকা সারি আসবে। প্রতিটায় আগে দুটো ঘর ভরুন: <code>kind</code> (কোন ধরন) আর <code>route</code> (গন্তব্য): <code>record</code>, নাকি <code>review</code>, মানে মানুষ দেখবে। যে লেখার হিসাব মেলে না, তার ঠিক গন্তব্য <code>review</code>। <code>other</code> লেখার গন্তব্য <code>record</code>, কারণ চিনে ছেড়ে দেওয়াটাই তার ঠিক ফল; তার আর কোনো ঘর ভরতে হয় না। Command আবার চালালে প্রতিটা সারিতে সেই ধরনের ফাঁকা ঘর বসবে; এবার মানগুলো ভরুন, আর লেখায় যা নেই সেখানে null রাখুন। শেষে <code>cli.py key --check</code>। ৪০ থেকে ৬০ মিনিট লাগতে পারে। কাজটা model চালানোর আগে করা জরুরি: output দেখার পর লিখলে চোখ model-এর উত্তরের দিকেই টানে।</p>
+<ul class="p1-ticks">
+<li><label><input type="checkbox" data-k="2a"><span><code>test_rules.py</code> প্রতিটা ভুল নমুনা আটকায়। নিজের একটা ভুল নমুনা যোগ করে দেখেছেন সেটাও আটকায়।</span></label></li>
+<li><label><input type="checkbox" data-k="2b"><span>নতুন ধরনের প্রতিটা ঘরের বর্ণনা নিজে লিখেছেন, আর schema file commit করেছেন।</span></label></li>
+<li><label><input type="checkbox" data-k="2c"><span><code>key.jsonl</code>-এ ২০টা সারি ভরা, আর <code>key --check</code> কোনো error দেয় না।</span></label></li>
+<li><label><input type="checkbox" data-k="2d"><span>উত্তরপত্র commit করেছেন, model চালানোর আগে। Commit-এর সময়টাই তার প্রমাণ।</span></label></li>
+</ul>
+
+<h3>ধাপ ৩ (বৈঠক ৩): শ্রেণী, তথ্য আর পাহারা, শুধু গড়ার নমুনায়</h3>
+<p>এবার model। Claude Code বানাবে <code>client.py</code>, <code>classify.py</code>, <code>extract.py</code>, আর <code>cli.py</code>-র দুটো command: <code>one</code> (একটা লেখা) আর <code>run</code> (একটা file-এর সব লেখা)। দুই prompt-এর প্রথম খসড়াও সে লিখবে, <code>SPEC.md</code> থেকে। খসড়া দুটো পড়ুন আর L15-এর নিয়মে নিজের করে নিন: কাজটা কার জন্য, দুই ধরনের সংজ্ঞা, আর দু-তিনটা উদাহরণ। উদাহরণ নেবেন শুধু গড়ার নমুনা থেকে, যাচাইয়ের ২০টা থেকে নয়।</p>
+<p>এই ধাপে চালাবেন শুধু <code>data/build.jsonl</code>। ৬টার প্রতিটার ফল লেখার পাশে রেখে পড়ুন। ভুল পেলে একটা জিনিস বদলান (prompt-এর এক লাইন, বা এক ঘরের বর্ণনা), আবার চালান, commit করুন। ৬টায় সন্তুষ্ট হলে থামুন। যাচাইয়ের ২০টা এখনো ছোঁবেন না।</p>
+<ul class="p1-ticks">
+<li><label><input type="checkbox" data-k="3a"><span><code>one</code> দিয়ে একটা গড়ার নমুনা চালালে terminal-এ আসে <code>kind</code>, ফল, কারণ আর <code>data</code> সহ একটা JSON।</span></label></li>
+<li><label><input type="checkbox" data-k="3b"><span>৬টা গড়ার নমুনার প্রতিটার ফল লেখার সাথে মিলিয়ে পড়েছেন।</span></label></li>
+<li><label><input type="checkbox" data-k="3c"><span>একটা <code>other</code> লেখার জন্য log-এ একটাই call আছে, দুটো নয়।</span></label></li>
+<li><label><input type="checkbox" data-k="3d"><span>Model-কে ডাকে শুধু <code>client.py</code>। তাতে call ঘিরে নিজের retry loop বা <code>sleep</code> নেই (L18)।</span></label></li>
+<li><label><input type="checkbox" data-k="3e"><span>Log থেকে একটা request খুলে পড়েছেন: নিয়ম system prompt-এ, লেখা user message-এ tag-এর ভেতরে।</span></label></li>
+<li><label><input type="checkbox" data-k="3f"><span>দুই prompt আর schema commit করা; message-এ লেখা কী বদলালেন আর কেন।</span></label></li>
+</ul>
+
+<h3>ধাপ ৪ (বৈঠক ৪): ২০টায় চালানো, মেলানো, খরচ, আর একটা বদল</h3>
+<p>Claude Code-কে বলুন "পরের ধাপ"। সে <code>check</code> আর <code>cost</code> command বানাবে, সাথে ফাঁকা <code>prices.json</code> আর <code>report.md</code>-র ছাঁচ, কোনো সংখ্যা ছাড়া। যাচাইয়ের ২০টা নমুনা এই প্রথম চলবে। চালানোর আগে নিচের অনুমান <code>report.md</code>-তে লিখে নিন।</p>
+<div class="block block--predict">
+<p class="block-label">চালানোর আগে অনুমান লিখুন</p>
+<p>চারটা সংখ্যা। (ক) ২০টার কয়টায় ধরন ঠিক হবে? (খ) কড়া ঘরের শতকরা কত ঠিক হবে? (গ) কয়টা লেখা সব পাহারা পার হয়েও ভুল থাকবে? (ঘ) ১,০০০ লেখায় খরচ কত হবে বলে মনে হয়?</p>
+<input class="predict-input" type="text" aria-label="Project-এর অনুমান" placeholder="(ক) ?/২০  (খ) ?%  (গ) ?টা  (ঘ) ?">
+</div>
+<p><strong>প্রথম দফা।</strong> <code>run --data data/samples.jsonl --name first</code>, তারপর <code>check --run first</code>। Command-এর পুরো চেহারা Claude Code বলে দেবে। এই দফার সংখ্যাই সবচেয়ে সৎ, কারণ এই ২০টা দেখে এখনো কিছু ঠিক করেননি। ছকে পাঁচটা সংখ্যা দেখুন: ধরন ঠিক কয়টায়; গন্তব্য ঠিক কয়টায়; কড়া ঘরের কয়টা মিলেছে; সব কড়া ঘর ঠিক এমন লেখা কয়টা; আর কয়টা লেখা সব পাহারা পার হয়েও ভুল। শেষেরটাই সবচেয়ে জরুরি: এই ভুলগুলো কেউ টের পেত না। নরম ঘরগুলো ছকের নিচে পাশাপাশি ছাপা থাকবে; চোখে মিলিয়ে ভুল গুনুন।</p>
+<p><strong>প্রতিটা না-মেলা ঘর খুলুন।</strong> কারণ তিন রকম: model ভুল পড়েছে; উত্তরপত্রে আপনারই ভুল (ঠিক করুন, আর কয়টা ঠিক করলেন লিখে রাখুন); অথবা লেখাটা দুইভাবে পড়া যায় (তখন <code>SPEC.md</code>-তে একটা নিয়ম দরকার)। কোন ঘরে ভুল সবচেয়ে বেশি?</p>
+<p><strong>খরচ।</strong> <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing পাতা</a> থেকে আপনার model-এর আজকের দাম আর তারিখ <code>prices.json</code>-এ বসান। <code>cost --run first</code> দেখাবে মোট খরচ, প্রতি লেখায়, প্রতি ১,০০০ লেখায়, আর কত ভাগ গেল শ্রেণীতে, তথ্যে আর retry-তে। আপনার আসল কাজে দিনে কয়টা লেখা আসে? সেই সংখ্যায় গুণ করে মাসের খরচ লিখুন।</p>
+<p><strong>একটা জিনিস বদলান।</strong> সবচেয়ে বেশি ভুল যে ঘরে, তার বর্ণনা বা prompt-এর একটা লাইন বদলান। একটাই বদল। <code>--name second</code> দিয়ে আবার চালান আর দুই দফার ছক পাশাপাশি রাখুন। ভালো হল? আগে ঠিক থাকা কিছু ভাঙল (L16-এর regression)? মনে রাখুন, second-এর সংখ্যা আর "না দেখা" নমুনার সংখ্যা নয়। Case study-তে দুটোই লিখবেন, কোনটা কী তা বলে।</p>
+<ul class="p1-ticks">
+<li><label><input type="checkbox" data-k="4a"><span>চারটা অনুমান <code>report.md</code>-তে লিখে রেখেছেন, চালানোর আগে।</span></label></li>
+<li><label><input type="checkbox" data-k="4b"><span>First দফার ছক <code>out/first/check.md</code>-তে আছে, আর নরম ঘরের ভুল হাতে গুনেছেন।</span></label></li>
+<li><label><input type="checkbox" data-k="4c"><span>প্রতিটা না-মেলা ঘরের কারণ <code>report.md</code>-তে লিখেছেন: model, উত্তরপত্র, নাকি লেখাটাই অস্পষ্ট।</span></label></li>
+<li><label><input type="checkbox" data-k="4d"><span><code>prices.json</code>-এ আজকের দাম আর তারিখ; খরচের মোট একবার হাতে গুণ করে মিলিয়েছেন।</span></label></li>
+<li><label><input type="checkbox" data-k="4e"><span>একটা বদল, second দফা, আর আগে-পরের তুলনা <code>report.md</code>-তে লেখা।</span></label></li>
+</ul>
+
+<h3>ধাপ ৫ (বৈঠক ৫, প্রথম ভাগ): ছবি আর PDF</h3>
+<p>চালান আর job slip অনেক সময় আসে ছবি হয়ে, আর quotation PDF হয়ে। তাই tool-টা file-ও নেবে। Claude Code L19-এর <code>file_blocks.py</code> হুবহু copy করবে আর <code>cli.py one --file</code> যোগ করবে: file-এর block আগে, নির্দেশ পরে, তারপর একই দুই call আর একই পাহারা। L19-এর lab-এ যে ছবি আর PDF নিয়েছিলেন, সেগুলো <code>data/files/</code>-এ copy করে চালান, আর ফল কাগজের সাথে মেলান। একটা কাগজের লেখা হাতে টাইপ করে সেটাও চালান: ছবির call আর লেখার call-এর token পাশাপাশি দেখলে বুঝবেন কোন পথ কখন নেবেন (L19)। ২০টা নমুনার সংখ্যায় এই file-গুলো মেশাবেন না; ওটা লেখার হিসাব।</p>
+<ul class="p1-ticks">
+<li><label><input type="checkbox" data-k="5a"><span>একটা ছবি আর একটা PDF <code>one --file</code> দিয়ে চলে, আর ফল কাগজের সাথে মিলিয়েছেন।</span></label></li>
+<li><label><input type="checkbox" data-k="5b"><span>HEIC বা Word file দিলে পরিষ্কার error আসে, কোনো call যায় না।</span></label></li>
+<li><label><input type="checkbox" data-k="5c"><span><code>git status</code>-এ <code>data/files/</code>-এর কোনো file দেখা যায় না।</span></label></li>
+<li><label><input type="checkbox" data-k="5d"><span>একই কাগজের ছবির call আর টাইপ করা লেখার call-এর token <code>report.md</code>-তে পাশাপাশি টোকা।</span></label></li>
+</ul>
+
+<h3>ধাপ ৬ (বৈঠক ৫, দ্বিতীয় ভাগ): গোছানো আর দেখানো</h3>
+<p>Claude Code <code>README.md</code> লিখবে। আপনি পুরো project-এর diff একবার পড়বেন (<a href="L04-claude-code-method-1.html">L04</a>-এর review), আর নিচের "শেষ হয়েছে বুঝবেন যখন" ছকের পরীক্ষাগুলো করবেন। <code>report.md</code>-তে নিজের সংখ্যার সাথে তিনটা সিদ্ধান্ত লিখুন: output-এর retry কত বার রাখবেন; আপনার system prompt cache হওয়ার মতো বড় কি না (Claude Code-কে গুনতে বলুন, L18-এর <code>measure.py</code> যেভাবে গুনেছিল); আর কাজটা রাতে একসাথে চললে Batch API নেবেন কি না (L18)। তারপর "দেখানো" অংশের case study আর demo।</p>
+<ul class="p1-ticks">
+<li><label><input type="checkbox" data-k="6a"><span>নতুন terminal খুলে শুধু README দেখে <code>run</code>, <code>check</code> আর <code>cost</code> চালাতে পেরেছেন।</span></label></li>
+<li><label><input type="checkbox" data-k="6b"><span>"শেষ হয়েছে বুঝবেন যখন" ছকের সব পরীক্ষা মিলেছে।</span></label></li>
+<li><label><input type="checkbox" data-k="6c"><span><code>report.md</code>-তে দুই দফার সংখ্যা, খরচ আর তিনটা সিদ্ধান্ত লেখা।</span></label></li>
+<li><label><input type="checkbox" data-k="6d"><span><code>case-study.md</code> নিজের সংখ্যায় ভরা; কোনো ঘর আন্দাজে ভরা নয়।</span></label></li>
+<li><label><input type="checkbox" data-k="6e"><span>দুই মিনিটের demo ঘড়ি ধরে একবার পুরোটা করেছেন; তারপর commit আর push।</span></label></li>
+</ul>
+</section>
+
+<section>
+<h2>শেষ হয়েছে বুঝবেন যখন</h2>
+<p>নিচের দশটা পরীক্ষা নিজে করুন। Claude "সব ঠিক আছে" বললেও করুন। প্রতিটা পরীক্ষা একটা নির্দিষ্ট ভুল ধরার জন্য।</p>
+<figure class="visual">
+<p class="visual-title">শেষ যাচাইয়ের ছক: কী করবেন, কী হওয়ার কথা</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>পরীক্ষা</th><th>যা হওয়ার কথা</th><th>না হলে কী বোঝায়</th></tr></thead>
+<tbody>
+<tr><td><code>out/first/</code>-এর দুই file-এর সারি গুনুন।</td><td><code>records.jsonl</code> আর <code>review.jsonl</code> মিলে ঠিক ২০; প্রতিটা <code>id</code> একবারই।</td><td>কোনো লেখা চুপচাপ হারাচ্ছে, বা দুবার গোনা হচ্ছে।</td></tr>
+<tr><td>Log-এ একটা <code>other</code> লেখার call গুনুন।</td><td>একটাই call, শ্রেণীর।</td><td>ধাপের মাঝের যাচাই কাজ করছে না; <code>other</code>-এও দ্বিতীয় call-এর দাম দিচ্ছেন।</td></tr>
+<tr><td>যে নমুনার হিসাব নিজেই মেলে না, তার ফল খুলুন।</td><td><code>review.jsonl</code>-এ আছে, কারণ সহ। সংখ্যাগুলো লেখায় যেমন, তেমনই।</td><td>Retry model-কে সংখ্যা বদলাতে ঠেলেছে (L17)। Retry-র বার্তা ঠিক করান।</td></tr>
+<tr><td><code>key.jsonl</code>-এ একটা কড়া ঘরের মান ইচ্ছা করে বদলে <code>check</code> চালান। তারপর ফিরিয়ে দিন।</td><td>"মেলেনি" ঠিক এক বাড়ে, আর ওই <code>id</code> তালিকায় আসে।</td><td>মেলানোর code কিছু ঘর দেখছেই না। তাহলে "ঠিক"-এর সংখ্যাও ফাঁপা।</td></tr>
+<tr><td>Log থেকে তথ্য বের করার একটা request পুরোটা পড়ুন।</td><td>Schema আছে <code>output_config</code>-এর ভেতরে (L17)। উত্তরপত্রের কোনো মান request-এ নেই।</td><td>উত্তর ফাঁস হলে সব সংখ্যা অর্থহীন। Schema না গেলে চেহারার পাহারা নেই।</td></tr>
+<tr><td><code>cost</code>-এর token হাতে যোগ করে <code>prices.json</code>-এর দামে গুণ করুন। Code-এ দাম খুঁজুন।</td><td>হিসাব মেলে। দাম শুধু <code>prices.json</code>-এ, code-এ নয়।</td><td>Usage-এর একটা ঘর বাদ পড়েছে, বা দাম স্মৃতি থেকে বসানো।</td></tr>
+<tr><td>Internet বন্ধ করে গড়ার নমুনায় <code>run --limit 3</code> চালান। তারপর চালু করুন।</td><td>দফা শেষ হয়। তিনটাই <code>review.jsonl</code>-এ, কারণ "call ব্যর্থ"। Terminal-এ পরিষ্কার error; key কোথাও ছাপা নেই।</td><td>Error গিলে ফেলা হচ্ছে, বা এক ব্যর্থ call পুরো দফা থামাচ্ছে।</td></tr>
+<tr><td>একটা ছবি, তারপর একটা Word file দিন <code>one --file</code>-এ।</td><td>ছবির ফল কাগজের সাথে মেলে। Word file-এ পরিষ্কার error, call নয়।</td><td><code>file_blocks.py</code> বদলে গেছে, বা ভুল ধরনের file চুপচাপ যাচ্ছে।</td></tr>
+<tr><td><code>git status</code> চালান, আর folder-এর file-গুলো দেখুন।</td><td><code>.env</code> আর <code>data/files/</code> তালিকায় নেই। UI, database বা deploy-এর কোনো file নেই।</td><td>Key বা ব্যক্তিগত কাগজ ঢুকছে, বা project তার সীমার বাইরে গেছে।</td></tr>
+<tr><td>নতুন terminal-এ শুধু README দেখে তিনটা command চালান।</td><td>তিনটাই চলে, কাউকে জিজ্ঞেস না করে।</td><td>README অসম্পূর্ণ। তিন মাস পরের আপনিও চালাতে পারবেন না।</td></tr>
+</tbody></table></div>
+<figcaption>চারটা পরীক্ষা log আর file পড়ে, তিনটা কিছু একটা ইচ্ছা করে ভেঙে, একটা হাতে হিসাব করে, দুটো git আর README দেখে। কোনোটাই Claude-এর কথায় বিশ্বাস করে নয়।</figcaption>
+</figure>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> ছয় ধাপের সব টিক পড়েছে; উপরের দশটা পরীক্ষা মিলেছে; <code>report.md</code>-তে ২০টা নমুনার দুই দফার সংখ্যা, প্রতি ১,০০০ লেখার খরচ আর তিনটা সিদ্ধান্ত আছে; <code>case-study.md</code> নিজের সংখ্যায় ভরা; demo একবার পুরোটা করেছেন; আর সব GitHub-এ push করা।</p>
+</section>
+
+<section>
+<h2 id="p1-prompt">শুরুর prompt</h2>
+<p>প্রথম বৈঠকের শুরুতে এটা Claude Code-এ দিন, repo-র গোড়া থেকে। পরের দিনগুলোয় নতুন session-এ শুধু বলুন: "projects/P1-extractor/docs/PLAN.md আর projects/P1-extractor/SPEC.md পড়ে চালিয়ে যাও"। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span></p>
+<pre class="brief">আমি AI engineering course-এর প্রথম project করছি, P1: অগোছালো লেখা থেকে তথ্য বের করার একটা CLI। সে লেখার ধরন ঠিক করে, সেই ধরনের ঘর ধরে তথ্য বের করে valid JSON দেয়, আর ভরসা না থাকলে লেখাটা কারণ সহ মানুষের তালিকায় পাঠায়। কাজটা কয়েক দিনের, ছয় ধাপে হবে। আগে docs/syllabus/LABS.md পড়ো, তারপর নিচের "আগের lab" অংশের file-গুলো। তারপর projects/P1-extractor/docs/PLAN.md লেখো: ছয়টা ধাপ, প্রতিটায় কোন file হবে, শেষ মানে কী, আর কোন ধাপ এখন কোন অবস্থায়। এই project-এর plan শুধু ওই file-এ থাকবে, repo-র গোড়ার docs/-এ নয়, যাতে project পরে নিজের repository-তে সরানো যায়। আমি হ্যাঁ বললে শুধু ধাপ ১ করো।
+
+কাজের ধরন:
+- এক বারে এক ধাপ। ধাপ শেষে থামো, docs/PLAN.md-তে অবস্থা লেখো, আর বলো কোন command-এ কী চালাব আর কোন তিনটা জিনিস আমি নিজে পরীক্ষা করব। আমি "পরের ধাপ" বললে এগোও।
+- docs/PLAN.md এমন রাখো, যাতে নতুন session শুধু ওটা আর SPEC.md পড়েই কাজ ধরতে পারে।
+- এই project-এ নেই: UI (Streamlit সহ), database, deploy, Batch job। এগুলো বানাবে না। প্রস্তাব থাকলে docs/PLAN.md-র শেষে লিখে রাখো।
+
+Folder: projects/P1-extractor/ (নতুন)। নামগুলো বদলাবে না:
+- SPEC.md, docs/PLAN.md, README.md, report.md, prices.json
+- data/build.jsonl (৬টা গড়ার নমুনা), data/samples.jsonl (২০টা যাচাইয়ের নমুনা), data/key.jsonl (উত্তরপত্র), data/files/ (ছবি আর PDF; .gitignore-এ যোগ করো)
+- prompts/classify.md, prompts/extract.md, schemas/ (ধরন প্রতি একটা file)
+- client.py, file_blocks.py, classify.py, extract.py, check.py, cost.py, cli.py, test_rules.py
+- runs/ (প্রতিটা call-এর log), out/ (দফা ধরে ফল)
+
+আগের lab। পড়বে, কিন্তু বদলাবে না। যা লাগে project-এ copy করে মানিয়ে নাও, আর README-তে লেখো কোনটা কোথা থেকে এল। কোনো file না পেলে থেমে আমাকে বলো, অনুমানে লিখো না:
+- lab/L17-structured/: schema_v2.py (Record class, আমার লেখা বর্ণনা সহ), extract.py (চার পাহারা: stop_reason, JSON পড়া, চেহারা, নিয়ম; আর error সহ retry), test_rules.py, run.py (log-এর গঠন), data/texts.jsonl (নমুনার গঠন: id, source, text)
+- lab/L18-production/client.py: model-কে ডাকার একটাই জায়গা, SDK-র retry আর timeout এক জায়গায়, নির্দিষ্ট error class, usage-এর চার ঘর। এই project-এ caching আর fallback বন্ধ থাকবে
+- lab/L19-image-pdf/file_blocks.py: হুবহু copy
+- lab/L16-chains/chain.py (ধাপের মাঝে code-এর যাচাই) আর lab/L15-prompt-steps/prompts/ (prompt আলাদা file-এ)
+- Model ID নাও lab/playground/models.py-র ছোট Claude model থেকে। ওখানে না পেলে আমাকে জিজ্ঞেস করো, অনুমান কোরো না। সব call-এ একই model আর একই effort, এই model-এর কম মানটা; official docs দেখে বসাও। temperature, top_p, top_k পাঠাবে না।
+
+ধাপ ১, কাঠামো: folder, ফাঁকা data file, আর SPEC.md-র ছাঁচ: setting; দুই ধরনের সংজ্ঞা আর other; ধরন প্রতি ঘর (নাম, type, null চলে কি না, কড়া না নরম); নিয়ম; কখন মানুষ দেখবে। লেখা আর SPEC আমি ভরব।
+
+ধাপ ২, schema আর উত্তরপত্র:
+- schemas/: SPEC.md থেকে ধরন প্রতি একটা Pydantic class। একটা ধরন lab-এর schema_v2.py-র সাথে মিললে সেটাই নাও, বর্ণনা সহ; তার is_relevant ঘরও রাখো। নতুন ধরনের বর্ণনা ফাঁকা রাখো, আমি লিখব। কোন ঘর কড়া আর কোনটা নরম, তা schema file-এই এক জায়গায় লেখো, যাতে check.py সেখান থেকে পড়ে।
+- test_rules.py: প্রতি নিয়মে একটা ভুল নমুনা, API ছাড়া চলে।
+- cli.py key --init: samples.jsonl-এর প্রতিটা id-র জন্য key.jsonl-এ এক সারি: id, kind, route ("record" বা "review"), data, note। আমি kind বসানোর পর আবার চালালে data-তে সেই ধরনের ফাঁকা ঘর বসবে; kind "other" হলে data null থাকবে আর route হবে "record"। ভরা সারি কখনো বদলাবে না।
+- cli.py key --check: প্রতিটা সারি তার schema দিয়ে যাচাই করে; route "review" হলে নিয়ম না মানা data চলবে।
+
+ধাপ ৩, pipeline:
+- Prompt: prompts/classify.md আর prompts/extract.md-র প্রথম খসড়া SPEC.md থেকে লেখো; আমি পড়ে বদলাব। Prompt-এর লেখা code-এর ভেতরে থাকবে না, code ওই দুই file পড়বে। নিয়ম থাকে system prompt-এ, লেখা user message-এ XML tag-এর ভেতরে। উদাহরণ আসবে শুধু build.jsonl থেকে; key.jsonl কোনো request-এ যাবে না।
+- client.py: classify.py আর extract.py নিজে SDK ডাকবে না, ডাকবে client.py-কে। API-র error-এ retry করবে SDK; তার জন্য নিজের loop বা sleep লিখবে না।
+- classify.py: একটা ছোট call, schema বাঁধা; ফল kind (দুই ধরন বা other) আর এক লাইনের কারণ। other হলে দ্বিতীয় call হবে না: সারিটা kind "other", কারণ আর data null নিয়ে records.jsonl-এ যাবে।
+- extract.py: kind-এর schema দিয়ে, lab-এর চার পাহারা, আর পাহারায় আটকালে error সহ retry, সর্বোচ্চ ২ বার। এটা output-এর retry, SDK-র retry থেকে আলাদা জিনিস। Retry-র বার্তায় lab-এর নিয়মটা থাকবে: লেখায় যা নেই বা যা মেলে না, তা নিয়ম মেলানোর জন্য বানাবে বা বদলাবে না। classify ধরন বলল অথচ extract-এ is_relevant false এলে ফল "মানুষ দেখবে"।
+- cli.py one: একটা লেখা (সরাসরি, বা একটা text file থেকে), ফলের JSON terminal-এ।
+- cli.py run --data FILE --name NAME [--limit N]: ফল যায় out/NAME/records.jsonl আর out/NAME/review.jsonl-এ (কারণ সহ: কাটা, অস্বীকার, মানুষ দেখবে, বা call ব্যর্থ)। প্রতিটা লেখা ঠিক একটা file-এ থাকবে; একটা call ব্যর্থ হলে দফা থামবে না।
+- Log (runs/): প্রতি call-এ এক সারি: লেখার id, কোন ধাপ, কত নম্বর চেষ্টা, prompt আর schema file-এর hash, পাঠানো পুরো request, কাঁচা output, stop_reason, কোন পাহারায় আটকাল, usage-এর চার ঘর, সময়।
+
+ধাপ ৪, মাপা:
+- report.md-র ছাঁচ, কোনো সংখ্যা ছাড়া: আমার চার অনুমান, দুই দফার সংখ্যা, না-মেলা ঘরের কারণ, খরচ, ছবি বনাম লেখার token, আর তিন সিদ্ধান্ত। এটা আগে বানাও।
+- cli.py check --run NAME: ফলকে key.jsonl-এর সাথে মেলায় আর দেখায়: ধরন ঠিক কয়টায়; গন্তব্য ঠিক কয়টায়; কড়া ঘর ধরে কয়টা মিলেছে আর কয়টা মেলেনি; সব কড়া ঘর ঠিক এমন লেখা কয়টা; আর কয়টা লেখা সব পাহারা পার হয়েও ভুল, id সহ। নরম ঘর মেলাবে না: উত্তরপত্র আর output পাশাপাশি ছাপবে, আমি চোখে দেখব। তালিকার ঘর কীভাবে মেলালে তা আমাকে বলো। ফল যায় terminal-এ আর out/NAME/check.md-তে।
+- cli.py cost --run NAME: log-এর token আর prices.json-এর দাম থেকে মোট, প্রতি লেখায়, প্রতি ১,০০০ লেখায়; আর শ্রেণী, তথ্য আর retry-র ভাগ। prices.json-এ শুধু ফাঁকা ঘর রাখো (usage-এর চার রকম token-এর দাম, আর তারিখ); মান আমি বসাব।
+
+ধাপ ৫, ছবি আর PDF: cli.py one --file PATH। file_blocks.py দিয়ে block বানাও; file আগে, নির্দেশ পরে; তারপর একই দুই ধাপ আর একই পাহারা। Structured output-এর সাথে image আর document block কীভাবে চলে, docs দেখে নাও।
+
+ধাপ ৬, গোছানো: README.md (tool কী করে, কোন command-এ কী চলে, কোন file কোন lab থেকে এল, আর সীমা)। report.md-তে আমার লেখা কোনো সংখ্যা বা বাক্য বদলাবে না।
+
+যা তুমি বানিয়ে লিখবে না: আমার লেখা, উত্তরপত্র, নতুন ঘরের বর্ণনা, দাম, token, কোনো ফলের সংখ্যা। API-র parameter আর SDK-র নাম স্মৃতি থেকে নয়, Anthropic-এর এখনকার docs দেখে লেখো। Validation error গিলবে না; ফাঁকা বা default মান বসিয়ে কিছু পার করাবে না। API key আসবে .env থেকে; কোথাও print বা log হবে না। সব চলবে PowerShell-এ uv run দিয়ে। নতুন package লাগলে uv add করে আমাকে বলো। বাংলা লেখা UTF-8-এ পড়া আর লেখা হবে।</pre>
+<p>Prompt-টা লম্বা, কারণ এটা এক সপ্তাহের কাজের চুক্তি। দেওয়ার আগে একবার পড়ুন, আর যা আপনার setting-এ খাটে না তা বদলে নিন। Claude Code-এর লেখা <code>docs/PLAN.md</code> এই guide-এর ছয় ধাপের সাথে মেলে কি না দেখে তবে হ্যাঁ বলুন।</p>
+</section>
+
+<section>
+<h2>দেখানো: case study আর দুই মিনিটের demo</h2>
+<p>এই project থেকে দুটো জিনিস বেরোয়, যা পরে client-কে দেখাবেন: এক পাতার case study আর দুই মিনিটের demo। দুটোতেই থাকবে শুধু আপনার নিজের মাপা সংখ্যা। নিচের রূপরেখা <code>projects/P1-extractor/case-study.md</code>-তে বসান আর প্রতিটা <code>[ ]</code> নিজের <code>report.md</code> দেখে ভরুন। যে ঘরের সংখ্যা মাপেননি, সেটা মুছে দিন; আন্দাজে ভরবেন না।</p>
+<pre class="brief"># [আমার setting]-এর অগোছালো লেখা থেকে তথ্য বের করার tool
+
+## সমস্যা
+- কার কাজ, আর কোন লেখা: [ ]
+- এখন কাজটা যেভাবে হয়: [ ] (সময় বা ভুলের সংখ্যা শুধু নিজে মেপে থাকলে)
+
+## যা বানালাম
+- দুই ধরন আর other: [ ], [ ]
+- পথ: শ্রেণী, তথ্য, চার পাহারা, তারপর record বা মানুষের তালিকা (architecture-এর ছবি)
+- আগের কোন কাজের উপর দাঁড়িয়ে: [ ]
+- Model: [ ]। চালানোর তারিখ: [ ]
+
+## ফল: আমার ২০টা নমুনায় ([ ]টা আসল লেখা, [ ]টা নিজের বানানো)
+- ধরন ঠিক: [ ] / ২০
+- গন্তব্য ঠিক: [ ] / ২০
+- কড়া ঘর ঠিক: [ ] / [ ]। নরম ঘরে হাতে গোনা ভুল: [ ]
+- সব কড়া ঘর ঠিক, এমন লেখা: [ ] / [ ]
+- সব পাহারা পার হয়েও ভুল: [ ]টা লেখা। কোন ঘরে: [ ]
+- মানুষের তালিকায় গেছে: [ ]টা
+- প্রথম দফার পর যা বদলালাম: [ ]। তাতে [কোন সংখ্যা] [ ] থেকে [ ] হল
+- খরচ: প্রতি ১,০০০ লেখায় [ ], [তারিখ]-এর দামে
+
+## যা শিখলাম
+- সবচেয়ে বেশি ভুল যে ঘরে, আর কেন: [ ]
+- আমার যে অনুমানটা মেলেনি: [ ]
+
+## সীমা
+- ২০টা নমুনা, এক model, আমার নিজের data। বড় পরিমাণে কী হবে তা এখনো মাপিনি।
+- এতে এখনো নেই: [ ]</pre>
+<figure class="visual">
+<p class="visual-title">দুই মিনিটের demo: কখন পর্দায় কী, মুখে কী</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>সময়</th><th>পর্দায়</th><th>মুখে</th></tr></thead>
+<tbody>
+<tr><td>০:০০–০:২০</td><td>তিনটা আসল লেখা, নাম ঢাকা।</td><td>"এই রকম লেখা থেকে রোজ হাতে তথ্য তুলতে হয়। আমি একটা tool বানিয়েছি, যে কাজটা করে, আর কোথায় তার ভরসা নেই তা বলে দেয়।"</td></tr>
+<tr><td>০:২০–০:৫০</td><td><code>one</code> দিয়ে একটা সহজ লেখা: ধরন, তারপর JSON।</td><td>"আগে সে ঠিক করে লেখাটা কোন ধরনের। তারপর সেই ধরনের ঘর ধরে তথ্য বের করে। যা লেখায় নেই, সেখানে null; বানিয়ে বসায় না।"</td></tr>
+<tr><td>০:৫০–১:২০</td><td>হিসাব না মেলা লেখাটা, আর <code>review.jsonl</code>-এ তার সারি।</td><td>"এই লেখার হিসাব নিজেই মেলে না। Tool আন্দাজে ঠিক করেনি; কারণ লিখে মানুষের তালিকায় পাঠিয়েছে।"</td></tr>
+<tr><td>১:২০–১:৪৫</td><td><code>check</code>-এর ছক।</td><td>"আমার ২০টা নমুনায় ধরন ঠিক হয়েছে [ ]টায়। কড়া ঘর ঠিক [ ]-এর মধ্যে [ ]টা। [ ]টা লেখা সব পাহারা পার হয়েও ভুল ছিল, এই ঘরে: [ ]।"</td></tr>
+<tr><td>১:৪৫–২:০০</td><td><code>cost</code>-এর ফল।</td><td>"প্রতি ১,০০০ লেখায় খরচ [ ]। এটা ২০টা নমুনার ফল। পরের কাজ বেশি নমুনায় মাপা।"</td></tr>
+</tbody></table></div>
+<figcaption>Demo চালান আসল tool-এ, সরাসরি; সাজানো output দেখাবেন না। ভুলের সংখ্যাটা বাদ দেবেন না: ওটাই বলে আপনি মেপেছেন। Record করলে file রাখুন <code>media/video/</code>-এ, যা git-এ যায় না।</figcaption>
+</figure>
+<p>একটা post-ও হয়, আর <code>content/log.md</code>-তে তার এক সারি (L05):</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> <code>check</code>-এর ছক, দুই দফা পাশাপাশি। কারও নাম, ঠিকানা বা phone যেন না থাকে।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "নিজের [setting]-এর ২০টা অগোছালো লেখা থেকে তথ্য বের করার একটা tool বানালাম। ধরন ঠিক হল [নিজের সংখ্যা]টায়, আর [নিজের সংখ্যা]টা ভুল কোনো পাহারায় ধরা পড়েনি।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I built a small tool that pulls structured data out of 20 messy [your setting] texts. It got the type right on [your number], and [your number] wrong records slipped past every check."</li>
+</ul>
+<p>যা বানিয়েছেন আর নিজের ছকে দেখেছেন, শুধু তা-ই লিখুন। "AI এত শতাংশ ঠিক" নয়; লিখুন "আমার ২০টা নমুনায় এই model-এ যা পেলাম"। কোনো client-এর নাম বা ফল নয়, যতক্ষণ না সত্যিই একজনের জন্য কাজটা করেছেন আর তাঁর অনুমতি পেয়েছেন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L20, RAG কী ও কখন লাগে।</strong> এই tool লেখা থেকে তথ্য তোলে। পরের ধাপগুলোয় উল্টো দিক: company-র জমা তথ্য প্রশ্নের মুহূর্তে model-এর হাতে পৌঁছানো। এগোনোর আগে দেখে নিন: ছয় ধাপের সব টিক পড়েছে, শেষ যাচাইয়ের দশটা পরীক্ষা মিলেছে, আর <code>case-study.md</code> নিজের সংখ্যায় ভরা।</p>
+<p><a href="L20-what-is-rag-1.html">L20-এ যান</a></p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+<script>
+// Tick lists of the six steps: counts the ticks, fills the progress meter and keeps the ticks in this browser.
+(function () {
+  var STORE_KEY = "p1-ticks-v1";
+  var DIGITS = "০১২৩৪৫৬৭৮৯";
+  var NO_STORE = "এই browser টিক জমা রাখতে দিচ্ছে না, তাই পাতা বন্ধ করলে টিক মুছে যাবে। Project-এর আসল হিসাব থাকে docs/PLAN.md-তে।";
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".p1-ticks input[type=checkbox]"));
+  var segments = Array.prototype.slice.call(document.querySelectorAll("#p1-meter .meter-seg"));
+  var countOut = document.getElementById("p1-count");
+  var storeNote = document.getElementById("p1-store-note");
+  var resetButton = document.getElementById("p1-reset");
+  if (!boxes.length || !segments.length || !countOut || !storeNote || !resetButton) return;
+  function toBangla(number) { return String(number).replace(/\d/g, function (digit) { return DIGITS[digit]; }); }
+  function readStore() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORE_KEY); } catch (error) { storeNote.textContent = NO_STORE; }
+    try { return JSON.parse(raw || "{}") || {}; } catch (error) { return {}; } // An unreadable saved value means no ticks.
+  }
+  function writeStore() {
+    var state = {};
+    boxes.forEach(function (box) { if (box.checked) state[box.getAttribute("data-k")] = true; });
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (error) { storeNote.textContent = NO_STORE; }
+  }
+  function render() {
+    var done = 0;
+    segments.forEach(function (segment) {
+      var step = segment.getAttribute("data-step");
+      var own = boxes.filter(function (box) { return box.getAttribute("data-k").charAt(0) === step; });
+      var ticked = own.filter(function (box) { return box.checked; }).length;
+      var complete = own.length > 0 && ticked === own.length;
+      done += ticked;
+      segment.classList.toggle("meter-seg--empty", ticked === 0);
+      segment.classList.toggle("meter-seg--accent", ticked > 0 && !complete);
+      segment.classList.toggle("meter-seg--done", complete);
+      segment.textContent = "ধাপ " + toBangla(step) + (complete ? " ✓" : "");
+    });
+    countOut.textContent = "টিক দেওয়া: " + toBangla(done) + " / " + toBangla(boxes.length);
+  }
+  var saved = readStore();
+  boxes.forEach(function (box) {
+    box.checked = saved[box.getAttribute("data-k")] === true;
+    box.addEventListener("change", function () { writeStore(); render(); });
+  });
+  resetButton.addEventListener("click", function () { boxes.forEach(function (box) { box.checked = false; }); writeStore(); render(); });
+  render();
+})();
+</script>
+</body>
+</html>
