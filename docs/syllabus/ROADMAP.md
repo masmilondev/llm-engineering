@@ -81,6 +81,8 @@ When the user asks for the next lesson (or hands you this file):
 6. Commit the step on its own and push it: `git add -A && git commit -m "Add <ID>: <short title>" && git push`. The user asked for every change to be tracked in git and kept on GitHub (`origin`).
 7. Report what was written and which ID is next. One step per request unless the user asks for more.
 
+When several steps are written at once: each step gets its own writer agent that follows `docs/syllabus/WRITER-BRIEF.md`, each group of about four steps gets a reviewer that follows `docs/syllabus/REVIEWER-BRIEF.md`, and `node scripts/land-steps.mjs <IDs> --push` does steps 4 to 6 for the group. `docs/syllabus/TRACKING.md` records where such a job stands. A project guide is linted as a project: its sections are listed in the writer brief.
+
 **Scope**
 - Cover exactly the "শিখবেন" (or "বানাবেন") line, at the stated depth. Never teach what is on the "বাদ" line or in "যা এই course-এ নেই", not even as an aside. If one of those is unavoidable, name it in one sentence and move on.
 - গভীর: worked examples with real values, failure cases, a decision rule, mistakes that AI-written code makes here, a full lab.
@@ -219,3 +221,4 @@ When the user asks for the next lesson (or hands you this file):
 - ২০২৬-১২-০৯: তিনটা বিশেষ track যোগ হয়েছে, মূল course-এর পরে (সপ্তাহ ২৯–৪০): multimodal (L70–L76, P9), কারখানা আর SME-র জন্য local AI (L77–L84, P10), physical AI আর edge (L85–L92, P11)। আগের ৭৭ ধাপের নম্বর আর সপ্তাহ বদলায়নি। উদাহরণ এখন e-commerce, কারখানা আর ছোট ব্যবসা, তিন জায়গা থেকেই আসবে। Voice agent আর ছবি-audio-video তৈরি আর বাদের তালিকায় নেই।
 - ২০২৬-১২-০৯: সব পাতার রং এখন paper-এর মতো, device dark mode-এ থাকলেও। Dark mode-এর নিয়ম সরানো হয়েছে।
 - ২০২৬-১২-০৯: Phone-এ install করা যায় এমন study app যোগ হয়েছে, GitHub Pages-এ চলে: তালিকা, পড়ার পাতা, "শেখা শেষ" চিহ্ন, থেমে যাওয়া জায়গা মনে রাখা, offline পড়া। Lesson-এর ফাইল বদলায়নি; app সেগুলোকে একটা frame-এ দেখায়। Build script এখন app-এর অংশও বানায়।
+- ২০২৬-১২-১৩: বাকি সব ধাপ লেখার কাজ শুরু। প্রতিটা ধাপের পাতার নাম আগে থেকে `progress.mjs`-এ (`slug`) ঠিক করা হয়েছে। Agent-দের নির্দেশনা `WRITER-BRIEF.md` আর `REVIEWER-BRIEF.md`-এ, অগ্রগতি `TRACKING.md`-এ। নতুন script: `shot.mjs` (phone আর desktop মাপে পাতার ছবি আর error), `land-steps.mjs` (যাচাই করে commit আর push)।

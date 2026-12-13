@@ -74,8 +74,13 @@
       location.replace("index.html");
       return;
     }
-    page = current;
     const doc = frame.contentDocument;
+    // A link to a step that is not written yet lands on the host's "not found" page.
+    if (!doc.querySelector("main.lesson")) {
+      showProblem();
+      return;
+    }
+    page = current;
     titleNode.textContent = doc.title;
     document.title = doc.title;
     history.replaceState(null, "", `reader.html?p=${encodeURIComponent(page)}`);

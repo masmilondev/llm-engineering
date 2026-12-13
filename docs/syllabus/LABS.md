@@ -62,3 +62,22 @@ Later steps use `lab/<ID>-<slug>/`.
 - The physical AI track (L85–L92) needs parts the reader buys: an ESP32 development board, a few sensors (temperature, vibration, current, distance), a small relay or lamp, and a Raspberry Pi with a camera. Every hardware lab lists its parts with an approximate local price, which the reader checks before buying.
 - Low voltage only. No lab has the reader work on mains wiring; anything on mains power is a job for a qualified electrician, and the lesson says so.
 - Claude Code writes the firmware; the reader flashes it and checks the readings against something they can observe.
+
+## Folders for later steps (L14 onward)
+
+- Default: a step's lab lives in `lab/<ID>-<short-name>/`. The lesson's brief names the folder and its main file.
+- Projects live in `projects/`: `P1-extractor/`, `P2-doc-chat/`, `P3-support-agent/`, `P5-proposal/`, `P6-finetune-serve/`, `P7-capstone/`, `P9-voice-photo-log/`, `P10-local-pilot/`, `P11-machine-monitor/`. P4 adds an `evals/` folder inside the P2 and P3 projects. P8 lives in `business/`. A project guide lists the earlier lab files it reuses.
+- Workspaces that several steps extend, so their lessons must agree on names:
+
+| Workspace | Steps | What it holds |
+|---|---|---|
+| `lab/rag/` | L20–L26, reused by P2 | `data/` (the reader's documents), `minimal.py` (L20), `chunking.py` (L21), `index.py` (L22), `search.py` (L23), `answer.py` (L24), `evalset.jsonl` and `measure.py` (L25), `sync.py` (L26) |
+| `lab/L29-agent-loop/` | L29, reused by L30, L32, L33, L35 | `agent.py`, the reader's own small agent loop, and `tools.py` |
+| `lab/finetune/` | L57–L59, reused by L60, L63, P6 | `data/` (train, validation, test), `train.py`, `adapters/`, `eval.py` |
+| `lab/local-box/` | L81–L82, reused by P10 | the office AI server: serving config, the chat UI, the local RAG and its user roles |
+| `lab/station/` | L86, L88–L90, L92, reused by P11 | `firmware/` for the ESP32, `collector.py` on the PC, `data/` with the readings |
+| `business/` | L66–L69, P8 | `positioning.md`, `case-studies/`, `outreach.md`, `pricing.md`, `proposal.md` |
+| `content/` | the "দেখানো" section of every step | `log.md` and `posts/`, started in L05 |
+
+- A lab that needs a database uses SQLite in a file, unless the step is about something else.
+- A lab that costs money says roughly how much before the reader runs it.

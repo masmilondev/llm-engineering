@@ -4,10 +4,26 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findLessonProblems, MAX_LINES, pageKind } from "./check-lesson.mjs";
 
-const HEAD = '<html lang="bn"><link rel="stylesheet" href="assets/course.css"><link rel="stylesheet" href="assets/lesson.css">';
+const HEAD =
+  '<html lang="bn"><link rel="stylesheet" href="assets/course.css"><link rel="stylesheet" href="assets/lesson.css"><main class="lesson"></main>';
+const PROJECT =
+  '<h2>লক্ষ্য</h2><h2>Architecture</h2><h2>ধাপের checklist</h2><h2>শেষ হয়েছে বুঝবেন যখন</h2><h2>শুরুর prompt</h2><h2>দেখানো</h2><figure class="visual"></figure>';
 const IDEAS =
   '<h2>এক নজরে</h2><div class="block block--predict"></div><figure class="visual"></figure><figure class="visual"></figure>';
 const CHECKS = "<h2>Lab: কিছু একটা</h2><h2>বোঝানোর পরীক্ষা</h2><h2>নিজেকে যাচাই</h2><h2>Card: কখন কী করব</h2><h2>দেখানো</h2>";
+
+test("a project guide has its own sections and needs no lesson sections", () => {
+  assert.equal(pageKind("P1-project-extraction-tool.html"), "project");
+  assert.equal(pageKind("P10-project-local-ai-pilot.html"), "project");
+  assert.deepEqual(findLessonProblems(HEAD + PROJECT, "P1-project-extraction-tool.html"), []);
+  const incomplete = findLessonProblems(HEAD + PROJECT.replace("<h2>শুরুর prompt</h2>", ""), "P1-project-extraction-tool.html");
+  assert.match(incomplete.join("\n"), /missing the "শুরুর prompt" section/);
+});
+
+test("a page without the lesson element is reported", () => {
+  const page = (HEAD + IDEAS + CHECKS).replace('<main class="lesson"></main>', "");
+  assert.match(findLessonProblems(page, "L06-next-token.html").join("\n"), /missing <main class="lesson">/);
+});
 
 test("the file name decides the kind of page", () => {
   assert.equal(pageKind("L07-tokens-1.html"), "part1");

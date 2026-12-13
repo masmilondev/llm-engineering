@@ -9,11 +9,13 @@ import vm from "node:vm";
 
 export const MAX_LINES = 400;
 const LAB_SECTIONS = ["Lab", "বোঝানোর পরীক্ষা", "নিজেকে যাচাই", "Card", "দেখানো"];
+const PROJECT_SECTIONS = ["লক্ষ্য", "Architecture", "ধাপ", "শেষ হয়েছে বুঝবেন যখন", "শুরুর prompt", "দেখানো"];
 const PAIRED_TAGS = ["section", "figure", "details", "div", "ol", "ul", "dl", "table", "pre", "script", "style", "svg"];
 const REMOTE_RESOURCE = /<(link|img|script|video|audio|source|iframe)\b[^>]*\b(src|href)="https?:/i;
 
-/** "part1" and "part2" are the two pages of a গভীর step; "single" is a ধারণা step or a project guide. */
+/** "part1" and "part2" are the two pages of a গভীর step; "single" is a ধারণা step; "project" is a project guide. */
 export function pageKind(fileName) {
+  if (/^P\d{1,2}-/.test(fileName)) return "project";
   if (/-1\.html$/.test(fileName)) return "part1";
   if (/-2\.html$/.test(fileName)) return "part2";
   return "single";
@@ -72,7 +74,17 @@ export function findLessonProblems(html, fileName) {
   for (const id of duplicateIds(html)) problems.push(`duplicate id "${id}"`);
   problems.push(...scriptProblems(html));
 
+  // The phone app's reader recognises a lesson by this element.
+  if (!/<main class="lesson"/.test(html)) problems.push('missing <main class="lesson">');
+
   const titles = headings(html);
+  if (kind === "project") {
+    for (const section of PROJECT_SECTIONS) {
+      if (!titles.some((title) => title.startsWith(section))) problems.push(`missing the "${section}" section`);
+    }
+    if (count(html, /<figure class="visual"/g) < 1) problems.push("a project guide needs at least one visual");
+    return problems;
+  }
   if (kind !== "part2") {
     if (!titles.includes("এক নজরে")) problems.push('missing the "এক নজরে" section');
     if (count(html, /class="block block--predict"/g) < 1) problems.push("no prediction (অনুমান) block");
