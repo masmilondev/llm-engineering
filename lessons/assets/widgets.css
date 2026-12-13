@@ -163,6 +163,12 @@
   overflow-x: auto;
 }
 
+/* codeblock--wrap: for prose inside a codeblock (a prompt, a chat line), which should wrap, not scroll. */
+.codeblock--wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* annotated: lines of code or JSON, each with a note beside it.
    <dl class="annotated"><dt>"stop_reason": "end_turn"</dt><dd>model নিজেই থেমেছে</dd></dl> */
 .annotated {

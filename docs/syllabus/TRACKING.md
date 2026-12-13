@@ -50,3 +50,10 @@ A group is reviewed and landed together.
 One line per event, newest last: `written <ID>`, `reviewed <group>`, `landed <group>`, and anything that went wrong.
 
 - 2026-12-13: job prepared (slugs in progress.mjs, briefs, shot.mjs, land-steps.mjs).
+- written L16
+- written L15
+- written L14
+- written L17 (G01 complete, review started)
+- written L18
+- written L19
+- reviewed G01

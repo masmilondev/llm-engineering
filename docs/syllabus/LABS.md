@@ -81,3 +81,16 @@ Later steps use `lab/<ID>-<slug>/`.
 
 - A lab that needs a database uses SQLite in a file, unless the step is about something else.
 - A lab that costs money says roughly how much before the reader runs it.
+
+## Lab files of the written steps (L14 onward)
+
+Later steps and projects reuse these, so their briefs name them exactly. Each lab reads the small hosted model ID from `lab/playground/models.py` (L06 creates the file, L07 puts the ID in it). A lab outside the playground reads the ID from that file without importing the heavy local-model libraries; if the file or the ID is missing, Claude Code asks the reader and never guesses an ID.
+
+| Step | Folder | Files |
+|---|---|---|
+| L14 | `lab/L14-chat/` | `chat.py` (terminal chat that keeps its own history and streams), `system.txt`, `last_session.md`, `notes.md` |
+| L15 | `lab/L15-prompt-steps/` | `prompts/v0.md` to `v5.md`, `inputs.json`, `criteria.json`, `run.py`, `view.py`, `results.json`, `scores.json`, `notes.md` |
+| L16 | `lab/L16-chains/` | `chain.py` (one prompt against a three-step chain), `effort_test.py`, `view.py` |
+| L17 | `lab/L17-structured/` | `texts.jsonl`, `schema_v1.py`, `schema_v2.py`, `extract.py`, `run.py`, `test_rules.py`, `view.py`, `notes.md` |
+| L18 | `lab/L18-production/` | `rules.md`, `inputs.jsonl`, `client.py`, `measure.py`, `fake_api.py`, `retry_demo.py`, `view.py`, `runs/`, `report.md` |
+| L19 | `lab/L19-image-pdf/` | `inputs/` (the reader's own files, git-ignored), `file_blocks.py` (a path becomes an image or document block), `ask_file.py`, `results.md` |

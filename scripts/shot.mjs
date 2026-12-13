@@ -17,7 +17,7 @@ const CHROME_PATHS = [
   "/usr/bin/google-chrome",
 ];
 const TILE_HEIGHT = 1400;
-const MAX_TILES = 12;
+const MAX_TILES = 24;
 const LOAD_TIMEOUT_MS = 15000;
 const SETTLE_MS = 800;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));

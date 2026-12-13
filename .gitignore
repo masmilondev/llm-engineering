@@ -26,3 +26,6 @@ media/video/
 
 # Local Claude Code settings stay on this machine
 .claude/settings.local.json
+
+# The reader's own photos and PDFs used in labs may be private
+lab/L19-image-pdf/inputs/

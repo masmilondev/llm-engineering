@@ -39,7 +39,7 @@ The reader ships production software with Claude Code but is new to how LLMs wor
 - **Lab:** follow LABS.md. Give a brief in Bangla to paste into Claude Code, in `<pre class="brief">`, not the code itself. Include a prediction to write first, what gets built, what to observe, one thing to change and rerun, how the reader verifies Claude's work, expected time and cost, and a "শেষ হয়েছে বুঝবেন যখন" line. The brief names the files it creates and the earlier files it reuses.
 - **Bangla:** plain, short sentences, the "আপনি" form, technical terms in English as the industry writes them, Bangla digits in prose. Define each term on first use. No em dashes, no hype, nothing to memorize.
 - **Size:** every page stays under 400 lines; keep each paragraph on one line.
-- **Links:** only to pages named in `progress.mjs` (by `file` or by `slug`) and to `../tracker.html`.
+- **Links:** inside the course, only to pages named in `progress.mjs` (by `file` or by `slug`) and to `../tracker.html`. A link to official documentation or to a source you opened is welcome as a normal `https` link.
 
 ## Verify before you finish
 
