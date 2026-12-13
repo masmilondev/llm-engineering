@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L16: Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* Only for this page: wrapped prompts set in the body font, boxes inside a picker panel, a label in a button row, and colour keys for the meter. */
+.codeblock--wrap { font-family: var(--font-body); font-size: 0.9rem; }
+.codeblock--wrap.diff > span { min-width: 0; }
+.picker-panel .codeblock, .picker-panel .out { background: var(--panel); }
+.btn-row > span { font-weight: 600; }
+#ef-steps, #ch-steps { margin-top: 0.3rem; }
+.key { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.35rem; border-radius: 2px; background: var(--next); vertical-align: -1px; }
+.key--done { margin-left: 0.8rem; background: var(--done); }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া</h1>
+<p class="lesson-meta"><span>L16</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>কঠিন কাজে model-কে কখন আর কতটা ভাবতে দেবেন (thinking আর effort)। বড় কাজ কখন কয়েকটা ছোট prompt-এ ভাগ করবেন (prompt chaining)। লম্বা document কীভাবে সাজালে উত্তর যাচাই করা যায়। আর prompt-কে code-এর মতো version করে পরীক্ষা করা।</dd>
+<dt>কেন দরকার</dt><dd>আসল কাজ এক লাইনের প্রশ্ন নয়: লম্বা লেখা, অনেক শর্ত, কয়েকটা ধাপ। সব কিছু এক prompt-এ চাপালে ভুল কোথায় হল ধরা কঠিন, আর এক জায়গা ঠিক করতে গেলে আরেক জায়গা ভাঙে। এই চারটা অভ্যাস কঠিন কাজকে এমন টুকরোয় আনে, যা মাপা যায় আর আলাদা করে ঠিক করা যায়।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ লম্বা review বা অভিযোগ থেকে সমস্যা বের করে উত্তরের খসড়া। কারখানায় dealer-এর অভিযোগের email, আর মোটা machine manual থেকে উত্তর খোঁজা। ছোট ব্যবসা বা workshop-এ শর্ত মিলিয়ে দর হিসাব আর WhatsApp-এর উত্তর।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual নাড়তে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>ছোট Claude model-এ ৬০টার মতো ছোট API call। এক ডলারের নিচে থাকার কথা; আসল অঙ্কটা lab-এই নিজের token থেকে দেখবেন।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L15 থেকে: prompt-এ নির্দেশ, উদাহরণ আর customer-এর লেখা আলাদা রাখতে কী ব্যবহার করেছিলেন, আর কেন?</summary>
+<p>XML tag। প্রতিটা অংশ নিজের tag-এর ভেতরে থাকলে model বোঝে কোনটা নির্দেশ আর কোনটা শুধু পড়ার data। আজ লম্বা document সাজাতে এই tag-ই আবার লাগবে।</p></details>
+<details class="ask"><summary>L12 থেকে: thinking-এ কোন ধরনের ভুল কমে, আর কোনটা কমে না?</summary>
+<p>কমে অনেক ধাপের হিসাব আর যুক্তির ভুল। কমে না তথ্যের অভাব: দোকানের নিয়ম বা নতুন খবর ভেবে বের হয় না। আজ দেখবেন কোন কাজে কতটা ভাবতে দেবেন, আর তার দাম কী।</p></details>
+<details class="ask"><summary>L04 থেকে: Claude Code-কে code লেখার আগে plan লিখতে বলতেন কেন?</summary>
+<p>ভুল বোঝাটা plan-এ ধরা পড়লে এক বাক্যে শোধরানো যায়। Code লেখার পরে ধরলে code আর test দুটোই বদলাতে হয়। আজ একই বুদ্ধি নিজের AI feature-এ খাটাবেন: বড় কাজ ধাপে ভাগ, আর প্রতিটা ধাপের ফল পরের ধাপের আগে দেখা।</p></details>
+</section>
+
+<section>
+<h2>ভাবতে দেওয়া: কখন, কতটা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>দুটো কাজ। (ক) একটা ticket-কে তিন শ্রেণীর একটায় ফেলা: delivery, payment বা পণ্য। (খ) পাঁচটা শর্ত মিলিয়ে একটা order-এর অগ্রিম কত হবে তা বের করা। Model-কে বেশি ভাবতে দিলে কোনটায় উত্তর ভালো হওয়ার কথা? অন্যটায় কী বদলাবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোনটায় লাভ? অন্যটায় কী বদলায়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>(খ)-তে। শর্ত মিলিয়ে ধাপে ধাপে এগোনোর কাজে ভাবনা ভুল কমায়। (ক)-তে উত্তর প্রায় একই থাকে; বাড়ে শুধু অপেক্ষা আর output token-এর খরচ। তাই প্রশ্নটা "ভাবতে দেব কি না" নয়, "এই কাজে কতটা"।</p></details>
+</div>
+<p>L12-এ দেখেছেন, <strong>thinking</strong> মানে চূড়ান্ত উত্তরের আগে model-এর নিজের জন্য লেখা খসড়া যুক্তি। Claude-এর এখনকার model-এ এটা আলাদা কোনো switch নয়, model-এর ভেতরের ক্ষমতা: সে নিজেই প্রশ্ন দেখে ঠিক করে ভাববে কি না, আর কতটা। আপনার হাতে থাকে <code>effort</code>: request-এর একটা setting, যা বলে model পুরো উত্তরে কতটা খাটবে। মান হয় <code>low</code>, <code>medium</code>, <code>high</code>, আর কিছু model-এ তার উপরে আরও ধাপ। পুরনো লেখায় আর পুরনো code-এ এর নাম extended thinking; তখন ভাবার token-এর সীমা নিজে বেঁধে দিতে হত।</p>
+<ul>
+<li><strong>Effort ইশারা, বাঁধা সীমা নয়।</strong> কম effort-এও প্রশ্ন যথেষ্ট কঠিন হলে model ভাবে, তবে কম। বেশি effort-এ সে সহজে ভাবতে বসে, আর লম্বা ভাবে।</li>
+<li><strong>ভাবার token-এর দাম লাগে।</strong> ওগুলো output token হিসেবে bill হয়, আর <code>max_tokens</code>-এর (L14) ভেতরেই গোনা হয়। সীমা ছোট হলে ভাবতেই তা ফুরিয়ে যায়, আর উত্তর কাটা পড়ে।</li>
+<li><strong>Model ভেদে নিয়ম আলাদা।</strong> Default effort সব model-এ এক নয়, আর কয়েকটা বড় model-এ thinking বন্ধই করা যায় না। তাই effort নিজে বসান, আর model বদলালে docs দেখুন।</li>
+</ul>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>দোকানের একই কর্মচারী। "আজ খোলা আছেন?" প্রশ্নে সে সাথে সাথে উত্তর দেয়। "আড়াই হাজার leaflet-এর অগ্রিম কত?" প্রশ্নে সে খাতা টেনে হিসাব কষে। খাতা টানতে সময় লাগে, কিন্তু মুখে মুখে বললে ভুল হত। কোন প্রশ্নে খাতা লাগবে তা সে নিজেই বোঝে। আপনি শুধু বলে দেন আজ কতটা যত্ন নিয়ে কাজ করবে। Effort হলো সেই কথাটা।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, তিন রকম effort। কাজ আর effort বদলে দেখুন কী বদলায়, কী বদলায় না।</p>
+<div class="btn-row" role="group" aria-label="কাজ বাছুন"><button class="btn" type="button" data-task="hard" aria-pressed="true">কঠিন: ছাপাখানার হিসাব</button><button class="btn" type="button" data-task="easy" aria-pressed="false">সহজ: ticket ভাগ করা</button></div>
+<div class="out"><p class="out-label">প্রশ্ন</p><p id="ef-question">২,৫০০ leaflet ছাপাতে হবে। প্রথম ১,০০০টা প্রতিটা ৪ টাকা, পরেরগুলো প্রতিটা ৩ টাকা। Design charge ৫০০ টাকা। ২,০০০-এর বেশি হলে delivery ফ্রি, নইলে ২০০ টাকা। ১৫% অগ্রিম দিতে হবে। অগ্রিম কত টাকা?</p></div>
+<div class="btn-row" role="group" aria-label="Effort বাছুন"><span>Effort:</span><button class="btn" type="button" data-level="low" aria-pressed="false">low</button><button class="btn" type="button" data-level="medium" aria-pressed="false">medium</button><button class="btn" type="button" data-level="high" aria-pressed="true">high</button></div>
+<p class="track-label">Output token কোথায় গেল</p>
+<div class="meter" id="ef-meter" role="img" aria-label="Output token-এর ভাগ: ভাবা আর লেখা"><span class="meter-seg meter-seg--accent" style="--v: 420"></span><span class="meter-seg meter-seg--done" style="--v: 30"></span><span class="meter-seg meter-seg--empty" style="--v: 0"></span></div>
+<p id="ef-cost"><span class="key"></span>ভাবা ৪২০ token <span class="key key--done"></span>লেখা ৩০ token। অপেক্ষা: সবচেয়ে বেশি।</p>
+<p class="track-label">Model-এর খসড়া (thinking), ছোট করে</p>
+<ol id="ef-steps">
+<li>প্রথম ১,০০০ × ৪ = ৪,০০০</li>
+<li>পরের ১,৫০০ × ৩ = ৪,৫০০</li>
+<li>যোগ করে ৮,৫০০; design charge সহ ৯,০০০</li>
+<li>২,৫০০ সংখ্যাটা ২,০০০-এর বেশি, তাই delivery ফ্রি</li>
+<li>৯,০০০-এর ১৫% = ১,৩৫০</li>
+<li>মিলিয়ে দেখি: ৯,০০০-এর ১০% = ৯০০, ৫% = ৪৫০, মোট ১,৩৫০</li>
+</ol>
+<div class="out"><p class="out-label">উত্তর</p><p id="ef-answer">অগ্রিম ১,৩৫০ টাকা। <span class="verdict--good">✓ ঠিক</span></p></div>
+<p id="ef-note" aria-live="polite">উত্তর medium-এর মতোই। বাড়তি ভাবনাটা গেছে মিলিয়ে দেখায়। এই প্রশ্নে medium-ই যথেষ্ট ছিল।</p>
+<p class="sim-note">Token-এর সংখ্যা, খসড়া আর low-এর ভুল উত্তরটা বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। এত ছোট হিসাব কম effort-এও ঠিক আসতে পারে। আপনার model-এ কোন effort-এ কয় বার ঠিক আসে, তা lab-এ নিজে গুনবেন।</p>
+<figcaption>আসল API খসড়াটা হুবহু ফেরত দেয় না; চাইলে তার সারাংশ দেয় (L12)। Bill হয় পুরো খসড়ার। সহজ কাজটা বেছে তিনটা effort-ই চেপে দেখুন: উত্তর নড়ে না, নড়ে শুধু খরচ।</figcaption>
+</figure>
+<p><strong>যে model-এ thinking নেই:</strong> নিজের মেশিনের ছোট open model-এ, বা thinking বন্ধ রাখা model-এ, একই সুবিধা prompt দিয়ে আনা যায়: "উত্তরের আগে হিসাবটা ধাপে ধাপে লেখো, তারপর চূড়ান্ত উত্তর <code>&lt;answer&gt;</code> tag-এ দাও।" এই কৌশলের চলতি নাম chain-of-thought। কারণটা L12-এর: খসড়া context-এ থাকলে উত্তর তা দেখে তৈরি হয়। কিন্তু Claude-এর এখনকার model-এ prompt-এ "ধাপে ধাপে ভাবো" লেখার দরকার নেই। সে এমনিতেই ভাবে, আর ভাবনা লিখে দেখাতে বললে একই যুক্তি দ্বিতীয় বার output-এ লেখে; তাতে শুধু token বাড়ে। Claude-এর docs আরও বলছে, কিছু model নিজের ভাবনা লিখে দেখাতে বলা prompt ফিরিয়েও দিতে পারে। ভাবনার গভীরতা ঠিক করুন effort দিয়ে। কারণ জানতে চাইলে উত্তরের সাথে ছোট একটা ব্যাখ্যা চান।</p>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ছাপাখানার প্রশ্নের ঠিক হিসাব: প্রথম ১,০০০ × ৪ = ৪,০০০। পরের ১,৫০০ × ৩ = ৪,৫০০। যোগ করে ৮,৫০০, design charge সহ ৯,০০০। Leaflet ২,০০০-এর বেশি, তাই delivery ফ্রি। ১৫% অগ্রিম = ১,৩৫০ টাকা। তাড়াহুড়োর চেনা ভুল: সব leaflet-এ ৩ টাকা ধরা। তখন ৭,৫০০ + ৫০০ = ৮,০০০, আর অগ্রিম ১,২০০। উত্তরটা দেখতে ঠিকই লাগে, তাই ধরা কঠিন। L12-এর নিয়ম এখানেও খাটে: টাকার চূড়ান্ত হিসাব code দিয়ে করান। Thinking ভুল কমায়, শূন্য করে না।</p>
+<p><strong>নিয়ম:</strong> কাজ সহজ আর পরিমাণে বেশি হলে (শ্রেণীতে ভাগ, ছোট উত্তর) কম effort দিয়ে শুরু করুন। অনেক শর্ত, অনেক ধাপ, বা ভুলের দাম বেশি হলে <code>high</code>। যেটাই বসান, নিজের ১০–২০টা input-এ মেপে দেখুন। এক ধাপ কমালেও ফল একই থাকলে কমটাই রাখুন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code যখন আপনার AI feature-এর code লেখে, diff-এ চারটা জিনিস খুঁজুন। এক, <code>budget_tokens</code>: পুরনো উদাহরণ থেকে আসে, আর এখনকার model-এ request <code>400</code> error দিয়ে ফেরে। দুই, prompt-এ "think step by step" বা ভাবনা লেখার tag। তিন, effort আদৌ বসানো আছে কি না, আর ওই মান কেন। চার, <code>max_tokens</code> ভাবা আর উত্তর দুটো ধরার মতো বড় কি না। Brief-এ লিখে দিন: "thinking আর effort-এর নিয়ম এই model-এর docs থেকে দেখে নাও।"</p>
+</div>
+</section>
+
+<section>
+<h2>Prompt chaining: বড় কাজ ছোট ধাপে ভাগ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা লম্বা অভিযোগের email থেকে এক prompt-এ তিনটা জিনিস চাইলেন: সারাংশ, সমস্যার তালিকা আর উত্তরের খসড়া। খসড়ায় একটা সমস্যা বাদ পড়ল, তাই prompt-এ এক লাইন যোগ করলেন। এবার খসড়া ঠিক, কিন্তু সারাংশ দ্বিগুণ লম্বা হয়ে গেল। কেন এমন হয়? কীভাবে সাজালে এক অংশ ঠিক করতে গিয়ে অন্য অংশ নড়বে না?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কেন নড়ল? কীভাবে সাজাবেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>এক prompt-এ তিন কাজের নির্দেশ এক জায়গায় থাকে, তাই এক লাইনের বদল তিনটা অংশকেই ছোঁয়। তিন কাজকে তিনটা আলাদা prompt-এ ভাগ করলে প্রতিটা আলাদা করে বদলানো আর পরীক্ষা করা যায়, আর মাঝখানে ফল যাচাই করা যায়।</p></details>
+</div>
+<p><strong>Prompt chaining</strong> মানে একটা বড় কাজকে কয়েকটা ছোট prompt-এ ভাগ করা, যেখানে এক ধাপের output পরের ধাপের input হয়। প্রতিটা ধাপ আলাদা API call। ধাপগুলো জোড়ে আপনার code: কোনটার পর কোনটা, আর কোন ধাপ কী পাবে, সব code-এ লেখা। L10 মনে করুন: model কিছু মনে রাখে না। পরের ধাপ শুধু তা-ই জানে, যা আপনি তাকে পাঠান।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Garments কারখানার line। Cutting, sewing, finishing: তিনটা আলাদা টেবিল, প্রতিটার পরে QC। একজন কারিগর একাই পুরো shirt বানালে ত্রুটি কোথায় ঢুকল বোঝা কঠিন। Line-এ ভাগ করলে প্রতিটা টেবিলের কাজ ছোট, মাপা যায়, আর ত্রুটি যে টেবিলে ঢুকল সেখানেই ধরা পড়ে। দামও আছে: কাপড় এক টেবিল থেকে আরেক টেবিলে যেতে সময় লাগে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">এক prompt বনাম তিন ধাপের chain। "পরের ধাপ" চেপে chain-টা এক ধাপ করে চালান।</p>
+<div class="out"><p class="out-label">Input: প্লাস্টিক পণ্যের কারখানায় এক dealer-এর email (ছোট করে)</p><p>"গত চালানে ২০০টা ঝুড়ি নিয়েছি, তার ৩৫টার হাতল ভাঙা। চালানও এসেছে ৬ দিন দেরিতে, ঈদের বাজারটা ধরতে পারিনি। আর invoice-এ পুরনো দর ধরা হয়েছে; নতুন দরে প্রতিটা ৫ টাকা কম হওয়ার কথা। এভাবে চললে অন্য company দেখতে হবে।"</p></div>
+<p class="track-label">এক prompt: একটাই call, মাঝখানে থামার জায়গা নেই</p>
+<ol class="flow">
+<li>Email</li>
+<li>এক prompt<span class="flow-who">সারাংশ, সমস্যা আর খসড়া একসাথে চাওয়া</span></li>
+<li>এক output<span class="flow-who">খসড়ায় ভাঙা হাতল আর দেরির উত্তর আছে, দরের কথা নেই <span class="verdict--bad">✗</span></span></li>
+</ol>
+<p class="track-label">Chain: তিনটা call, প্রতিটার পরে code-এর যাচাই</p>
+<ol class="flow" id="ch-flow">
+<li class="flow-mine">১. সারাংশ<span class="flow-who">পায়: email</span></li>
+<li>২. সমস্যার তালিকা<span class="flow-who">পায়: email</span></li>
+<li>৩. উত্তরের খসড়া<span class="flow-who">পায়: ধাপ ১ আর ২-এর output</span></li>
+</ol>
+<ul id="ch-steps">
+<li><strong>এই ধাপের prompt:</strong> <span id="ch-prompt">Email-টার সারাংশ তিন বাক্যে লেখো।</span></li>
+<li><strong>যা পায়:</strong> <span id="ch-input">পুরো email।</span></li>
+</ul>
+<div class="out"><p class="out-label">এই ধাপের output</p><p id="ch-output">Dealer গত চালান নিয়ে অসন্তুষ্ট। ভাঙা পণ্য, দেরি আর invoice-এর দর নিয়ে তাঁর তিনটা আপত্তি। সমাধান না হলে অন্য supplier-এর কাছে যাওয়ার কথা বলেছেন।</p></div>
+<p id="ch-check" aria-live="polite"><span class="verdict--good">✓ যাচাই:</span> code দেখে সারাংশ ফাঁকা নয়, আর তিন বাক্যের মধ্যে।</p>
+<div class="btn-row"><button class="btn" type="button" id="ch-next">পরের ধাপ</button><button class="btn" type="button" id="ch-reset">আবার শুরু</button><span id="ch-count">৩টার মধ্যে ধাপ ১</span></div>
+<p class="sim-note">Email আর সব output বোঝানোর জন্য লেখা, কোনো model-এর output নয়। এক prompt-এও তিনটা সমস্যাই ধরা পড়তে পারে। আপনার কাজে কোন পথ ভালো, তা lab-এ একই input-এ দুই ভাবে চালিয়ে মাপবেন।</p>
+<figcaption>ধাপ ২ সারাংশ পায় না, পায় মূল email: সারাংশে ৩৫, ৬ আর ৫ সংখ্যাগুলো নেই। কোন ধাপ কী পাবে, তা আপনার সিদ্ধান্ত। ভুল সিদ্ধান্তে তথ্য পথেই হারায়।</figcaption>
+</figure>
+<p>এখনকার model অনেক ধাপের কাজ নিজের ভাবনার ভেতরেই সেরে ফেলে। তাই chain আর "model একবারে পারে না" বলে করা হয় না। Claude-এর docs-এর কথায়, chain কাজে লাগে তখন, যখন মাঝের ফল আপনার দেখা বা যাচাই করা দরকার, অথবা ধাপগুলোর একটা বাঁধা ক্রম চান।</p>
+<div class="compare">
+<div><p class="compare-head compare-head--accent">Chain করুন যখন</p><ul>
+<li>মাঝের ফল দেখা, জমানো বা code দিয়ে যাচাই করা দরকার</li>
+<li>দুই ধাপের মাঝে code-এর কাজ আছে: database থেকে order খোঁজা, টাকার হিসাব</li>
+<li>ধাপ ভেদে আলাদা model বা effort মানায়: সস্তায় ভাগ করা, যত্নে খসড়া</li>
+<li>একটা অংশ বারবার ভুল হচ্ছে, আর শুধু সেটাই ঠিক করতে চান</li>
+</ul></div>
+<div><p class="compare-head">এক prompt-ই রাখুন যখন</p><ul>
+<li>মেপে দেখেছেন, এক prompt-এই ফল ঠিক আসে</li>
+<li>উত্তর সাথে সাথে চাই (live chat): প্রতিটা ধাপ একটা আলাদা অপেক্ষা</li>
+<li>ধাপগুলো আলাদা করলে দরকারি প্রসঙ্গ কাটা পড়ে</li>
+<li>খরচ জরুরি: মূল লেখা যত ধাপে পাঠাবেন, তত বার তার input token-এর দাম</li>
+</ul></div>
+</div>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>সবচেয়ে চলতি chain-গুলোর একটা হলো নিজেকে শোধরানো: খসড়া, পর্যালোচনা, সংশোধন। ধরুন online দোকানের একটা support উত্তর। ধাপ ১ খসড়া লেখে। ধাপ ২ আলাদা call-এ সেই খসড়াকে আপনার দেওয়া শর্ত ধরে পরীক্ষা করে: দাম কি তালিকার সাথে মেলে? নিয়মের বাইরে কোনো প্রতিশ্রুতি আছে? ধাপ ৩ পর্যালোচনা দেখে খসড়া ঠিক করে। প্রতিটা ধাপ আলাদা call বলে যেকোনো জায়গায় log রাখা, মাপা বা থামানো যায়। আর chain-এর চেনা বিপদ: ধাপ ১-এর ভুল ধাপ ২ আর ৩-এ বয়ে যায়। তাই ধাপের মাঝে ছোট যাচাই রাখুন, যেমন "তালিকা ফাঁকা হলে থামো"।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>L04-এর plan, implement, verify, review নিজেই একটা chain: প্রতিটা ধাপের ফল আপনি দেখেন, তারপর পরেরটা শুরু হয়। নিজের AI feature-এর brief-এ একই জিনিস চান: প্রতিটা ধাপ আলাদা function আর আলাদা prompt file, প্রতিটা ধাপের input আর output log-এ জমা, আর ধাপের মাঝে code-এর যাচাই। Diff-এ দেখুন: পরের ধাপ কি সত্যিই আগের ধাপের output পাচ্ছে? দরকারি তথ্য কি পথে হারাচ্ছে?</p>
+</div>
+</section>
+
+<section>
+<h2>লম্বা document নিয়ে কাজ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা marketplace-এর ৬০ পাতার seller policy model-কে দিয়ে জিজ্ঞেস করলেন: "return হলে delivery charge কে দেবে?" উত্তরের সাথে আর কী চাইলে আপনি দুই মিনিটে যাচাই করতে পারবেন উত্তরটা ঠিক কি না?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="উত্তরের সাথে আর কী চাইবেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>Policy-র ঠিক যে লাইনগুলো থেকে উত্তর এল, সেগুলোর হুবহু উদ্ধৃতি, ধারা নম্বর সহ। তখন ৬০ পাতা পড়তে হয় না। দুটো লাইন খুঁজে মিলিয়ে নিলেই হয়।</p></details>
+</div>
+<p>L10-এ দেখেছেন, লেখা window-এ ধরে গেলেই model সবটা সমান মন দিয়ে পড়ে না। লম্বা document-এ তিনটা অভ্যাস কাজে দেয়। তিনটাই <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Claude-এর prompting নির্দেশিকার</a> পরামর্শ:</p>
+<ol>
+<li><strong>Document উপরে, প্রশ্ন নিচে।</strong> লম্বা লেখা prompt-এর শুরুতে দিন, নির্দেশ আর প্রশ্ন তার পরে। এটা L10-এর নিয়ম।</li>
+<li><strong>প্রতিটা document নিজের tag-এ, নাম সহ।</strong> একাধিক document দিলে প্রতিটাকে L15-এর XML tag-এ মুড়ে দিন, সাথে উৎসের নাম আর তারিখ। তখন model বলতে পারে কোন তথ্য কোন document-এর।</li>
+<li><strong>আগে উদ্ধৃতি, পরে উত্তর।</strong> Model-কে বলুন প্রশ্নের সাথে সম্পর্কিত লাইনগুলো আগে হুবহু তুলে আনতে, তারপর শুধু ওই লাইন ধরে উত্তর দিতে। এতে তার মন দরকারি অংশে থাকে, আর আপনি উত্তর মিলিয়ে দেখতে পারেন (L12-এর citation)।</li>
+</ol>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>মোটা একটা দলিল নিয়ে উকিলের কাছে গেলেন। ভালো উকিল মুখে মুখে মত দেন না। আগে দরকারি পাতাগুলোতে কাগজের চিহ্ন লাগান, ধারাগুলো পড়ে শোনান, তারপর মত দেন। আপনিও তখন ধারাটা নিজে পড়ে নিতে পারেন।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, তিন ভাবে সাজানো prompt। একটা একটা করে বেছে দেখুন কোন উত্তর যাচাই করা যায়।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="ld-layout" id="ld-1"><label for="ld-1">১. এলোমেলো</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">Return হলে delivery charge কে দেবে?&#10;&#10;…৬০ পাতার policy, কোনো চিহ্ন ছাড়া…&#10;…তার নিচে নভেম্বরের ৪০টা order-এর তালিকা…</pre><div class="out"><p class="out-label">উত্তর</p><p>Return-এর ক্ষেত্রে সাধারণত seller-ই delivery charge দেয়।</p></div><p><span class="verdict--bad">✗ যাচাই করা যায় না।</span> "সাধারণত" কথাটা policy-র, নাকি model-এর আন্দাজ? কোন পাতা থেকে এল, লেখা নেই। মেলাতে হলে পুরো policy পড়তে হবে।</p></div>
+<input type="radio" name="ld-layout" id="ld-2"><label for="ld-2">২. সাজানো</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">&lt;documents&gt;&#10;  &lt;document&gt;&#10;    &lt;source&gt;seller-policy.pdf, জানুয়ারি ২০২৬&lt;/source&gt;&#10;    &lt;document_content&gt;…৬০ পাতা…&lt;/document_content&gt;&#10;  &lt;/document&gt;&#10;  &lt;document&gt;&#10;    &lt;source&gt;orders-november.csv&lt;/source&gt;&#10;    &lt;document_content&gt;…৪০টা order…&lt;/document_content&gt;&#10;  &lt;/document&gt;&#10;&lt;/documents&gt;&#10;&#10;Policy দেখে বলো: return হলে delivery charge কে দেবে?</pre><div class="out"><p class="out-label">উত্তর</p><p>পণ্য ত্রুটিপূর্ণ হলে seller দেবে। Customer মত বদলালে customer দেবে।</p></div><p><span class="verdict--good">✓ উত্তর এবার নির্দিষ্ট।</span> তবু কোন ধারা থেকে এল জানা নেই, তাই মিলিয়ে দেখা এখনো কঠিন।</p></div>
+<input type="radio" name="ld-layout" id="ld-3" checked><label for="ld-3">৩. উদ্ধৃতি আগে</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">&lt;documents&gt;…২ নম্বরের মতোই দুটো document…&lt;/documents&gt;&#10;&#10;আগে policy থেকে এই প্রশ্নের সাথে সম্পর্কিত লাইনগুলো ধারা নম্বর সহ হুবহু &lt;quotes&gt; tag-এ তোলো।&#10;তারপর শুধু ওই লাইন ধরে &lt;answer&gt; tag-এ উত্তর দাও।&#10;সম্পর্কিত লাইন না পেলে তা-ই বলো।&#10;&#10;প্রশ্ন: return হলে delivery charge কে দেবে?</pre><div class="out"><p class="out-label">উত্তর</p><p>&lt;quotes&gt;&#10;ধারা ৭.২: "ত্রুটিপূর্ণ বা ভুল পণ্য ফেরতের খরচ seller বহন করবে।"&#10;ধারা ৭.৪: "Customer মত বদলে ফেরত দিলে ফেরতের খরচ customer-এর।"&#10;&lt;/quotes&gt;&#10;&lt;answer&gt;ত্রুটিপূর্ণ বা ভুল পণ্যে seller দেবে (৭.২)। Customer মত বদলালে customer দেবে (৭.৪)।&lt;/answer&gt;</p></div><p><span class="verdict--good">✓ দুই মিনিটে যাচাই।</span> ধারা ৭.২ আর ৭.৪ policy-তে খুঁজে মিলিয়ে নিলেই হয়। Code-ও দেখে নিতে পারে উদ্ধৃতি দুটো policy-তে হুবহু আছে কি না।</p></div>
+</div>
+<p class="track-label">Document এত লম্বা যে window-এ ধরে না, বা ধরলেও মান পড়ে? তখন chain:</p>
+<ol class="flow">
+<li>১. ভাগ করুন<span class="flow-who">অধ্যায় বা ধারা ধরে</span></li>
+<li>২. অংশ ধরে তুলুন<span class="flow-who">অংশ প্রতি একটা call: দরকারি লাইন আর তার ঠিকানা</span></li>
+<li>৩. জুড়ুন<span class="flow-who">সব অংশের তোলা লাইন এক জায়গায়</span></li>
+<li>৪. উত্তর দিন<span class="flow-who">শুধু তোলা লাইনগুলো ধরে</span></li>
+</ol>
+<p class="sim-note">Policy-র ধারা আর তিনটা উত্তরই বোঝানোর জন্য লেখা, কোনো আসল marketplace-এর policy বা কোনো model-এর output নয়।</p>
+<figcaption>তিনটা prompt-এ প্রশ্ন একই। বদলেছে শুধু সাজানো আর উত্তরের সাথে কী চাওয়া হল। হাজার হাজার document-এর ভেতর থেকে দরকারি অংশ খুঁজে আনা আলাদা কৌশল (RAG), সপ্তাহ ৬ থেকে শিখবেন।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>কারখানার একটা injection molding machine-এর ৮০ পাতার manual। Operator জানতে চান: "hydraulic oil কত ঘণ্টা পর পর বদলাতে হয়?" উদ্ধৃতি ছাড়া শুধু একটা সংখ্যা এলে সেটা manual-এর কথা নাকি model-এর আন্দাজ, বোঝার উপায় নেই। আর ভুল সংখ্যায় machine-এর ক্ষতি হয়। উদ্ধৃতি সহ উত্তরে পাতা আর লাইন থাকে, আর না পেলে model বলে "manual-এ এই তথ্য পাইনি"। আরেকটা সুরক্ষা code-এ রাখা যায়: উদ্ধৃতিটা document-এর ভেতরে হুবহু আছে কি না, তা এক লাইনের খোঁজেই মেলে। না মিললে উত্তর বাতিল।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে লম্বা file বা log দিয়ে প্রশ্ন করলেও একই অভ্যাস: "কোন file-এর কোন লাইন দেখে বলছ?" জিজ্ঞেস করুন, আর লাইনটা নিজে খুলে দেখুন। নিজের feature-এর brief-এ তিনটা লাইন রাখুন: document tag-এ যাবে, নির্দেশের উপরে। উত্তরের সাথে উদ্ধৃতি আসবে। আর code মিলিয়ে দেখবে উদ্ধৃতিটা document-এ সত্যিই আছে।</p>
+</div>
+</section>
+
+<section>
+<h2>Prompt-কে code-এর মতো রাখা: version আর পরীক্ষা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা input-এ উত্তর খারাপ আসছিল, তাই prompt-এ এক লাইন যোগ করলেন। এখন ওই input-এ উত্তর ভালো। Prompt কি আগের চেয়ে ভালো হল? কী না দেখে তা বলা যাবে না?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ভালো হল? কী দেখা বাকি?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>বলা যাবে না, যতক্ষণ না বাকি input-গুলোতেও আবার চালিয়ে দেখছেন। Prompt-এর এক লাইন সব input-এর উত্তর বদলায়। এক জায়গা ঠিক করতে গিয়ে আগে ঠিক থাকা জায়গা ভেঙে ফেলার নাম <strong>regression</strong>। Code-এ এটা ধরে test। Prompt-এও তা-ই লাগে।</p></details>
+</div>
+<p>Production-এ prompt মানে code: এক লাইন বদলালে হাজার customer-এর উত্তর বদলায়। তাই code-এর চারটা অভ্যাস prompt-এও লাগে:</p>
+<ol>
+<li><strong>আলাদা file-এ, git-এ।</strong> Prompt থাকবে নিজের file-এ, code-এর ভেতরের string হিসেবে নয়। তখন diff-এ দেখা যায় ঠিক কোন লাইন বদলাল, আর commit message-এ লেখা থাকে কেন।</li>
+<li><strong>একটা স্থির পরীক্ষার set।</strong> নিজের কাজের ১০–২০টা আসল input, কঠিনগুলো সহ। প্রতিটার পাশে এক লাইনে লেখা, কী হলে পাস।</li>
+<li><strong>প্রতি বদলের পর পুরো set আবার।</strong> একবারে একটা বদল (L15), তারপর নতুন ফল আগের version-এর পাশে রাখা।</li>
+<li><strong>Log-এ version।</strong> প্রতিটা output-এর সাথে জমা থাকে কোন prompt version আর কোন model। অভিযোগ এলে বোঝা যায় উত্তরটা কোন prompt-এর।</li>
+</ol>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>রেস্তোরাঁর বিরিয়ানির recipe খাতায় লেখা থাকে, বাবুর্চির মাথায় নয়। লবণ এক চামচ বাড়ালে খাতায় তারিখ দিয়ে লেখা হয়। আর স্বাদ চাখানো হয় শুধু যিনি নালিশ করেছিলেন তাঁকে নয়, রোজকার পাঁচ জন চেনা খদ্দেরকেও। নইলে এক জনের জন্য ঠিক করা স্বাদ বাকিদের জন্য নষ্ট হয়, আর কেউ জানে না কবে কী বদলেছিল।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা মোটরসাইকেল servicing workshop-এর WhatsApp উত্তরের prompt: তিন version, একই ছয়টা input। Version বেছে দেখুন কী বদলাল।</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="pv-version" id="pv-1"><label for="pv-1">v1</label>
+<div class="picker-panel"><p><strong>prompts/reply_v1.md</strong>: ৬টার ৩টা পাস</p><pre class="codeblock codeblock--wrap">তুমি একটা মোটরসাইকেল servicing workshop-এর সহকারী।&#10;নিচের দামের তালিকা দেখে customer-এর প্রশ্নের উত্তর দাও।&#10;&lt;price_list&gt;…&lt;/price_list&gt;</pre><p>Input ৩ আর ৬-এ আট লাইনের উত্তর এল, যা WhatsApp-এ কেউ পড়ে না। Input ৫-এ তালিকায় নেই এমন কাজের দাম আন্দাজে বলল।</p></div>
+<input type="radio" name="pv-version" id="pv-2" checked><label for="pv-2">v2</label>
+<div class="picker-panel"><p><strong>prompts/reply_v2.md</strong>: ৬টার ৪টা পাস</p><pre class="codeblock codeblock--wrap diff"><span class="ctx">  নিচের দামের তালিকা দেখে customer-এর প্রশ্নের উত্তর দাও।</span><span class="add">+ উত্তর দুই বাক্যের মধ্যে রাখো।</span></pre><p>Commit message: "উত্তর ছোট করা: input ৩ আর ৬-এ আট লাইন আসছিল"। ওই দুটো ঠিক হল। কিন্তু input ৪ ভাঙল: তিনটা প্রশ্ন দুই বাক্যে আঁটেনি, তৃতীয়টার উত্তর বাদ। মোট নম্বর বেড়েছে, তবু একটা regression ঢুকেছে।</p></div>
+<input type="radio" name="pv-version" id="pv-3"><label for="pv-3">v3</label>
+<div class="picker-panel"><p><strong>prompts/reply_v3.md</strong>: ৬টার ৫টা পাস</p><pre class="codeblock codeblock--wrap diff"><span class="del">- উত্তর দুই বাক্যের মধ্যে রাখো।</span><span class="add">+ Customer যতগুলো প্রশ্ন করেছে, প্রতিটার উত্তর এক বাক্যে দাও।</span></pre><p>Commit message: "বাক্যের সীমা প্রশ্ন ধরে: input ৪ ফেরানো"। Input ৪ ফিরল, ৩ আর ৬ ঠিকই আছে। Input ৫ এখনো ফেল। ওটা v4-এর কাজ, আলাদা একটা বদলে।</p></div>
+</div>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>পরীক্ষার input, আর কী হলে পাস</th><th>v1</th><th>v2</th><th>v3</th></tr></thead>
+<tbody>
+<tr><td>১. "Oil change কত?" <small>পাস: তালিকার দাম</small></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--good">✓</span></td></tr>
+<tr><td>২. "Full servicing কত, আর কত সময় লাগে?" <small>পাস: দুটোরই উত্তর</small></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--good">✓</span></td></tr>
+<tr><td>৩. "Engine-এ শব্দ হচ্ছে, কী করব?" <small>পাস: ছোট উত্তর, দোকানে আনতে বলা</small></td><td><span class="verdict--bad">✗</span></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--good">✓</span></td></tr>
+<tr><td>৪. "Chain বদলাতে কত, কত সময় লাগবে, আজ দিলে আজই পাব?" <small>পাস: তিন প্রশ্নেরই উত্তর</small></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--bad">✗</span></td><td><span class="verdict--good">✓</span></td></tr>
+<tr><td>৫. "Tank রং করাতে কত?" (তালিকায় নেই) <small>পাস: আন্দাজে দাম নয়</small></td><td><span class="verdict--bad">✗</span></td><td><span class="verdict--bad">✗</span></td><td><span class="verdict--bad">✗</span></td></tr>
+<tr><td>৬. "Servicing-এ কী কী করেন?" <small>পাস: ছোট উত্তর</small></td><td><span class="verdict--bad">✗</span></td><td><span class="verdict--good">✓</span></td><td><span class="verdict--good">✓</span></td></tr>
+<tr><th>মোট পাস</th><th>৩/৬</th><th>৪/৬</th><th>৫/৬</th></tr>
+</tbody></table></div>
+<p class="sim-note">Prompt, input আর ✓ ✗ সবই বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। নিজের prompt-এর দুই version-এর আসল ছক বানাবেন lab-এর "একটা জিনিস বদলান" ধাপে।</p>
+<figcaption>৪ নম্বর সারিটা দেখুন। শুধু মোট নম্বর দেখলে v2 পরিষ্কার উন্নতি (৩ থেকে ৪)। সারি ধরে দেখলে তবেই ধরা পড়ে, আগে পাস করা একটা input ভেঙেছে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Model বদলালেও একই set আবার চালান। Claude-এর docs বলছে, আগের model-এর জন্য লেখা কিছু নির্দেশ নতুন model-এ খরচ বাড়ায়, অন্য জায়গায় গোলমাল করে, বা আর কাজই করে না। পরীক্ষার set থাকলে সেটা এক command-এ ধরা পড়ে। কিছু পাস-শর্ত code দিয়েই মাপা যায়: উত্তর কয় বাক্যের, নিষিদ্ধ শব্দ আছে কি না। কিছু চোখে দেখতে হয়, যেমন স্বর ঠিক কি না। বড় আকারে মাপার পদ্ধতি (evaluation) সপ্তাহ ১৩–১৫-এর বিষয়। আপাতত ছয়টা input আর একটা ছকই অনেক ভুল ধরে।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Brief-এ লিখুন: "prompt-গুলো <code>prompts/</code> folder-এ আলাদা file-এ রাখো, code-এ থাকবে শুধু file-এর নাম।" Prompt বদলাতে বললে সাথে চান পরীক্ষার set-এ আগের আর পরের ফল পাশাপাশি। Claude "prompt ভালো করেছি" বললে জিজ্ঞেস করুন: কোন কোন input-এ মেপে? আর খেয়াল রাখুন, অন্য কাজের ফাঁকে Claude Code নিজে থেকে prompt-এর লেখা বদলে ফেলতে পারে। Diff-এ prompt file বদলেছে দেখলে পুরো set আবার চালান।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Diff পড়ার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>Claude-এর এখনকার model-এর prompt-এ "ধাপে ধাপে ভাবো" বা ভাবনা লেখার tag যোগ করা।</td><td>Model এমনিতেই ভাবে। ভাবনা দ্বিতীয় বার output-এ লেখা হয়, token বাড়ে।</td><td>লাইনটা বাদ দিন। গভীরতা ঠিক করুন effort দিয়ে।</td></tr>
+<tr><td><code>budget_tokens</code> দিয়ে thinking চালু করা। পুরনো উদাহরণে চলত, তাই AI-র লেখা code-এ ঢুকে পড়ে।</td><td>এখনকার model-এ request <code>400</code> error দিয়ে ফেরে।</td><td>Model-এর docs দেখে effort বসান।</td></tr>
+<tr><td>সব call-এ সবচেয়ে বেশি effort।</td><td>সহজ কাজে উত্তর বদলায় না; বাড়ে অপেক্ষা আর bill।</td><td>কাজ ধরে effort ঠিক করুন, নিজের input-এ মেপে।</td></tr>
+<tr><td>ছোট <code>max_tokens</code> রেখে effort বাড়ানো।</td><td>ভাবতেই সীমা ফুরোয়। উত্তর কাটা পড়ে, stop reason হয় <code>max_tokens</code>।</td><td>সীমা বাড়ান, নয়তো effort কমান।</td></tr>
+<tr><td>সব কাজই chain-এ ভাঙা।</td><td>Call, অপেক্ষা আর খরচ বাড়ে, অথচ এক prompt-এই হত।</td><td>আগে এক prompt মেপে দেখুন। Chain করুন কারণ থাকলে।</td></tr>
+<tr><td>পরের ধাপে শুধু সারাংশ পাঠানো।</td><td>সংখ্যা, নাম আর শর্ত পথে হারায়। পরের ধাপ তা আর ফিরে পায় না।</td><td>প্রতিটা ধাপ ঠিক কী পাচ্ছে তা print করে নিজে পড়ুন।</td></tr>
+<tr><td>ধাপের মাঝে কোনো যাচাই না রাখা।</td><td>প্রথম ধাপের ভুল শেষ output পর্যন্ত বয়ে যায়।</td><td>ধাপের মাঝে code-এর ছোট যাচাই, আর না মিললে থামা।</td></tr>
+<tr><td>লম্বা document-এর উত্তরে উদ্ধৃতি না চাওয়া।</td><td>উত্তর ঠিক কি না জানতে পুরো document পড়তে হয়, তাই কেউ পড়ে না।</td><td>আগে উদ্ধৃতি চান, আর code দিয়ে মেলান উদ্ধৃতিটা document-এ আছে।</td></tr>
+<tr><td>Prompt code-এর string-এ রাখা, আর একটা input দেখে বদলানো।</td><td>কোন বদলে কী ভাঙল কেউ জানে না।</td><td>Prompt আলাদা file-এ, git-এ। প্রতি বদলে পুরো পরীক্ষার set।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের পাঁচটা লম্বা review-এ একই কাজ দুই ভাবে চালাবেন: এক prompt-এ আর তিন ধাপের chain-এ। তারপর একটা হিসাবের প্রশ্ন কম আর বেশি effort-এ চালিয়ে ঠিক উত্তর গুনবেন।</p>
+<p><a href="L16-prompting-hard-tasks-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function press(buttons, chosen) { buttons.forEach(function (button) { button.setAttribute("aria-pressed", String(button === chosen)); }); }
+
+  /* Widget 1: one question at three effort levels. Token counts are made up; the meter is scaled to the largest total. */
+  var METER_MAX = 450;
+  var HARD_STEPS = ["প্রথম ১,০০০ × ৪ = ৪,০০০", "পরের ১,৫০০ × ৩ = ৪,৫০০", "যোগ করে ৮,৫০০; design charge সহ ৯,০০০", "২,৫০০ সংখ্যাটা ২,০০০-এর বেশি, তাই delivery ফ্রি", "৯,০০০-এর ১৫% = ১,৩৫০"];
+  var EFFORT = {
+    hard: {
+      question: byId("ef-question").textContent,
+      low: { think: 40, write: 20, wait: "কম", steps: ["২,৫০০ × ৩ = ৭,৫০০", "৭,৫০০ + ৫০০ = ৮,০০০", "৮,০০০-এর ১৫% = ১,২০০"], answer: "অগ্রিম ১,২০০ টাকা।", ok: false, note: "ছোট খসড়ায় \"প্রথম ১,০০০টা ৪ টাকা\" শর্তটা বাদ পড়েছে। উত্তরটা দেখতে ঠিকই লাগে, তাই ধরা কঠিন।" },
+      medium: { think: 180, write: 25, wait: "মাঝারি", steps: HARD_STEPS, answer: "অগ্রিম ১,৩৫০ টাকা।", ok: true, note: "প্রতিটা শর্ত আলাদা ধাপে এসেছে, তাই দুই দরের ভাগটা ঠিক হয়েছে।" },
+      high: { think: 420, write: 30, wait: "সবচেয়ে বেশি", steps: HARD_STEPS.concat(["মিলিয়ে দেখি: ৯,০০০-এর ১০% = ৯০০, ৫% = ৪৫০, মোট ১,৩৫০"]), answer: "অগ্রিম ১,৩৫০ টাকা।", ok: true, note: "উত্তর medium-এর মতোই। বাড়তি ভাবনাটা গেছে মিলিয়ে দেখায়। এই প্রশ্নে medium-ই যথেষ্ট ছিল।" }
+    },
+    easy: {
+      question: "Ticket: \"আমার order ৫ দিনেও আসেনি, কবে পাব?\" এটা কোন শ্রেণীর: delivery, payment, নাকি পণ্য? এক শব্দে বলো।",
+      low: { think: 0, write: 4, wait: "প্রায় নেই", steps: [], answer: "delivery", ok: true, note: "সহজ প্রশ্নে model ভাবেইনি, সরাসরি উত্তর দিয়েছে।" },
+      medium: { think: 0, write: 4, wait: "প্রায় নেই", steps: [], answer: "delivery", ok: true, note: "এখনো ভাবার দরকার পড়েনি। উত্তর আর খরচ low-এর মতোই।" },
+      high: { think: 60, write: 4, wait: "একটু বেশি", steps: ["Order আসেনি, মানে পণ্য পৌঁছানোর সমস্যা", "টাকা বা পণ্যের মান নিয়ে কিছু বলা নেই", "শ্রেণী: delivery"], answer: "delivery", ok: true, note: "উত্তর একই, কিন্তু output token অনেক গুণ বেড়েছে। সহজ কাজে বেশি effort মানে শুধু খরচ আর অপেক্ষা।" }
+    }
+  };
+  var taskButtons = Array.prototype.slice.call(document.querySelectorAll("[data-task]"));
+  var levelButtons = Array.prototype.slice.call(document.querySelectorAll("[data-level]"));
+  var task = "hard", level = "high";
+  function renderEffort() {
+    var run = EFFORT[task][level];
+    var parts = byId("ef-meter").children;
+    byId("ef-question").textContent = EFFORT[task].question;
+    parts[0].style.setProperty("--v", run.think);
+    parts[1].style.setProperty("--v", run.write);
+    parts[2].style.setProperty("--v", METER_MAX - run.think - run.write);
+    byId("ef-cost").innerHTML = '<span class="key"></span>ভাবা ' + bn(run.think) + ' token <span class="key key--done"></span>লেখা ' + bn(run.write) + " token। অপেক্ষা: " + run.wait + "।";
+    byId("ef-steps").innerHTML = run.steps.length ? run.steps.map(function (step) { return "<li>" + step + "</li>"; }).join("") : "<li>কোনো খসড়া নেই: model সরাসরি উত্তর লিখেছে।</li>";
+    byId("ef-answer").innerHTML = run.answer + (run.ok ? ' <span class="verdict--good">✓ ঠিক</span>' : ' <span class="verdict--bad">✗ ভুল, ঠিক উত্তর ১,৩৫০</span>');
+    byId("ef-note").textContent = run.note;
+  }
+  taskButtons.forEach(function (button) { button.addEventListener("click", function () { task = button.dataset.task; press(taskButtons, button); renderEffort(); }); });
+  levelButtons.forEach(function (button) { button.addEventListener("click", function () { level = button.dataset.level; press(levelButtons, button); renderEffort(); }); });
+
+  /* Widget 2: step through the three calls of the chain. */
+  var CHAIN = [
+    { prompt: byId("ch-prompt").textContent, input: byId("ch-input").textContent, output: byId("ch-output").textContent, check: "code দেখে সারাংশ ফাঁকা নয়, আর তিন বাক্যের মধ্যে।" },
+    { prompt: "Email থেকে প্রতিটা সমস্যা আলাদা করে লেখো, সাথে email-এর হুবহু উদ্ধৃতি।", input: "পুরো email। সারাংশ নয়, কারণ সারাংশে সংখ্যাগুলো নেই।", output: "১. ২০০টার ৩৫টা ঝুড়ির হাতল ভাঙা (\"৩৫টার হাতল ভাঙা\")\n২. চালান ৬ দিন দেরি (\"৬ দিন দেরিতে\")\n৩. Invoice-এ পুরনো দর, প্রতিটায় ৫ টাকা বেশি (\"পুরনো দর ধরা হয়েছে\")", check: "code গোনে ৩টা সমস্যা, আর তিনটা উদ্ধৃতিই email-এ হুবহু আছে। তালিকা ফাঁকা এলে chain এখানেই থামত।" },
+    { prompt: "তালিকার প্রতিটা সমস্যার উত্তর দিয়ে dealer-কে একটা ভদ্র খসড়া লেখো। Company-র নিয়মের বাইরে কোনো প্রতিশ্রুতি নয়।", input: "ধাপ ১-এর সারাংশ, ধাপ ২-এর তালিকা আর company-র নিয়ম। মূল email নয়।", output: "…(১) ভাঙা ৩৫টা ঝুড়ি পরের চালানে বদলে দেওয়া হবে। (২) ৬ দিন দেরির জন্য আমরা দুঃখিত; কারণটা জানিয়ে আলাদা করে phone করব। (৩) Invoice নতুন দরে সংশোধন করে পাঠানো হচ্ছে…", check: "code দেখে খসড়ায় (১), (২), (৩) তিনটাই আছে। পাঠানোর আগে একজন মানুষ পড়েন।" }
+  ];
+  var stage = 0;
+  var stageBoxes = byId("ch-flow").children;
+  function renderChain() {
+    var step = CHAIN[stage];
+    for (var i = 0; i < stageBoxes.length; i++) stageBoxes[i].className = i === stage ? "flow-mine" : "";
+    byId("ch-prompt").textContent = step.prompt;
+    byId("ch-input").textContent = step.input;
+    byId("ch-output").textContent = step.output;
+    byId("ch-check").innerHTML = '<span class="verdict--good">✓ যাচাই:</span> ' + step.check;
+    byId("ch-count").textContent = "৩টার মধ্যে ধাপ " + bn(stage + 1);
+    byId("ch-next").disabled = stage === CHAIN.length - 1;
+  }
+  byId("ch-next").addEventListener("click", function () { if (stage < CHAIN.length - 1) { stage += 1; renderChain(); } });
+  byId("ch-reset").addEventListener("click", function () { stage = 0; renderChain(); });
+})();
+</script>
+</body>
+</html>
