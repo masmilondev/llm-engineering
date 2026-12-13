@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L15: Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L15 only: a label on each part of a prompt, diff lines that wrap with a hanging indent,
+   and the XML tag lines of the annotated prompt, which one checkbox hides. */
+.part { display: inline-block; margin-right: 0.4rem; padding: 0 0.55rem; border-radius: 999px; background: var(--next); color: var(--panel); font-size: 0.78rem; font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.codeblock--wrap.diff > span { min-width: 0; padding-left: calc(0.4rem + 1.2em); text-indent: -1.2em; }
+.compare .out { margin-bottom: 0.6rem; }
+.tag, .tagline { color: var(--next); font-weight: 600; }
+.tagline { display: block; }
+.tagline--note { color: var(--ink-soft); font-weight: 400; }
+.tag-toggle { font-weight: 600; cursor: pointer; }
+#tag-off { width: 1.1rem; height: 1.1rem; margin: 0.8rem 0.3rem 0 0; accent-color: var(--next); vertical-align: -0.15rem; }
+#tag-off:checked ~ .annotated { display: block; }
+#tag-off:checked ~ .annotated dd, #tag-off:checked ~ .annotated .tag, #tag-off:checked ~ .annotated .tagline { display: none; }
+#tag-off:checked ~ .annotated dt { padding-block: 0.1rem; border-bottom: 0; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ</h1>
+<p class="lesson-meta"><span>L15</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model-কে নতুন সহকর্মীর মতো কাজ বোঝানো: প্রসঙ্গ, লক্ষ্য আর কারণ জানানো, স্পষ্ট নির্দেশ দেওয়া, উদাহরণ দেখানো, XML tag দিয়ে অংশ আলাদা করা আর output-এর format চাওয়া। শেষে একটা খারাপ prompt-কে ধাপে ধাপে ভালো করার পদ্ধতি।</dd>
+<dt>কেন দরকার</dt><dd>আপনার বানানো প্রতিটা AI feature-এর ভেতরে একটা prompt থাকে। Model আর data একই রেখে শুধু prompt-এর লেখা বদলালেই অকাজের output কাজের হয়ে যেতে পারে, আবার উল্টোটাও। Model বদলানো বা training-এর কথা ভাবার আগে প্রথম চেষ্টা তাই এখানেই।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ পণ্যের তথ্য থেকে পাতার বর্ণনা লেখায়। পোশাক কারখানায় inspector-এর এলোমেলো note থেকে এক ছাঁচের report বানানোয়। Workshop-এ মালিকের টুকে রাখা হিসাব থেকে customer-কে পাঠানোর quotation লেখায়।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual নাড়তে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>ছোট Claude model-এ ৩০–৪০টা ছোট API call। খরচ খুব সামান্য থাকার কথা। ঠিক কত token গেল তা lab-এর script নিজেই দেখাবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L14 থেকে: একটা API call-এ system prompt-এ কী রাখেন, আর user message-এ কী?</summary>
+<p>System prompt-এ থাকে যা প্রতিটা call-এ এক: model-এর ভূমিকা আর স্থায়ী নিয়ম। User message-এ থাকে এই বারের কাজ আর তার data। আজকের বিষয়: এই দুই জায়গায় ঠিক কী লিখলে model কাজটা বোঝে।</p></details>
+<details class="ask"><summary>L11 থেকে: একটা prompt একবার চালিয়ে ভালো output পেলেন। তাতেই কি বলা যায় prompt-টা ভালো?</summary>
+<p>না। একটা চালানো মানে বাক্স থেকে তোলা একটা টিকিট; পরের বার অন্য রকম আসতে পারে। তাই আজ prompt বদলানোর সময় একটা input-এ নয়, একই পাঁচটা input-এ চালিয়ে মেলাবেন।</p></details>
+<details class="ask"><summary>L04 থেকে: brief-এ কোনো কথা না বললে Claude Code সেই ফাঁক কী দিয়ে ভরে?</summary>
+<p>আন্দাজ দিয়ে। আন্দাজ মিলতেও পারে, না-ও পারে; lab-এ একই feature অস্পষ্ট আর স্পষ্ট brief-এ বানিয়ে ফারাকটা দেখেছিলেন। Brief নিজেই একটা prompt: পাঠক ছিল Claude Code। আজ একই চিন্তা কাজে লাগাবেন আপনার নিজের app-এর ভেতরের model-এর জন্য।</p></details>
+</section>
+
+<section>
+<h2>নতুন সহকর্মী: প্রসঙ্গ, লক্ষ্য, কারণ আর স্পষ্ট নির্দেশ</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার code model-কে পাঠায়: "এই পণ্যের বর্ণনা লেখো: ঝটপট B-200 ব্লেন্ডার। Motor ৬০০ ওয়াট, জার ১.৫ লিটার, গতি ৩ ধাপ, দাম ৩,৪৫০ টাকা, warranty ১৮ মাস (শুধু motor-এ)।" লেখাটা কোথায় বসবে, কে পড়বে, কত বড় হবে, এসব বলা নেই। Model তখন কী করবে? দুটো সমস্যা আন্দাজ করুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="সমস্যা ১: ? সমস্যা ২: ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সে সাধারণত পাল্টা প্রশ্ন করে না, ফাঁকগুলো আন্দাজে ভরে। আন্দাজ মানে সবচেয়ে গড়পড়তা পছন্দ: বিজ্ঞাপনের ঢং আর মাঝারি লম্বা লেখা। আর তথ্যের ফাঁক সে ভরতে পারে শুনতে ঠিক লাগে এমন কথা দিয়ে, যেমন "বছরের পর বছর টিকবে" (L12)। নিচের বাঁ পাশে এমন একটা output আছে।</p></details>
+</div>
+<p><strong>Prompt</strong> মানে model-কে পাঠানো পুরো লেখা: নির্দেশ, তথ্য, উদাহরণ, সব মিলিয়ে। Claude-এর নির্মাতা Anthropic-এর <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">prompting নির্দেশিকার</a> গোড়ার পরামর্শ: model-কে ভাবুন মেধাবী কিন্তু একদম নতুন একজন সহকর্মী, যে আপনার দোকান, customer আর নিয়মকানুনের কিছুই জানে না। সে যা জানে না, তা আপনাকেই লিখে দিতে হবে।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>আজ দোকানে নতুন একজন যোগ দিল। লেখার হাত ভালো, বুদ্ধিও ভালো। আপনি বললেন, "ব্লেন্ডারটার একটা বর্ণনা লিখে দাও।" সে লিখে দেবে, কিন্তু কোথায় বসবে, কে পড়বে আর কতটুকু লাগবে তা না জেনে। ভালো মালিক তাই চারটা কথা বলে দেন: আমরা কারা আর customer কারা (প্রসঙ্গ), লেখাটা কী কাজে লাগবে (লক্ষ্য), ঠিক কী চাই (নির্দেশ), আর নিয়মগুলো কেন (কারণ)।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই পণ্য, একই model, দুই prompt, দুই output</p>
+<div class="compare">
+<div><p class="compare-head">খারাপ prompt</p>
+<div class="out"><p class="out-label">Prompt</p><p>এই পণ্যের বর্ণনা লেখো: ঝটপট B-200 ব্লেন্ডার। Motor ৬০০ ওয়াট, জার ১.৫ লিটার, গতি ৩ ধাপ, দাম ৩,৪৫০ টাকা, warranty ১৮ মাস (শুধু motor-এ)।</p></div>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>ঝটপট B-200: আপনার রান্নাঘরের সেরা সঙ্গী! শক্তিশালী ৬০০ ওয়াট motor আর ১.৫ লিটারের বড় জারে মুহূর্তেই তৈরি হবে জুস, স্মুদি আর মসলা। ৩ ধাপের গতিতে পাবেন নিখুঁত নিয়ন্ত্রণ। বছরের পর বছর টিকবে, বিদ্যুৎ খরচও কম। মাত্র ৩,৪৫০ টাকায়, সাথে ১৮ মাসের warranty। আজই order করুন!</p></div>
+<ul>
+<li><span class="verdict--bad">✗</span> বিজ্ঞাপনের ঢং, ছয় বাক্য।</li>
+<li><span class="verdict--bad">✗</span> "বছরের পর বছর টিকবে, বিদ্যুৎ খরচও কম" তথ্যে ছিল না।</li>
+<li><span class="verdict--bad">✗</span> Warranty-র শর্ত "শুধু motor-এ" বাদ পড়েছে।</li>
+</ul></div>
+<div><p class="compare-head compare-head--accent">ভালো prompt</p>
+<div class="out"><p class="out-label">Prompt</p><p><span class="part">প্রসঙ্গ</span>আমরা "ঘরকন্না", online-এ রান্নাঘরের জিনিস বেচি। Customer-রা phone-এ পণ্যের পাতা খুলে দুই-তিনটা ব্লেন্ডার মিলিয়ে দেখেন।</p><p><span class="part">লক্ষ্য</span>এই ব্লেন্ডারের পাতায় ছবির নিচে বসানোর বর্ণনা লেখো। পড়ে যেন অন্য ব্লেন্ডারের সাথে মেলানো যায়।</p><p><span class="part">নির্দেশ</span>২–৩ বাক্যে লেখো। শুধু নিচের তথ্য ব্যবহার করো, আর warranty-র শর্ত হুবহু রাখো।</p><p><span class="part">কারণ</span>Phone-এর ছোট পর্দায় এর বেশি কেউ পড়ে না। আর ভুল আশা নিয়ে কিনলে customer পণ্য ফেরত দেন।</p><p>তথ্য: ঝটপট B-200 ব্লেন্ডার। Motor ৬০০ ওয়াট, জার ১.৫ লিটার, গতি ৩ ধাপ, দাম ৩,৪৫০ টাকা, warranty ১৮ মাস (শুধু motor-এ)।</p></div>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>ঝটপট B-200 ব্লেন্ডারে আছে ৬০০ ওয়াট motor, ১.৫ লিটার জার আর ৩ ধাপের গতি। দাম ৩,৪৫০ টাকা। Warranty ১৮ মাস, শুধু motor-এ।</p></div>
+<ul>
+<li><span class="verdict--good">✓</span> তিন বাক্য, phone-এ এক নজরে পড়া যায়।</li>
+<li><span class="verdict--good">✓</span> প্রতিটা কথা দেওয়া তথ্য থেকে।</li>
+<li><span class="verdict--good">✓</span> Warranty-র শর্ত আছে।</li>
+</ul></div>
+</div>
+<p class="sim-note">দোকান, পণ্য আর দুটো output-ই বোঝানোর জন্য বানানো, কোনো model থেকে নেওয়া নয়। নিজের কাজে আসল ফারাক দেখবেন lab-এ।</p>
+<figcaption>দুই পাশে পণ্যের তথ্য হুবহু এক। ডান পাশে যোগ হয়েছে শুধু চারটা জিনিস: প্রসঙ্গ, লক্ষ্য, নির্দেশ আর কারণ।</figcaption>
+</figure>
+<p>স্পষ্ট নির্দেশ মানে তিনটা অভ্যাস। এক, যা চান ঠিক তা-ই লিখুন: "ছোট করে" নয়, "২–৩ বাক্যে"। দুই, ন্যূনতমের বেশি কিছু চাইলে তা লিখে চান; model আন্দাজে বাড়তি কাজ করবে ধরে নেবেন না। তিন, কাজের ক্রম জরুরি হলে ধাপগুলো ১, ২, ৩ করে লিখুন। পাঠানোর আগে নির্দেশিকার <strong>সহকর্মীর পরীক্ষা</strong> করুন: কাজটা জানেন না এমন একজনকে prompt-টা দেখালে তিনি কি শুধু এটুকু পড়ে কাজটা করতে পারতেন? তিনি আটকালে model-ও আটকাবে।</p>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>কারণ কেন লিখবেন? নিয়ম শুধু বলা ক্ষেত্রটা ঢাকে। কারণ জানলে model না-বলা ক্ষেত্রেও ঠিক দিকে আন্দাজ করতে পারে।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>শুধু নিয়ম</th><th>নিয়ম, কারণ সহ</th></tr></thead>
+<tbody>
+<tr><td>"কখনো তিন ফোঁটা (...) লিখবে না।"</td><td>"তোমার উত্তর একটা যন্ত্র পড়ে শোনাবে। সে তিন ফোঁটা উচ্চারণ করতে পারে না, তাই ওটা লিখবে না।"</td></tr>
+<tr><td>"২–৩ বাক্যে লেখো।"</td><td>"২–৩ বাক্যে লেখো, কারণ customer phone-এর ছোট পর্দায় পড়েন।"</td></tr>
+<tr><td>"সংখ্যা বদলাবে না।"</td><td>"সংখ্যা বদলাবে না, কারণ হিসাব মালিক করে ফেলেছেন আর লেখাটা সরাসরি customer-এর কাছে যায়।"</td></tr>
+</tbody></table></div>
+<p>প্রথম সারিটা নির্দেশিকার নিজের উদাহরণ। পড়ে শোনানো হবে জানলে model এমন ছক বা চিহ্নও এড়াতে পারে, যার কথা আপনি বলেননি। শুধু নিয়মটা পেলে সে তা পারত না।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI feature বানাতে বললে Claude Code নিজেই একটা prompt লিখে code-এ বসায়, সাধারণত একটা লম্বা string হিসেবে। Feature-এর আচরণ ঠিক করে ওই কয়েকটা লাইনই, অথচ diff-এ ওটা সহজে চোখ এড়ায়। Diff-এ prompt-টা খুঁজে সহকর্মীর পরীক্ষা করুন: প্রসঙ্গ কি আপনার আসল ব্যবসার, নাকি Claude-এর আন্দাজ? জরুরি নিয়মের সাথে কারণ আছে? Brief-এই লিখে দিন: "Prompt-এর প্রসঙ্গ আর নিয়ম আমি দেব। ব্যবসার কোনো তথ্য তুমি নিজে বানাবে না।"</p>
+</div>
+</section>
+
+<section>
+<h2>উদাহরণ দেখানো: few-shot</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>পোশাক কারখানার report-এর একটা বাঁধা ছাঁচ আছে। আপনি prompt-এ একটাই উদাহরণ দিলেন: একটা note আর তার report, যেখানে দুই রকম ত্রুটি ছিল। নতুন note-এ লেখা: "সব ঠিক আছে"। এখানে model কোথায় বিপদে পড়বে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোন জায়গায় তাকে আন্দাজ করতে হবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>উদাহরণে ত্রুটি-শূন্য ক্ষেত্রটা ছিল না। তাই শেষ ঘরে কী বসবে তা model-কে আন্দাজ করতে হয়: "নেই", "সব ঠিক", নাকি ফাঁকা? একটা উদাহরণ ছাঁচ শেখায়, কিন্তু যা দেখায়নি সেখানে ভরসা আন্দাজ। আর উদাহরণ একটাই হলে model তার খুঁটিনাটিকেও নিয়ম ভাবতে পারে।</p></details>
+</div>
+<p>কিছু জিনিস কথায় বোঝানো কঠিন, দেখানো সহজ: লেখার স্বর, report-এর ছাঁচ, কোন তথ্য কোন ক্রমে বসবে। Prompt-এ কয়েকটা নমুনা দেখানোকে বলে <strong>few-shot</strong> prompting; প্রতিটা নমুনা একটা "shot"। নির্দেশিকা বলে, output-এর format, স্বর আর গঠন ঠিক করার সবচেয়ে ভরসার উপায়গুলোর একটা এটা।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>দোকানে নতুন কর্মচারীকে cash memo লেখা শেখাচ্ছেন। মুখে দশটা নিয়ম বলার চেয়ে আগের তিনটা memo হাতে দিলে সে তাড়াতাড়ি ধরে। তবে একটাই memo দিলে, আর সেটায় ছাড়ের ঘর থাকলে, সে সব memo-তেই ছাড়ের ঘর বসাতে পারে। তিনটা ভিন্ন memo দেখলে সে বোঝে কোনটা নিয়ম, আর কোনটা শুধু ওই একটা memo-র ব্যাপার।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">উদাহরণ ০টা, ১টা আর ৩টা: একই তিনটা নতুন note-এ কী আসে। একটা বেছে নিন।</p>
+<p>কাজ: inspector-এর note থেকে এক লাইনের report। কারখানার ছাঁচ: লাইন | পণ্য | দেখা | ত্রুটি | বিবরণ। তিনটা নতুন note:</p>
+<ul>
+<li><strong>ক.</strong> "লাইন ২, ধূসর হুডি ১২০টা, ৫টার জিপার আটকায়"</li>
+<li><strong>খ.</strong> "line 4 sada polo 180 pcs, sob thik ase"</li>
+<li><strong>গ.</strong> "৬ নম্বর লাইনে নীল জিন্স ৪০০। রং অসমান ৭টায়, পকেট বাঁকা ২টায়, আর বোতাম ঢিলা ৩টায়"</li>
+</ul>
+<div class="picker">
+<input type="radio" name="shots" id="shots-0" checked><label for="shots-0">কোনো উদাহরণ নেই</label>
+<div class="picker-panel">
+<p><strong>ক.</strong> লাইন ২-এ ১২০টা ধূসর হুডি পরীক্ষা করা হয়েছে, এর মধ্যে ৫টার জিপার আটকে যায়।</p>
+<p><strong>খ.</strong> Line 4: white polo, 180 pcs checked, no defects.</p>
+<p><strong>গ.</strong> লাইন ৬ | নীল জিন্স | ৪০০ | ১২টি ত্রুটি (রং অসমান ৭, পকেট বাঁকা ২, বোতাম ঢিলা ৩)</p>
+<p><span class="verdict--bad">✗ তিনটা তিন চেহারার।</span> তথ্য ঠিক আছে, কিন্তু একটা বাক্য, একটা ইংরেজি, একটা দাগ দিয়ে ভাগ করা। Report-এর খাতায় এগুলো পাশাপাশি বসে না।</p>
+</div>
+<input type="radio" name="shots" id="shots-1"><label for="shots-1">১টা উদাহরণ</label>
+<div class="picker-panel">
+<p><strong>ক.</strong> লাইন ২ | ধূসর হুডি | দেখা ১২০ | ত্রুটি ৫ | জিপার আটকায় ৫</p>
+<p><strong>খ.</strong> লাইন ৪ | সাদা পোলো | দেখা ১৮০ | ত্রুটি ০ | সব ঠিক আছে</p>
+<p><strong>গ.</strong> লাইন ৬ | নীল জিন্স | দেখা ৪০০ | ত্রুটি ১২ | রং অসমান ৭, পকেট বাঁকা ২, বোতাম ঢিলা ৩</p>
+<p><span class="verdict--good">✓ ছাঁচ ধরা পড়েছে।</span> <span class="verdict--bad">✗ কিন্তু খ-এর শেষ ঘরটা আন্দাজ।</span> কারখানার খাতায় ওখানে লেখা হয় "নেই"। উদাহরণে ত্রুটি-শূন্য ক্ষেত্র ছিল না, তাই model জানত না।</p>
+</div>
+<input type="radio" name="shots" id="shots-3"><label for="shots-3">৩টা ভিন্ন উদাহরণ</label>
+<div class="picker-panel">
+<p><strong>ক.</strong> লাইন ২ | ধূসর হুডি | দেখা ১২০ | ত্রুটি ৫ | জিপার আটকায় ৫</p>
+<p><strong>খ.</strong> লাইন ৪ | সাদা পোলো | দেখা ১৮০ | ত্রুটি ০ | নেই</p>
+<p><strong>গ.</strong> লাইন ৬ | নীল জিন্স | দেখা ৪০০ | ত্রুটি ১২ | রং অসমান ৭, পকেট বাঁকা ২, বোতাম ঢিলা ৩</p>
+<p><span class="verdict--good">✓ তিনটাই এক ছাঁচে।</span> তিন উদাহরণের একটায় ত্রুটি ছিল শূন্য আর note ছিল ইংরেজি হরফে। Model এখন জানে কোনটা নিয়ম, আর কোনটা প্রতি note-এ বদলায়।</p>
+</div>
+</div>
+<p class="sim-note">Note আর output বোঝানোর জন্য বানানো, কোনো কারখানা বা model থেকে নেওয়া নয়। উদাহরণ কমালে আপনার নিজের কাজে কী হয়, তা lab-এ আসল model-এ দেখবেন।</p>
+<figcaption>উদাহরণ বাড়ালে model-এর আন্দাজের জায়গা কমে। কিন্তু সংখ্যার চেয়ে জরুরি হলো ভিন্নতা: যে কঠিন ক্ষেত্র কোনো উদাহরণে নেই, সেখানে আন্দাজই চলবে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>উপরের তিনটা উদাহরণ prompt-এ বসে এভাবে। প্রতিটায় input আর চাওয়া output জোড়ায় থাকে:</p>
+<pre class="codeblock codeblock--wrap">&lt;examples&gt;
+&lt;example&gt;&lt;note&gt;লাইন ৩ নীল পোলো ২০০ পিস দেখলাম, ৬টার কলারের সেলাই বাঁকা, ২টায় তেলের দাগ&lt;/note&gt;
+&lt;report&gt;লাইন ৩ | নীল পোলো | দেখা ২০০ | ত্রুটি ৮ | কলারের সেলাই বাঁকা ৬, তেলের দাগ ২&lt;/report&gt;&lt;/example&gt;
+&lt;example&gt;&lt;note&gt;line 5 kalo trouser 150 ta, sob thik&lt;/note&gt;
+&lt;report&gt;লাইন ৫ | কালো ট্রাউজার | দেখা ১৫০ | ত্রুটি ০ | নেই&lt;/report&gt;&lt;/example&gt;
+&lt;example&gt;&lt;note&gt;৭ নম্বর লাইনে সাদা শার্ট, ৩০০টার মধ্যে বোতাম নেই ৪টায়। মাপ ছোট ১টা। আর একটায় সুতা বেরিয়ে আছে।&lt;/note&gt;
+&lt;report&gt;লাইন ৭ | সাদা শার্ট | দেখা ৩০০ | ত্রুটি ৬ | বোতাম নেই ৪, মাপ ছোট ১, সুতা বেরিয়ে আছে ১&lt;/report&gt;&lt;/example&gt;
+&lt;/examples&gt;</pre>
+<p>নির্দেশিকা উদাহরণের তিনটা গুণ চায়। <strong>মিল:</strong> আপনার আসল input-এর মতো দেখতে। <strong>ভিন্নতা:</strong> কঠিন ক্ষেত্রগুলোও আছে, যাতে model কাকতালীয় মিলকে নিয়ম না ভাবে। <strong>আলাদা মোড়ক:</strong> প্রতিটা উদাহরণ <code>&lt;example&gt;</code> চিহ্নের ভেতরে, যাতে model উদাহরণকে নির্দেশ না ভাবে (এই চিহ্ন নিয়ে পরের অংশ)। শুরু করুন ৩–৫টা দিয়ে, আর নিন নিজের আসল কাজ থেকে: যে report বা বর্ণনাকে আপনি নিজে ভালো বলে মানেন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code prompt লিখলে প্রায়ই উদাহরণও নিজে বানিয়ে বসায়। দেখতে ঠিক লাগে, কিন্তু সেগুলো আপনার কারখানার ভাষা নয়, model-এর গড়পড়তা আন্দাজ। Diff-এ তিনটা জিনিস দেখুন: উদাহরণ কি আপনার দেওয়া আসল data থেকে, কয়টা আছে, আর সবগুলো কি এক রকম? আরেকটা কথা: Claude Code-কে "এই ফাইলটার মতো করে লেখো" বলাও few-shot। তাই তাকে একটা নয়, দুই-তিনটা ভালো ফাইল দেখান।</p>
+</div>
+</section>
+
+<section>
+<h2>XML tag আর output-এর format</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার prompt-এ পাঁচ রকম জিনিস পরপর লেখা: প্রসঙ্গ, নির্দেশ, তিনটা উদাহরণ, মালিকের আজকের note, আর output কেমন হবে। সবই একই চেহারার বাংলা লেখা। Model কোন দুটো জিনিস গুলিয়ে ফেলতে পারে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোনটার সাথে কোনটা?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সবচেয়ে সহজ গোলমাল দুটো। এক, উদাহরণের note আর আজকের আসল note: দুটো দেখতে এক, তাই উদাহরণের সংখ্যা উত্তরে ঢুকে যেতে পারে। দুই, data-র ভেতরের কোনো বাক্যকে নির্দেশ ভাবা। প্রতিটা অংশের শুরু আর শেষে চিহ্ন বসালে এই ধোঁয়াশা থাকে না।</p></details>
+</div>
+<p><strong>XML tag</strong> হলো কোণ-বন্ধনীর ভেতরে লেখা একটা নাম, যা জোড়ায় বসে: শুরুতে <code>&lt;context&gt;</code>, শেষে <code>&lt;/context&gt;</code>। HTML-এ যেমন দেখেন। L12-এর একটা prompt-এ <code>&lt;তথ্য&gt;</code> tag একবার দেখেছেন। এগুলো কোনো বিশেষ command নয়, prompt-এরই লেখা; নাম আপনি ঠিক করেন। নির্দেশিকার পরামর্শ: নাম যেন পড়েই বোঝা যায়, সব prompt-এ একই নাম থাকে, আর এক অংশের ভেতরে আরেক অংশ থাকলে tag-ও ভেতরে বসে, যেমন <code>&lt;examples&gt;</code>-এর ভেতরে <code>&lt;example&gt;</code>।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>রান্নাঘরে লবণ আর চিনি দেখতে প্রায় এক। বয়ামের গায়ে লেবেল থাকলে ভুল হয় না। Prompt-এ নির্দেশ, উদাহরণ আর data-ও দেখতে এক: সবই লেখা। Tag হলো সেই লেবেল। বাড়তি সুবিধা: কোথায় শুরু আর কোথায় শেষ, দুটোই বলা থাকে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা ভালো prompt-এর ছয়টা অংশ: workshop-এর quotation</p>
+<input type="checkbox" id="tag-off"> <label class="tag-toggle" for="tag-off">Tag আর টীকা লুকান: এগুলো ছাড়া লেখাটা কেমন দেখায়?</label>
+<dl class="annotated">
+<dt>তুমি একটা grill আর steel-এর কাজের workshop-এর অফিস সহকারী।</dt><dd><strong>ভূমিকা।</strong> এক লাইনই যথেষ্ট। ভূমিকা প্রসঙ্গের বদলি নয়, শুধু মনোযোগ ঠিক করে।</dd>
+<dt><span class="tagline">&lt;context&gt;</span>আমাদের workshop জানালার grill, গেট আর সিঁড়ির রেলিং বানায়। মালিক মাপ নিয়ে হিসাব করেন, তারপর customer-কে WhatsApp-এ quotation পাঠান।<span class="tagline">&lt;/context&gt;</span></dt><dd><strong>প্রসঙ্গ।</strong> আমরা কারা, লেখাটা কার কাছে আর কোন পথে যাবে।</dd>
+<dt><span class="tagline">&lt;instructions&gt;</span>মালিকের note থেকে customer-কে পাঠানোর quotation লেখো। Note-এর কোনো সংখ্যা বদলাবে না, নতুন হিসাবও করবে না, কারণ হিসাব মালিক করে ফেলেছেন আর লেখাটা সরাসরি customer-এর কাছে যায়। Note-এ কোনো তথ্য না থাকলে সেই লাইনে লেখো "মালিক জানাবেন"।<span class="tagline">&lt;/instructions&gt;</span></dt><dd><strong>নির্দেশ, কারণ সহ।</strong> কী করবে, কী বদলাবে না, আর তথ্য না থাকলে কী করবে। হিসাবটা code বা মানুষ করে; model শুধু ভাষা দেয়।</dd>
+<dt><span class="tagline">&lt;examples&gt;</span><span class="tagline">&lt;example&gt;</span><span class="tag">&lt;owner_note&gt;</span>গেট ১টা ৮ বাই ৬ ফুট, ৪৮ sft, ৪৫০ দরে ২১৬০০, রং ২০০০, মোট ২৩৬০০, ১০ দিন, অগ্রিম অর্ধেক<span class="tag">&lt;/owner_note&gt;</span>&#10;<span class="tag">&lt;quotation&gt;</span>কাজ: লোহার গেট ১টা (৮ × ৬ ফুট)&#10;হিসাব: ৪৮ বর্গফুট × ৪৫০ টাকা = ২১,৬০০ টাকা; রং ২,০০০ টাকা&#10;মোট: ২৩,৬০০ টাকা&#10;সময়: ১০ দিন&#10;অগ্রিম: অর্ধেক<span class="tag">&lt;/quotation&gt;</span><span class="tagline">&lt;/example&gt;</span><span class="tagline tagline--note">(আরও দুটো উদাহরণ, একই গড়নে)</span><span class="tagline">&lt;/examples&gt;</span></dt><dd><strong>উদাহরণ।</strong> তিনটা, ভিন্ন রকম কাজের। প্রতিটায় note আর তার quotation জোড়ায়, নিজের নিজের tag-এ।</dd>
+<dt><span class="tagline">&lt;owner_note&gt;</span>জানালার grill ৩টা, ৪ বাই ৫ ফুট, মোট ৬০ sft, ৩২০ টাকা দরে ১৯২০০, রং ১৮০০, মোট ২১০০০, ৭ দিনে দেব<span class="tagline">&lt;/owner_note&gt;</span></dt><dd><strong>এই বারের input।</strong> প্রতি call-এ শুধু এই অংশ বদলায়; code এখানে মালিকের লেখা বসায়। App-এ এটা যায় user message-এ, আর বাকি স্থায়ী অংশগুলো system prompt-এ (L14)।</dd>
+<dt><span class="tagline">&lt;output_format&gt;</span>WhatsApp-এ পাঠানোর মতো সাদা লেখা, প্রতি লাইনে একটা তথ্য, এই ক্রমে: কাজ, হিসাব, মোট, সময়, অগ্রিম। তোমার পুরো উত্তর হবে একটা &lt;quotation&gt; tag, তার ভেতরে quotation।<span class="tagline">&lt;/output_format&gt;</span></dt><dd><strong>Output-এর format।</strong> চেহারা, ক্রম, আর উত্তর কোথায় থাকবে। Tag-এর ভেতরে চাইলে code শুধু ওইটুকু কেটে নিতে পারে।</dd>
+</dl>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>&lt;quotation&gt;&#10;কাজ: জানালার grill ৩টা (৪ × ৫ ফুট)&#10;হিসাব: ৬০ বর্গফুট × ৩২০ টাকা = ১৯,২০০ টাকা; রং ১,৮০০ টাকা&#10;মোট: ২১,০০০ টাকা&#10;সময়: ৭ দিন&#10;অগ্রিম: মালিক জানাবেন&#10;&lt;/quotation&gt;</p></div>
+<p class="sim-note">Workshop, দর, মাপ আর output বোঝানোর জন্য বানানো, কোনো আসল দোকান বা model থেকে নেওয়া নয়।</p>
+<figcaption>Tag লুকিয়ে দেখুন: উদাহরণের note আর আজকের note আলাদা করা কঠিন হয়ে যায়। Tag ফিরিয়ে আনলে প্রতিটা অংশের শুরু আর শেষ পরিষ্কার। আজকের note-এ অগ্রিমের কথা নেই, তাই output-এর শেষ লাইনে model আন্দাজ না করে নির্দেশ মেনেছে।</figcaption>
+</figure>
+<p>Output-এর format চাওয়ার আগে একটা প্রশ্ন করুন: উত্তরটা কে পড়বে? মানুষ পড়লে বলুন দৈর্ঘ্য, স্বর, ভাষা আর গঠন। Code পড়লে উত্তরটা একটা tag-এর ভেতরে চান, যাতে code শুধু ওইটুকু কেটে নেয় আর আগে-পরের বাড়তি কথা বাদ যায়। Code যদি field ধরে ধরে পড়ে (নাম, দাম, তারিখ), তার জন্য আরও শক্ত বাঁধন লাগে; সেটা L17-এর বিষয়।</p>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>Format নিয়ে নির্দেশিকার প্রথম পরামর্শ: কী চান না তা নয়, কী চান তা বলুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>যা লিখতে ইচ্ছা করে</th><th>তার বদলে</th></tr></thead>
+<tbody>
+<tr><td>"Markdown ব্যবহার কোরো না।"</td><td>"WhatsApp-এ পাঠানোর মতো সাদা লেখায় লেখো, প্রতি লাইনে একটা তথ্য।"</td></tr>
+<tr><td>"বেশি লম্বা কোরো না।"</td><td>"২–৩ বাক্যে লেখো।"</td></tr>
+<tr><td>"বাড়তি কথা লিখো না।"</td><td>"তোমার পুরো উত্তর হবে একটা <code>&lt;quotation&gt;</code> tag, তার ভেতরে quotation।"</td></tr>
+</tbody></table></div>
+<p>বাঁ পাশের বাক্যে model জানে কী বাদ দিতে হবে, কিন্তু কী চান তা অজানাই থাকে। আরেকটা পরামর্শ: prompt-এর চেহারা output-এ ছাপ ফেলে। Prompt যদি heading আর bullet-এ ভরা থাকে, output-ও সেদিকে যেতে পারে। সাদা লেখা চাইলে prompt-ও সাদা লেখায় লিখুন।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code যখন prompt বানানোর code লেখে, দুটো জায়গা দেখুন। এক, বদলানো data (পণ্যের তথ্য, মালিকের note, customer-এর message) prompt-এ কোথায় বসছে: নিজের tag-এর ভেতরে, নাকি নির্দেশের বাক্যের মাঝখানে? দুই, output থেকে উত্তর কাটার code: tag ধরে কাটছে, নাকি "প্রথম লাইন বাদ দাও" জাতীয় কৌশলে? দ্বিতীয়টা model একটু অন্যভাবে লিখলেই ভাঙে।</p>
+</div>
+</section>
+
+<section>
+<h2>খারাপ prompt ধাপে ধাপে ভালো করা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Output পছন্দ হয়নি। আপনি prompt-এ একসাথে পাঁচটা জিনিস বদলালেন: প্রসঙ্গ, নির্দেশ, উদাহরণ, tag আর format। এবার output ভালো এল। কোন বদলটা কাজ করল? কোনোটা কি উল্টো ক্ষতি করছে? আপনি কীভাবে জানবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="জানার উপায় আছে? কী করলে থাকত?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>জানার উপায় নেই। পাঁচটার একটা হয়তো সব কাজ করেছে। আরেকটা হয়তো ক্ষতি করছে, আর বাকিগুলো তা ঢেকে দিয়েছে। পরের বার সমস্যা হলে আবার আন্দাজ। উপায়: এক বারে একটা বদল, একই input-এ চালানো, আর আগে-পরের output পাশাপাশি রাখা।</p></details>
+</div>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>তরকারিতে স্বাদ হয়নি। লবণ, ঝাল আর টক একসাথে বাড়ালেন, এবার ভালো লাগল। কোনটায় কাজ হলো জানেন না, তাই কাল আবার আন্দাজে রাঁধবেন। একটা করে বাড়িয়ে প্রতি বার চেখে দেখলে জানতেন। Code-এ আপনি এই নিয়ম আগে থেকেই মানেন: এক commit-এ এক বদল।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">ব্লেন্ডারের সেই prompt, পাঁচটা বদল, একই পণ্য। ধাপ বেছে নিন।</p>
+<ol class="flow">
+<li>১. "ভালো" মানে কী লিখুন<span class="flow-who">৩–৪টা শর্ত, যা চোখে দেখে মেলানো যায়</span></li>
+<li>২. একটা বদল করুন<span class="flow-who">শুধু একটা</span></li>
+<li>৩. একই input-এ চালান<span class="flow-who">আগে আর পরে পাশাপাশি</span></li>
+<li>৪. রাখুন বা ফেরত নিন<span class="flow-who">লাভ না হলে লাইনটা থাকবে না। তারপর ২-এ ফিরুন।</span></li>
+</ol>
+<div class="picker">
+<input type="radio" name="steps" id="step-0" checked><label for="step-0">০ · শুরু</label>
+<div class="picker-panel">
+<pre class="codeblock codeblock--wrap diff"><span class="ctx">  এই পণ্যের বর্ণনা লেখো: {পণ্যের তথ্য}</span></pre>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>ঝটপট B-200: আপনার রান্নাঘরের সেরা সঙ্গী! শক্তিশালী ৬০০ ওয়াট motor আর ১.৫ লিটারের বড় জারে মুহূর্তেই তৈরি হবে জুস, স্মুদি আর মসলা। ৩ ধাপের গতিতে পাবেন নিখুঁত নিয়ন্ত্রণ। বছরের পর বছর টিকবে, বিদ্যুৎ খরচও কম। মাত্র ৩,৪৫০ টাকায়, সাথে ১৮ মাসের warranty। আজই order করুন!</p></div>
+<p><span class="verdict--bad">✗ বাকি:</span> বিজ্ঞাপনের ঢং, বানানো দাবি, warranty-র শর্ত নেই, ছয় বাক্য।</p>
+</div>
+<input type="radio" name="steps" id="step-1"><label for="step-1">১ · প্রসঙ্গ ও লক্ষ্য</label>
+<div class="picker-panel">
+<pre class="codeblock codeblock--wrap diff"><span class="add">+ আমরা "ঘরকন্না", online-এ রান্নাঘরের জিনিস বেচি। Customer-রা phone-এ পণ্যের পাতা খুলে দুই-তিনটা ব্লেন্ডার মিলিয়ে দেখেন।</span><span class="add">+ এই ব্লেন্ডারের পাতায় ছবির নিচে বসানোর বর্ণনা লেখো। পড়ে যেন অন্য ব্লেন্ডারের সাথে মেলানো যায়।</span><span class="ctx">  পণ্যের তথ্য: {পণ্যের তথ্য}</span></pre>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>ঝটপট B-200 রোজকার জুস, স্মুদি আর মসলা বাটার জন্য মাঝারি মাপের ব্লেন্ডার। ৬০০ ওয়াট motor-এ বরফ আর শক্ত মসলাও ভাঙে। ১.৫ লিটার জারে একবারে চার-পাঁচ জনের জুস হয়। গতি ৩ ধাপে বদলানো যায়। দাম ৩,৪৫০ টাকা, warranty ১৮ মাস।</p></div>
+<p><span class="verdict--good">✓ ঠিক হলো:</span> বিজ্ঞাপনের ঢং গেছে, তুলনা করার মতো লেখা। <span class="verdict--bad">✗ বাকি:</span> "বরফও ভাঙে" আর "চার-পাঁচ জনের" তথ্যে ছিল না, warranty-র শর্ত নেই, পাঁচ বাক্য।</p>
+</div>
+<input type="radio" name="steps" id="step-2"><label for="step-2">২ · স্পষ্ট নির্দেশ</label>
+<div class="picker-panel">
+<pre class="codeblock codeblock--wrap diff"><span class="ctx">  (প্রসঙ্গ আর লক্ষ্য, আগের মতো)</span><span class="add">+ ২–৩ বাক্যে লেখো, কারণ phone-এর ছোট পর্দায় এর বেশি কেউ পড়ে না।</span><span class="add">+ শুধু নিচের তথ্য ব্যবহার করো আর warranty-র শর্ত হুবহু রাখো, কারণ ভুল আশা নিয়ে কিনলে customer পণ্য ফেরত দেন।</span><span class="ctx">  পণ্যের তথ্য: {পণ্যের তথ্য}</span></pre>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>ঝটপট B-200 ব্লেন্ডারে আছে ৬০০ ওয়াট motor, ১.৫ লিটার জার আর ৩ ধাপের গতি। দাম ৩,৪৫০ টাকা। Warranty ১৮ মাস, শুধু motor-এ।</p></div>
+<p><span class="verdict--good">✓ ঠিক হলো:</span> তিন বাক্য, সব তথ্য দেওয়া তথ্য থেকে, শর্ত আছে। <span class="verdict--bad">✗ বাকি:</span> দোকানের অন্য পাতাগুলোর স্বরে নয়। স্বর কথায় বোঝানো কঠিন।</p>
+</div>
+<input type="radio" name="steps" id="step-3"><label for="step-3">৩ · উদাহরণ</label>
+<div class="picker-panel">
+<pre class="codeblock codeblock--wrap diff"><span class="ctx">  (প্রসঙ্গ, লক্ষ্য আর নির্দেশ, আগের মতো)</span><span class="add">+ আমাদের তিনটা পাতার বর্ণনা, স্বর আর গঠন বোঝার জন্য:</span><span class="add">+ রাইস কুকার: "১.৮ লিটারের রাইস কুকার, ৭০০ ওয়াট। ভাত হয়ে গেলে নিজে থেকে গরম রাখে। দাম ২,৯৫০ টাকা, warranty ১ বছর।"</span><span class="add">+ (আরও দুটো: একটা গ্যাসের চুলা, একটা পানির filter)</span><span class="ctx">  পণ্যের তথ্য: {পণ্যের তথ্য}</span></pre>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>এই নিন পণ্যের পাতার বর্ণনা:&#10;&#10;৬০০ ওয়াটের ব্লেন্ডার, ১.৫ লিটার জার সহ। গতি ৩ ধাপে বদলানো যায়। দাম ৩,৪৫০ টাকা, warranty ১৮ মাস (শুধু motor-এ)।</p></div>
+<p><span class="verdict--good">✓ ঠিক হলো:</span> স্বর আর গঠন অন্য পাতাগুলোর মতো। <span class="verdict--bad">✗ বাকি:</span> উত্তরের আগে একটা ভূমিকার লাইন এসেছে। Code সেটাও পাতায় বসিয়ে দেবে।</p>
+</div>
+<input type="radio" name="steps" id="step-4"><label for="step-4">৪ · XML tag</label>
+<div class="picker-panel">
+<pre class="codeblock codeblock--wrap diff"><span class="add">+ &lt;context&gt; প্রসঙ্গ আর লক্ষ্য &lt;/context&gt;</span><span class="add">+ &lt;instructions&gt; নির্দেশ, কারণ সহ &lt;/instructions&gt;</span><span class="add">+ &lt;examples&gt; তিনটা উদাহরণ, প্রতিটা &lt;example&gt;-এ &lt;/examples&gt;</span><span class="add">+ &lt;product&gt; {পণ্যের তথ্য} &lt;/product&gt;</span></pre>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>এই নিন পণ্যের পাতার বর্ণনা:&#10;&#10;৬০০ ওয়াটের ব্লেন্ডার, ১.৫ লিটার জার সহ। গতি ৩ ধাপে বদলানো যায়। দাম ৩,৪৫০ টাকা, warranty ১৮ মাস (শুধু motor-এ)।</p></div>
+<p><strong>Output বদলায়নি, আর সেটাও একটা ফল।</strong> এই ছোট prompt-এ model আগেই অংশগুলো ঠিক ধরছিল। Tag-এর লাভ অন্য জায়গায়: code এখন শুধু <code>&lt;product&gt;</code>-এর ভেতরটা বদলে ৫০০ পণ্যে একই prompt চালাতে পারে, আর পণ্যের তথ্যে অদ্ভুত বাক্য থাকলেও তা নির্দেশের সাথে মেশে না।</p>
+</div>
+<input type="radio" name="steps" id="step-5"><label for="step-5">৫ · Format</label>
+<div class="picker-panel">
+<pre class="codeblock codeblock--wrap diff"><span class="ctx">  (চারটা tag, আগের মতো)</span><span class="add">+ &lt;output_format&gt; তোমার পুরো উত্তর হবে একটা &lt;description&gt; tag, তার ভেতরে বর্ণনা। &lt;/output_format&gt;</span></pre>
+<div class="out"><p class="out-label">উদাহরণ output</p><p>&lt;description&gt;৬০০ ওয়াটের ব্লেন্ডার, ১.৫ লিটার জার সহ। গতি ৩ ধাপে বদলানো যায়। দাম ৩,৪৫০ টাকা, warranty ১৮ মাস (শুধু motor-এ)।&lt;/description&gt;</p></div>
+<p><span class="verdict--good">✓ ঠিক হলো:</span> ভূমিকার লাইন নেই, আর code tag ধরে বর্ণনাটা কেটে নিতে পারে। <span class="verdict--bad">✗ বাকি:</span> এটা একটা পণ্যের ফল। পাঁচটা ভিন্ন পণ্যেও কি টেকে? সেটাই lab।</p>
+</div>
+</div>
+<p class="sim-note">সব output বোঝানোর জন্য বানানো, কোনো model থেকে নেওয়া নয়। <code>{পণ্যের তথ্য}</code> মানে প্রথম অংশের সেই একই তথ্য, প্রতিটা ধাপে হুবহু এক। আপনার কাজে কোন বদলে কতটা লাভ হবে তা আলাদা হতে পারে; lab-এ নিজে মাপবেন।</p>
+<figcaption>প্রতি ধাপে + দাগের লাইনগুলো নতুন। প্রতি ধাপ আগের ধাপের একটা নির্দিষ্ট সমস্যা মেটায়, আর পরের সমস্যাটা চোখে আনে। ধাপ ৪-এর মতো কোনো বদলে output না বদলালে সেটাও টুকে রাখুন।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>কোন বদলটা আগে করবেন, তা ঠিক করে output-এর সমস্যা। ক্রমটা বাঁধা নয়; উপরের ক্রম শুধু একটা ভালো শুরু।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Output-এ যা দেখছেন</th><th>আগে যে বদল চেষ্টা করবেন</th></tr></thead>
+<tbody>
+<tr><td>গড়পড়তা লেখা, ভুল ঢং, ভুল পাঠকের জন্য লেখা</td><td>প্রসঙ্গ আর লক্ষ্য</td></tr>
+<tr><td>বেশি লম্বা বা বেশি ছোট, তথ্য বানানো, শর্ত বাদ</td><td>স্পষ্ট নির্দেশ, কারণ সহ। দরকারি তথ্য prompt-এ দিন।</td></tr>
+<tr><td>স্বর বা ছাঁচ মিলছে না, আর কথায় বোঝাতে পারছেন না</td><td>৩–৫টা ভিন্ন রকম উদাহরণ</td></tr>
+<tr><td>উদাহরণের তথ্য উত্তরে ঢুকছে, বা একই prompt হাজার input-এ চলবে</td><td>XML tag</td></tr>
+<tr><td>উত্তরের আগে-পরে বাড়তি কথা, code কাটতে পারছে না</td><td>Output-এর format, উত্তর tag-এর ভেতরে</td></tr>
+</tbody></table></div>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Prompt-ও code। Claude Code-কে prompt ঠিক করতে বললে সে এক ধাক্কায় পুরোটা নতুন করে লিখতে পারে, আর তখন diff দেখে বোঝা যায় না কোন বদলে কী হলো। Brief-এ বলুন: "একটাই বদল করো। তারপর একই পাঁচটা input-এ আগের আর পরের output পাশাপাশি দেখাও।" সে "prompt উন্নত করেছি" বললে প্রমাণ চান: আগে-পরের output।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা prompt আর code-ও করে। Diff পড়ার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>"Model বুদ্ধিমান, বাকিটা নিজেই বুঝে নেবে।"</td><td>সে বুদ্ধিমান, কিন্তু আপনার ব্যবসা চেনে না। ফাঁক ভরে গড়পড়তা আন্দাজে।</td><td>প্রসঙ্গ, লক্ষ্য, নির্দেশ, কারণ। পাঠানোর আগে সহকর্মীর পরীক্ষা।</td></tr>
+<tr><td>নিয়ম লেখা, কারণ না লেখা।</td><td>বলা ক্ষেত্রে মানে, না-বলা ক্ষেত্রে ভুল দিকে যেতে পারে।</td><td>প্রতিটা জরুরি নিয়মের সাথে এক বাক্যে কারণ।</td></tr>
+<tr><td>বড় হাতের অক্ষরে IMPORTANT বা MUST লিখে জোর দেওয়া। পুরনো উদাহরণে চলত, তাই AI-র লেখা prompt-এ প্রায়ই থাকে।</td><td>এখনকার model নির্দেশ এমনিতেই মন দিয়ে মানে। চড়া ভাষায় সে নিয়মটা দরকারের চেয়ে বেশি জায়গায় খাটাতে পারে।</td><td>স্বাভাবিক স্বরে একবার বলুন, কারণ সহ।</td></tr>
+<tr><td>একটাই উদাহরণ, বা সব উদাহরণ এক রকম।</td><td>Model কাকতালীয় মিলকেও নিয়ম ভাবে: একই শুরু, একই দৈর্ঘ্য।</td><td>৩–৫টা, ভিন্ন রকম, কঠিন ক্ষেত্র সহ।</td></tr>
+<tr><td>Claude-এর বানানো উদাহরণ না পড়ে prompt-এ রেখে দেওয়া।</td><td>ওগুলো আপনার দোকানের স্বর নয়, model-এর গড়পড়তা আন্দাজ। Output-ও সেদিকে যায়।</td><td>নিজের আসল কাজ থেকে নিন। বাড়তি বানাতে দিলে প্রতিটা পড়ে বাছুন।</td></tr>
+<tr><td>বদলানো input-কে নির্দেশের বাক্যের ভেতরে বসানো।</td><td>Input-এর ভেতরের কথা নির্দেশের সাথে মিশে যায়।</td><td>Input নিজের tag-এ রাখুন। এটা পুরো নিরাপত্তা নয়; সেটা L42-এ।</td></tr>
+<tr><td>"এটা কোরো না"-র লম্বা তালিকা।</td><td>কী বাদ তা জানা গেল, কী চান তা নয়।</td><td>কী চান তা লিখুন।</td></tr>
+<tr><td>Format জোর করতে assistant-এর উত্তরের শুরুটা নিজে লিখে দেওয়া (এর নাম prefill)। পুরনো code-এ চলত।</td><td>এখনকার Claude model-এ request <code>400</code> error দিয়ে ফেরে।</td><td>Format নির্দেশে চান, উত্তর tag-এর ভেতরে চান। আরও শক্ত বাঁধন L17-এ।</td></tr>
+<tr><td>একসাথে অনেক বদল, আর এক input-এ একবার চালিয়ে বিচার।</td><td>কোন বদলে কী হলো জানা যায় না।</td><td>এক বারে একটা বদল, একই পাঁচটা input।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের একটা আসল কাজের prompt পাঁচ ধাপে বদলাবেন, প্রতি ধাপে একটা বদল। একই পাঁচটা input-এ আসল model চালিয়ে আগে-পরের output পাশাপাশি দেখবেন।</p>
+<p><a href="L15-prompting-clear-instructions-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

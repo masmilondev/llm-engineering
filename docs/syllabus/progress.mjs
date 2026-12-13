@@ -46,7 +46,7 @@ export default {
     { id: "L13", phase: 1, week: 3, depth: "concept", status: "written", file: "lessons/L13-choosing-a-model.html", title: "Model বাছাই: কোনটা কখন" },
 
     { id: "L14", phase: 2, week: 4, depth: "deep", status: "written", file: "lessons/L14-messages-api-1.html", slug: "messages-api", title: "Messages API-র গঠন" },
-    { id: "L15", phase: 2, week: 4, depth: "deep", status: "pending", file: "", slug: "prompting-clear-instructions", title: "Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ" },
+    { id: "L15", phase: 2, week: 4, depth: "deep", status: "written", file: "lessons/L15-prompting-clear-instructions-1.html", slug: "prompting-clear-instructions", title: "Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ" },
     { id: "L16", phase: 2, week: 4, depth: "deep", status: "pending", file: "", slug: "prompting-hard-tasks", title: "Prompt লেখা ২: কঠিন কাজ ভাগ করা ও ভাবতে দেওয়া" },
     { id: "L17", phase: 2, week: 5, depth: "deep", status: "pending", file: "", slug: "structured-output", title: "Structured output" },
     { id: "L18", phase: 2, week: 5, depth: "deep", status: "pending", file: "", slug: "api-in-production", title: "Production-এ API: খরচ, গতি, ভরসা" },
