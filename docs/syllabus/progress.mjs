@@ -55,7 +55,7 @@ export default {
 
     { id: "L20", phase: 3, week: 6, depth: "deep", status: "written", file: "lessons/L20-what-is-rag-1.html", slug: "what-is-rag", title: "RAG কী ও কখন লাগে" },
     { id: "L21", phase: 3, week: 6, depth: "deep", status: "written", file: "lessons/L21-documents-and-chunking-1.html", slug: "documents-and-chunking", title: "Document প্রস্তুতি ও chunking" },
-    { id: "L22", phase: 3, week: 6, depth: "deep", status: "pending", file: "", slug: "embedding-models-and-vector-db", title: "Embedding model ও vector database" },
+    { id: "L22", phase: 3, week: 6, depth: "deep", status: "written", file: "lessons/L22-embedding-models-and-vector-db-1.html", slug: "embedding-models-and-vector-db", title: "Embedding model ও vector database" },
     { id: "L23", phase: 3, week: 7, depth: "deep", status: "pending", file: "", slug: "hybrid-search-and-reranking", title: "ভালো retrieval: hybrid search ও reranking" },
     { id: "L24", phase: 3, week: 7, depth: "deep", status: "pending", file: "", slug: "query-and-answer", title: "প্রশ্ন ঠিক করা ও উত্তর তৈরি" },
     { id: "L25", phase: 3, week: 7, depth: "deep", status: "pending", file: "", slug: "measuring-rag", title: "RAG মাপা ও debug করা" },

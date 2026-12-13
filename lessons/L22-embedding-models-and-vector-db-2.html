@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L22: Embedding model ও vector database: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L22-embedding-models-and-vector-db-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Embedding model ও vector database: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L22</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span>দুই ভাগের দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: নিজের chunk-এর index, আর দুই model-এর তুলনা</h2>
+<p>প্রথম ভাগে দুই model-এর ছক আর দুটো মানচিত্র দেখেছেন বানানো সংখ্যায়। এবার সব আসল: L21-এ কাটা নিজের chunk, নিজের প্রশ্ন, আর নিজের মেশিনে চলা embedding model। Claude Code একটা ফাইল লিখবে, <code>lab/rag/index.py</code>। আপনি index বানাবেন, terminal বন্ধ করে দেখবেন সেটা টিকে আছে, দুই model-এর ফল পাশাপাশি পড়বেন, আর filter দিয়ে খোঁজা সরু করবেন।</p>
+<dl class="glance">
+<dt>কী তৈরি হবে</dt><dd><code>lab/rag/index.py</code>: vector database-এর সাথে সব কথা এই এক ফাইলে; পরের ধাপগুলো এটা ব্যবহার করবে। <code>lab/rag/store/</code>: Chroma-র folder, আপনার index। <code>lab/rag/notes/L22-compare.md</code>: code-এর লেখা তুলনার ছক। <code>lab/rag/notes/L22-models.md</code>: আপনার অনুমান আর সিদ্ধান্ত।</dd>
+<dt>আগের যা লাগবে</dt><dd>L21-এর <code>lab/rag/chunks/chunks.jsonl</code> আর <code>lab/rag/chunk_questions.jsonl</code>। L08-এ নামানো <code>BAAI/bge-m3</code>। আরও দুটো ছোট embedding model আজ নামবে; কত বড়, তা নামানোর আগে Claude Code বলবে।</dd>
+<dt>কোথায় কী চলে</dt><dd>সব নিজের মেশিনে। Embedding চলে GPU-তে, index থাকে disk-এর একটা folder-এ। কোনো লেখা বাইরে যায় না।</dd>
+<dt>সময়</dt><dd>প্রশ্ন আর label লেখা ২০ মিনিট, lab ৬০–৯০ মিনিট।</dd>
+<dt>খরচ</dt><dd>শূন্য। কোনো API call নেই।</dd>
+<dt>Shell</dt><dd>PowerShell। WSL2 লাগবে না।</dd>
+</dl>
+<figure class="visual">
+<p class="visual-title">আজ কী থেকে কী হয়, আর কোন ফাইল কে লেখে</p>
+<ol class="flow">
+<li>chunks.jsonl<span class="flow-who">L21-এ কাটা chunk আর metadata</span></li>
+<li class="flow-mine">index.py build<span class="flow-who">প্রতিটা chunk embed হয়, একবার</span></li>
+<li class="flow-mine">store/<span class="flow-who">প্রতিটা model-এর আলাদা collection</span></li>
+<li>ask, compare<span class="flow-who">প্রশ্নের সময় embed হয় শুধু প্রশ্নটা</span></li>
+</ol>
+<dl class="annotated">
+<dt>lab/rag/chunks/chunks.jsonl</dt><dd>L21-এর <code>chunking.py</code> লিখেছে। আজ শুধু পড়া হবে। Chunk-এর লেখা বা id বদলাবে না।</dd>
+<dt>lab/rag/doc_meta.json</dt><dd>আপনি লেখেন: প্রতিটা ফাইল কী ধরনের document আর কোন সালের। Filter এই label দিয়ে চলবে।</dd>
+<dt>lab/rag/index_questions.jsonl</dt><dd>আপনি লেখেন: ১২টা প্রশ্ন, তিন রকম লেখায়, প্রতিটার উত্তরের অংশ সহ।</dd>
+<dt>lab/rag/store/</dt><dd><code>index.py</code> লেখে। মুছে ফেললেও ক্ষতি নেই: build আবার বানায়। Git-এ যাবে না, কারণ এতে আপনার বা client-এর লেখা থাকে।</dd>
+<dt>lab/rag/notes/L22-compare.md</dt><dd><code>index.py</code> লেখে: কোন প্রশ্নে কোন model ঠিক chunk কত নম্বরে আনল।</dd>
+</dl>
+<figcaption>ঘের দেওয়া দুটো ঘর আজকের কাজ। প্রথম তিন ঘরের কাজ একবার চলে, শেষ ঘরেরটা প্রতিটা প্রশ্নে। L20-এর ভাগ ১ আর ভাগ ২ এবার সত্যিই আলাদা দুটো command।</figcaption>
+</figure>
+<ol class="steps">
+<li><strong>চারটা অনুমান লিখুন।</strong> ফাইল: <code>lab/rag/notes/L22-models.md</code>। (ক) ১২টা প্রশ্নের কয়টায় <code>bge-m3</code> ঠিক chunk সেরা ৩-এ আনবে? ছোট model <code>multilingual-e5-small</code> কয়টায়? (খ) তিন রকম লেখার (বাংলা, ইংরেজি, ইংরেজি হরফে বাংলা) কোনটায় সবচেয়ে বেশি ব্যর্থ হবে? (গ) L21-এর ছকে খোঁজা হয়েছিল এক ফাইলের chunk-এর মধ্যে। এবার পুরো index জুড়ে। ঠিক chunk-এর নম্বর একই থাকবে, নাকি নামবে? (ঘ) শুধু ইংরেজির model-এ বাংলা হরফের ৪টা প্রশ্নের কয়টা সেরা ৩-এ আসবে?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="(ক) ১২টার ?টা আর ?টা  (খ) কোন লেখায়?  (গ) একই নাকি নামবে?  (ঘ) ৪টার ?টা"></li>
+<li><strong>প্রশ্নের ফাইলটা লিখুন: চারটা উত্তর, তিন রকম লেখা।</strong> <code>chunk_questions.jsonl</code> থেকে চারটা প্রশ্ন বাছুন, যেগুলো L21-এর ছকে, আপনার বেছে নেওয়া কাটার নিয়মে, "কাটা" ছিল না। প্রতিটা প্রশ্ন তিন চেহারায় লিখুন: বাংলায়, ইংরেজিতে, আর ইংরেজি হরফে বাংলায়, যেভাবে আপনার customer বা কর্মীরা সত্যিই লেখে। <code>answer_text</code> আর <code>source</code> তিন লাইনেই এক থাকবে। মোট ১২ লাইন, ফাইল <code>lab/rag/index_questions.jsonl</code>:
+<pre class="codeblock codeblock--wrap">{"question": "Mould খোলার আগে কতক্ষণ অপেক্ষা করতে হবে?", "kind": "bn", "answer_text": "তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন।", "source": "sop-12-mould-change.pdf"}
+{"question": "How long should I wait before opening the mould?", "kind": "en", "answer_text": "তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন।", "source": "sop-12-mould-change.pdf"}
+{"question": "mould kholar age kotokkhon opekkha korbo?", "kind": "banglish", "answer_text": "তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন।", "source": "sop-12-mould-change.pdf"}</pre>
+<p class="sim-note">এটা ছাঁচের নমুনা, L21-এর বানানো SOP থেকে। আপনার ১২টা লাইন হবে নিজের document থেকে। প্রশ্নগুলো নিজে লিখুন, Claude-কে দিয়ে অনুবাদ করাবেন না: আপনি মাপছেন মানুষের লেখা, model-এর লেখা নয়।</p></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L22 lab করছি। বিষয়: embedding model বাছা আর vector database। আগে docs/syllabus/LABS.md পড়ো (PowerShell, uv, lab/rag/-এর ছক)। তারপর lab/rag/ এখন কেমন আছে দেখো: chunking.py, chunks/chunks.jsonl-এর প্রথম কয়েক লাইন, আর chunk_questions.jsonl। তারপর ছোট একটা plan দেখাও। আমি হ্যাঁ বললে code লেখো।
+
+লক্ষ্য: L21-এ বানানো আমার chunk-গুলো একটা vector database-এ জমা রাখা, যাতে প্রতি বার আবার embed করতে না হয়; প্রশ্ন করে কাছের chunk দেখা; একই প্রশ্নে একাধিক embedding model-এর ফল পাশাপাশি মাপা; আর metadata filter দিয়ে খোঁজা সরু করা।
+
+Folder আর ফাইল:
+- বানাবে শুধু lab/rag/index.py। Database-এর সাথে সব কথা এই এক ফাইলে থাকবে। পরের ধাপের ফাইলগুলো (search.py, answer.py) এটা import করবে। তাই function-গুলো ছোট আর আলাদা রাখো, আর import করলে যেন কিছু চালু না হয়।
+- পড়বে lab/rag/chunks/chunks.jsonl। L21-এর chunking.py এটা লিখেছে: প্রতি লাইনে একটা chunk (id, text, source, page, section, position, tokens ইত্যাদি)। ঘরের নাম ফাইল দেখে মিলিয়ে নাও। নতুন করে chunk করবে না, chunk-এর লেখা বা id বদলাবে না। ফাইল না থাকলে বা খালি হলে থেমে সেটাই বলো।
+- পড়বে lab/rag/doc_meta.json। আমি লিখব: প্রতিটা source ফাইলের জন্য doc_type (লেখা) আর year (সংখ্যা)। chunks.jsonl-এর কোনো source এখানে না থাকলে নাম সহ থেমে যাও। নিজে কোনো মান বসাবে না।
+- পড়বে lab/rag/index_questions.jsonl। আমি লিখেছি: প্রতি লাইনে question, kind (bn, en বা banglish), answer_text আর source। পরের ধাপে এই ফাইলে নতুন kind যোগ হবে; অচেনা kind পেলে থেমো না, তাকে আলাদা দল হিসেবে গোনো। নিজে প্রশ্ন বা উত্তর বানাবে না।
+- লিখবে lab/rag/store/ (Chroma-র folder) আর lab/rag/notes/L22-compare.md (তুলনার ছক)। .gitignore-এ lab/rag/store/ যোগ করো: এতে আমার বা client-এর লেখা থাকে, আর এটা আবার বানানো যায়।
+- chunking.py, chunk_view.py, minimal.py বা আগের কোনো ফাইল ছোঁবে না।
+
+Vector database:
+- Chroma, PersistentClient দিয়ে, lab/rag/store/-এ। কোনো server নয়, কোনো cloud নয়, কোনো account নয়।
+- Chroma-র API আন্দাজে লিখবে না। এখনকার docs (docs.trychroma.com) দেখে নাও: client বানানো, collection-এ cosine বসানো, নিজের vector সহ record রাখা, একই id আবার দিলে কী হয়, আর where filter। কোন পাতা দেখলে তা plan-এ বলো।
+- প্রতিটা embedding model-এর আলাদা collection, নামে model-এর ছোট নাম। Collection-এর নিজের তথ্যে model-এর পুরো নাম আর vector-এর মাপ লিখে রাখো।
+- দূরত্বের নিয়ম cosine। Chroma-র default অন্য, তাই স্পষ্ট করে বসাও।
+- Vector বানাবে আমাদের code, sentence-transformers দিয়ে, GPU-তে। Chroma-কে কখনো নিজে embed করতে দেবে না: record রাখার সময় আর খোঁজার সময়, দুই জায়গাতেই vector আমরা দেব।
+- প্রতিটা record: id (chunks.jsonl-এর id, হুবহু), vector, মূল লেখা, আর metadata: source, page, section, position, tokens, সাথে doc_meta.json থেকে doc_type আর year। কোনো ঘর ফাঁকা থাকলে কী করলে, তা বলো।
+
+Embedding model:
+- ফাইলের উপরে একটা তালিকা, ছোট নাম আর পুরো নাম: bge-m3 = BAAI/bge-m3; e5-small = intfloat/multilingual-e5-small; minilm-en = sentence-transformers/all-MiniLM-L6-v2। সাথে একটা constant DEFAULT_MODEL, শুরুতে bge-m3।
+- প্রতিটা model-এর model card পড়ো। প্রশ্ন আর document-এর জন্য আলাদা prefix বলা থাকলে embed করার সময় তা বসাও। প্রশ্ন embed করা আর chunk embed করার দুটো আলাদা function রাখো। Prefix বসবে শুধু embed করার লেখায়; database-এ জমা থাকবে মূল লেখা, prefix ছাড়া।
+- প্রতিটা model-এর নিজের tokenizer দিয়ে গোনো কয়টা chunk তার সর্বোচ্চ input-এর চেয়ে লম্বা (prefix সহ)। সংখ্যাটা আর প্রথম কয়েকটার id দেখাও। নিজে থেকে chunk ছোট করবে না।
+- নতুন model নামানোর আগে বলো download কত বড়।
+
+Command:
+- sources: chunks.jsonl-এ কোন source-এর কয়টা chunk, মোট কয়টা, আর doc_meta.json-এ প্রতিটার doc_type ও year কী।
+- build --model ছোট-নাম: ওই model-এর collection বানাও। আবার চালালে chunk যেন দ্বিগুণ না হয়, আর বদলে যাওয়া বা মুছে যাওয়া chunk যেন পুরনো চেহারায় রয়ে না যায়। শেষে দেখাও: model, device, vector-এর মাপ, সর্বোচ্চ input, কয়টা chunk জমা হলো, embed করতে কত সেকেন্ড লাগল, আর store folder-এর আকার।
+- ask "প্রশ্ন" --model ছোট-নাম --k 5 --where doc_type=sop: শুধু প্রশ্নটা embed করো আর collection থেকে কাছের k-টা আনো। প্রতিটার জন্য দেখাও নম্বর, distance, source, page, doc_type, আর লেখার শুরুর ১০০ অক্ষর। --where ঐচ্ছিক। দিলে filter যাবে Chroma-র query-তে, ফল আসার পরে Python-এ নয়। Filter-এ কিছু না মিললে খালি ফল দেখাও; filter তুলে নিয়ে আবার খুঁজবে না। শেষে লেখো প্রশ্ন embed আর খোঁজায় কত সময় লাগল, আর এই চালানোয় কয়টা chunk embed হলো (শূন্য হওয়ার কথা)।
+- ask-এর সাথে --exact দিলে: ওই collection-এর সব vector এনে numpy দিয়ে প্রতিটার সাথে cosine similarity মাপো আর সেরা k বের করো। Chroma-র ফলের পাশে দেখাও id মিলল কি না, আর প্রতিটার similarity ও distance।
+- compare --k 3: index_questions.jsonl-এর প্রতিটা প্রশ্ন, তৈরি থাকা প্রতিটা collection-এ, পুরো collection জুড়ে খোঁজো, কোনো filter ছাড়া। ঠিক chunk মানে যে chunk-এর লেখায় answer_text পুরোটা আছে (মেলানোর সময় ফাঁকা জায়গা আর লাইন ভাঙা উপেক্ষা করো)। ছকে প্রতিটা প্রশ্ন এক সারি, সাথে kind; প্রতিটা model এক কলাম। ঘরে লেখো ঠিক chunk কত নম্বরে এল: সেরা k-র মধ্যে হলে ✓ আর নম্বর, নইলে ✗ আর নম্বর। কোনো chunk-এই answer_text পুরোটা না থাকলে লেখো "কাটা"। নিচে প্রতিটা model-এর মোট, আর kind ধরে আলাদা গোনা। ছকটা terminal-এ দেখাও আর lab/rag/notes/L22-compare.md-তে লেখো।
+- Import করার জন্য একটা function: search(question, k, where, model)। model না দিলে DEFAULT_MODEL, where না দিলে কোনো filter নয়। সে ফেরত দেবে record-এর তালিকা, কাছের থেকে দূরে সাজানো, প্রতিটায় id, text, metadata আর distance। ask command এটাকেই ডাকবে।
+
+নিয়ম:
+- কোনো RAG framework নয়। কোনো API call নয়। কোনো লেখা এই মেশিনের বাইরে যাবে না।
+- কোনো নমুনা chunk, প্রশ্ন, উত্তর, score বা সময় বানিয়ে বসাবে না। সব সংখ্যা আসবে আসল চালানো থেকে।
+- torch.cuda.is_available() False হলে থেমে আমাকে জানাও।
+- সব ফাইল UTF-8-এ পড়ো আর লেখো। Terminal-এ বাংলা ভাঙলে কী করতে হবে, বলো।
+- নতুন package লাগলে uv add দিয়ে যোগ করো আর আমাকে বলো। সব চলবে PowerShell-এ, uv run দিয়ে।
+
+শেষ মানে: build দুটো model-এর collection বানায়; terminal বন্ধ করে আবার খুলে ask চালালে কোনো chunk আবার embed না করেই ফল আসে; compare-এর ছক ভরে; filter সহ ask কাজ করে; আর minimal.py ও chunk_view.py আগের মতোই চলে।
+
+শেষে আমাকে বলো: কোন command-এ কী চালাব, Chroma-র কোন version বসালে, আবার build করলে পুরনো record কীভাবে সামলালে, কোন অংশ তুমি চালিয়ে দেখোনি, আর কোন তিনটা জিনিস আমি নিজে হাতে পরীক্ষা করে তোমার কাজ যাচাই করতে পারি।</pre></li>
+<li><strong>Chunk গুনুন, label বসান।</strong> <code>sources</code> command চালান। মোট chunk ২০০-র কাছাকাছি চাই, যাতে খোঁজার সময় ঠিক chunk-টার অনেক প্রতিদ্বন্দ্বী থাকে। ১০০-র কম হলে <code>lab/rag/data/raw/</code>-তে আরও document রাখুন (P2-র জন্য এমনিতেই ২০–৫০টা লাগবে), আর L21-এর parse ও chunk command আবার চালান, একই নিয়মে। তারপর <code>lab/rag/doc_meta.json</code> লিখুন: প্রতিটা ফাইলের <code>doc_type</code> (নিজের তিন-চারটা ধরন, ছোট হাতের ইংরেজিতে, যেমন <code>sop</code>, <code>policy</code>, <code>price-list</code>) আর <code>year</code> (সংখ্যা)। <code>sources</code> আবার চালিয়ে দেখুন প্রতিটা ফাইল label পেয়েছে।
+<pre class="codeblock">{
+  "sop-12-mould-change.pdf": {"doc_type": "sop", "year": 2026},
+  "price-list-2026.pdf": {"doc_type": "price-list", "year": 2026}
+}</pre></li>
+<li><strong>দুটো index বানান।</strong> <code>build</code> চালান দুই বার: একবার <code>bge-m3</code>, একবার <code>e5-small</code>। প্রতিটার শেষে print হওয়া লাইনগুলো notes-এ টুকুন: vector-এর মাপ, সর্বোচ্চ input, কয়টা chunk, কত সেকেন্ড, folder-এর আকার। দুটো জিনিস মেলান। এক, vector-এর মাপ আর সর্বোচ্চ input কি প্রথম ভাগের ছকের সাথে মেলে? দুই, কোনো model-এ কি "সর্বোচ্চ input-এর চেয়ে লম্বা chunk" শূন্যের বেশি? বেশি হলে ওই model ওই chunk-গুলোর শেষ অংশ দেখছেই না। আপনার L21-এর মাপ আর এই model একসাথে চলে না; কোনটা বদলাবেন, তা একটা সিদ্ধান্ত।</li>
+<li><strong>প্রশ্ন করুন, তারপর terminal বন্ধ করে আবার করুন।</strong> <code>ask</code> দিয়ে নিজের একটা প্রশ্ন চালান, <code>--k 5</code>। সেরা পাঁচটা chunk-এর লেখা পড়ুন: ঠিকটা কত নম্বরে? Distance-গুলো দেখুন: প্রথম আর পঞ্চমের ফারাক কতটা? এবার terminal বন্ধ করুন, নতুন terminal খুলে একই command আবার চালান। ফল একই আসার কথা, আর "embed হওয়া chunk" লাইনে শূন্য। এটাই L20-এর <code>minimal.py</code>-র সাথে তফাত। শেষে একই প্রশ্ন <code>--exact</code> দিয়ে চালান: Chroma-র index-এর ফল আর সব কয়টা মেপে পাওয়া ফল কি এক?</li>
+<li><strong>দুই model-এর ছক পড়ুন।</strong> <code>compare --k 3</code> চালান, তারপর <code>lab/rag/notes/L22-compare.md</code> খুলুন। ১২ সারি, দুই কলাম। আগে মোট সংখ্যা দুটো অনুমান (ক)-র পাশে লিখুন। তারপর kind ধরে গোনা দেখুন আর অনুমান (খ) মেলান। তারপর একই চারটা প্রশ্ন L21-এর ছকে কত নম্বরে ছিল, মিলিয়ে অনুমান (গ) দেখুন। শেষে একটা ✗ ঘর বেছে ওই প্রশ্নটা <code>ask</code> দিয়ে চালান আর উপরের chunk-গুলো পড়ুন: ঠিক chunk-এর জায়গায় কী এসে বসেছে, আর কেন সেটা কাছের মনে হলো?
+<figure class="visual">
+<p class="visual-title">ছকের ঘরে যা দেখবেন, আর তার মানে</p>
+<dl class="annotated">
+<dt>✓ ১</dt><dd>ঠিক chunk পুরো index-এ সবার উপরে। এই প্রশ্নে এই model কাজ করছে।</dd>
+<dt>✗ …</dt><dd>ঠিক chunk index-এ আছে, কিন্তু সেরা k-র বাইরে। Model-এর কাছে সে পৌঁছাবে না। এই ঘরগুলোই দুই model-এর তফাত দেখায়।</dd>
+<dt>কাটা</dt><dd>কোনো chunk-এই পুরো উত্তর নেই। দোষ chunking-এর (L21), model-এর নয়। Model-এর তুলনায় এই সারি গুনবেন না।</dd>
+<dt>এক প্রশ্নের তিন সারি: bn, en, banglish</dt><dd>উত্তর এক, শুধু প্রশ্নের লেখা আলাদা। তিন সারির ফল আলাদা হলে তফাতটা এসেছে পুরোপুরি model-এর ভাষা বোঝা থেকে।</dd>
+</dl>
+<p class="sim-note">এটা ঘর পড়ার নিয়ম, কোনো চালানোর ফল নয়। সংখ্যার জায়গায় ফুটকি, কারণ আসল সংখ্যা আসবে আপনার চালানো থেকে।</p>
+</figure></li>
+<li><strong>Filter দিয়ে খোঁজা সরু করুন।</strong> এমন একটা প্রশ্ন বাছুন, যার সেরা পাঁচে একাধিক ধরনের document মিশে আসে। আগে filter ছাড়া চালান আর পাঁচটার <code>doc_type</code> লিখুন। তারপর <code>--where doc_type=...</code> দিয়ে চালান, ঠিক ধরনটা বসিয়ে। তিনটা জিনিস দেখুন। পাঁচটাই কি ওই ধরনের? ফল কি পাঁচটাই এল, নাকি কম? ঠিক chunk কি উপরে উঠল? এবার ইচ্ছা করে ভুল বানানে চালান, যেমন বড় হাতের অক্ষরে <code>SOP</code>: ফল খালি আসার কথা, কোনো error ছাড়া।</li>
+<li><strong>একটা জিনিস বদলান: তৃতীয় model।</strong> <code>build --model minilm-en</code> চালান। এটা শুধু ইংরেজির model, আর Chroma-কে নিজে embed করতে দিলে সে এটাই ব্যবহার করে। আগে দেখুন কয়টা chunk এর সর্বোচ্চ input ছাড়িয়েছে। তারপর <code>compare</code> আবার চালান: ছকে এখন তিন কলাম। অনুমান (ঘ) মেলান। তিন রকম লেখার কোনটায় এই model টিকল, কোনটায় পড়ে গেল? যে code-এ কেউ model-এর নাম বলে দেয়নি, তার index এই কলামের মতো আচরণ করে।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong> নিচের ছকের সাতটা পরীক্ষা নিজে করুন। Claude "সব ঠিক আছে" বললেও করুন।
+<figure class="visual">
+<p class="visual-title">যাচাইয়ের ছক: কী করবেন, কী হওয়ার কথা</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>পরীক্ষা</th><th>যা হওয়ার কথা</th><th>না হলে কী বোঝায়</th></tr></thead>
+<tbody>
+<tr><td>একই model-এ <code>build</code> পরপর দুই বার চালান।</td><td>জমা chunk-এর সংখ্যা দুই বারই <code>sources</code>-এর মোটের সমান।</td><td>দ্বিগুণ হলে id স্থির নয়, বা পুরনো record মোছা হচ্ছে না।</td></tr>
+<tr><td>নতুন terminal-এ <code>ask</code> চালান।</td><td>ফল আগের মতোই, আর embed হওয়া chunk শূন্য।</td><td>Index disk-এ জমছে না, প্রতি বার নতুন করে বানানো হচ্ছে।</td></tr>
+<tr><td>তিনটা প্রশ্ন <code>--exact</code> দিয়ে চালান।</td><td>দুই পথের id এক। প্রতিটা সারিতে similarity আর distance যোগ করলে ১ (দশমিকের শেষ ঘরে সামান্য এদিক-ওদিক হতে পারে)।</td><td>যোগফল ১ না হলে cosine বসেনি। ক্রম উল্টো হলে distance ভুল দিকে সাজানো। শুধু শেষের একটা id আলাদা হলে সেটা কাছাকাছি খোঁজার দাম; লিখে রাখুন।</td></tr>
+<tr><td>Filter সহ <code>--k 5</code> চালান, যে ধরনের অন্তত পাঁচটা chunk আছে।</td><td>পাঁচটা ফল, সব ওই ধরনের।</td><td>কম এলে filter বসেছে ফল আসার পরে, Python-এ।</td></tr>
+<tr><td>Code পড়ুন: record রাখার আর খোঁজার লাইন, আর cosine কোথায় বসেছে।</td><td>দুই জায়গাতেই আমাদের vector যায়। Collection বানানোর সময় cosine লেখা।</td><td>Chroma নিজের ইংরেজি model-এ embed করছে, আর কোনো error দিচ্ছে না।</td></tr>
+<tr><td><code>e5-small</code>-এর একটা record-এর জমানো লেখা দেখতে বলুন, আর code-এ prefix কোথায় বসে দেখুন।</td><td>জমানো লেখা prefix ছাড়া। Prefix বসে শুধু embed করার আগে: প্রশ্নে একটা, chunk-এ আরেকটা।</td><td>লেখার সাথে prefix জমা হলে সেটা model-এর prompt-এও যাবে। উল্টো prefix হলে মান কমে।</td></tr>
+<tr><td><code>minimal.py</code> আর L21-এর দেখার পাতা একবার চালান। তারপর <code>git status</code>।</td><td>দুটোই আগের মতো চলে। <code>store/</code> git-এ নেই।</td><td>আগের lab ভেঙেছে, অথবা client-এর লেখা commit হতে যাচ্ছে।</td></tr>
+</tbody></table></div>
+<figcaption>পঞ্চম পরীক্ষাটা সবচেয়ে জরুরি, কারণ ওই ভুলে কিছুই ভাঙে না: index তৈরি হয়, ফলও আসে, শুধু বাংলা প্রশ্নে ভুল chunk আসে।</figcaption>
+</figure></li>
+<li><strong>Model বেছে নিন।</strong> নিজের ছক দেখে একটা model ঠিক করুন, আর Claude Code-কে বলুন <code>index.py</code>-র <code>DEFAULT_MODEL</code>-এ সেটা বসাতে। L23 থেকে সব ধাপ এই index-ই ব্যবহার করবে। L23-এ Claude Code এই ফাইলে ছোট একটা function যোগ করবে, যা একটা collection-এর সব record ফেরত দেয়; বাকিটা যেমন আছে থাকবে। <code>lab/rag/notes/L22-models.md</code>-তে চার লাইন লিখুন: কোন model, ছকের কোন সংখ্যা দেখে, ছোট model নিলে কী পেতেন আর কী হারাতেন (index-এর আকার, embed-এর সময়, ব্যর্থ প্রশ্ন), আর কোন প্রশ্নগুলো সব model-এই ব্যর্থ। শেষেরগুলো ফেলবেন না: ওগুলো L23-এর কাঁচামাল।</li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> <code>store/</code>-এ অন্তত দুটো model-এর collection আছে, আর নতুন terminal-এ <code>ask</code> কোনো chunk আবার embed না করেই ফল দেয়। ১২ প্রশ্নের ছক তিন model-এ ভরা, চারটা অনুমানের সাথে মেলানো। Filter সহ আর ছাড়া একই প্রশ্নের ফল পাশাপাশি লেখা আছে। যাচাইয়ের সাতটা পরীক্ষা মিলেছে। আর <code>DEFAULT_MODEL</code>-এ আপনার নিজের মাপা বাছাই বসেছে।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Embedding model ও vector database" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। সংজ্ঞা মুখস্থ চেয়ো না, আমার নিজের lab-এর ছক থেকে উদাহরণ চাও। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. নিজের document-এর জন্য embedding model কীভাবে বাছব। Model card-এ কী কী দেখব, আর leaderboard কেন যথেষ্ট নয়।
+২. Vector database কোন চারটা কাজ করে, একটা record-এ কী কী থাকে, আর memory-র একটা তালিকা কখন আর যথেষ্ট নয়।
+৩. হুবহু খোঁজা আর কাছাকাছি খোঁজার (ANN) তফাত, আর distance ও similarity-র সম্পর্ক।
+৪. Metadata filter কী সমস্যা মেটায়, যা ভালো embedding model মেটাতে পারে না। Database-এ filter আর পরে code-এ filter-এর ফল কেন আলাদা।
+৫. Chroma, Qdrant আর pgvector: কোন client-কে কোনটা দেব, আর কোন সংকেত দেখলে বড় কিছুতে সরব।
+
+যাচাইয়ের মূল কথা:
+- Model বাছা দুই ধাপে: model card পড়ে দুই-তিনটা (ভাষা, সর্বোচ্চ input, vector-এর মাপ, prefix, licence, আর কোথায় চলে), তারপর নিজের chunk আর নিজের প্রশ্নে মেপে। Leaderboard-এর নম্বর অন্যের data-র গড়। মাপা মানে: প্রতিটা প্রশ্নের ঠিক chunk আগে থেকে ঠিক করা, তারপর গোনা কয়টায় সে সেরা k-তে এল। প্রশ্নে বাংলা, ইংরেজি আর ইংরেজি হরফে বাংলা, তিন রকমই থাকা চাই।
+- Vector database chunk-এর id, vector, মূল লেখা আর metadata একসাথে disk-এ রাখে; কাছের k-টা খুঁজে দেয়; metadata দিয়ে ছাঁটে; id ধরে বদলায়। Vector সে বানায় না, বানায় embedding model। তালিকা যথেষ্ট নয় যখন প্রতি বার আবার embed করতে হয়, বন্ধ করলে সব হারায়, একটা document বদলানো যায় না, বা ছাঁটা যায় না।
+- হুবহু খোঁজা সব vector মাপে। কাছাকাছি খোঁজা একটা index দিয়ে শুধু সম্ভাবনাময় অংশ মাপে: দ্রুত, কিন্তু মাঝে মাঝে একটা কাছের chunk ফসকায়। Database ফেরত দেয় distance: ছোট মানে কাছে। Cosine-এ distance = ১ − similarity।
+- দুটো chunk-এর লেখা প্রায় এক কিন্তু plant, বছর বা বাহন আলাদা হলে তাদের vector কাছাকাছি পড়ে; ভালো model এটা বদলায় না। Filter খোঁজার সময়েই শর্ত দেয়। Database-এ filter দিলে ছাঁটার পর k-টা আসে। পরে code-এ ছাঁটলে k-র চেয়ে কম থাকে।
+- এক PC, ছোট index, একটা program: folder-এ চলা database (Chroma)। PostgreSQL আগে থেকে থাকলে pgvector। অনেক user, অনেক app, বড় index: আলাদা server (যেমন Qdrant)। সরার সংকেত: একসাথে অনেকে ব্যবহার করছে, memory-তে ধরছে না, বা client নিজের IT ব্যবস্থায় চালাতে চায়।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>Leaderboard-এর এক নম্বর model দিয়ে index বানালেন। বাংলা প্রশ্নে ভুল chunk আসছে। কোন ধাপটা বাদ পড়েছিল?</summary><p>নিজের লেখায় মাপা। Model card পড়ে দেখা দরকার ছিল বাংলা আছে কি না। তারপর নিজের ১২–২০টা প্রশ্নে দুই-তিনটা model চালিয়ে গোনা দরকার ছিল কয়টায় ঠিক chunk সেরা k-তে আসে।</p></details></li>
+<li><details class="ask"><summary>Chroma-র collection-এ শুধু লেখা দিলেন, vector দিলেন না। কোনো error এল না, খোঁজাও চলছে। সমস্যা কোথায়?</summary><p>Chroma তখন নিজের default model-এ embed করে: <code>all-MiniLM-L6-v2</code>, একটা ইংরেজি model। আপনার বাছা model ব্যবহারই হয়নি। তাই নিজে embed করে vector সহ দিতে হয়, আর খোঁজার সময়ও প্রশ্নের vector নিজে দিতে হয়।</p></details></li>
+<li><details class="ask"><summary>Cosine বসানো collection থেকে দুটো chunk এল, distance ০.১৮ আর ০.৬৫। কোনটা প্রশ্নের বেশি কাছে? তার cosine similarity কত?</summary><p>০.১৮-এরটা, কারণ distance ছোট মানে কাছে। Cosine-এ distance = ১ − similarity, তাই তার similarity ০.৮২। অন্যটার ০.৩৫।</p></details></li>
+<li><details class="ask"><summary>k = ৫ চেয়েছিলেন। Code আগে পাঁচটা chunk এনে তারপর Python-এ <code>doc_type</code> দিয়ে ছাঁটল। হাতে থাকল একটা। কেন, আর ঠিক উপায় কী?</summary><p>সেরা পাঁচের চারটাই ছিল অন্য ধরনের document, তাই ছাঁটার পর একটা থাকল। শর্তটা database-এর query-তে দিতে হয়। তখন সে আগে ছাঁটে, তারপর যারা থাকল তাদের মধ্য থেকে কাছের পাঁচটা দেয়।</p></details></li>
+<li><details class="ask"><summary><code>bge-m3</code> ছেড়ে ১,০২৪ মাপের আরেকটা model নিলেন, আর নতুন vector ঢোকালেন পুরনো collection-এই। কোনো error এল না। সমস্যা কী?</summary><p>মাপ এক বলে database আপত্তি করেনি। কিন্তু দুই model-এর vector দুই আলাদা মানচিত্রের ঠিকানা (L08), তাই তাদের দূরত্বের মানে নেই আর ফল এলোমেলো হবে। Model বদলালে নতুন collection বানিয়ে সব chunk আবার embed করতে হয়।</p></details></li>
+<li><details class="ask"><summary>একটা workshop-এর ৩০০টা service note, একটা PC। Client জিজ্ঞেস করল: "বড় company-রা যে cloud vector database চালায়, আমাদেরও কি সেটা লাগবে?" কী বলবেন?</summary><p>এখন লাগবে না। এই মাপে একটা folder-এ চলা database যথেষ্ট: কোনো server নেই, চালানোর বাড়তি কাজও নেই, আর খোঁজার মান database বদলে বাড়ে না। সরার সময় আসবে যখন অনেক লোক বা অনেক app একসাথে একই index ব্যবহার করবে, অথবা index এক machine-এ আর ধরবে না।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কী করব</th></tr></thead>
+<tbody>
+<tr><td>নতুন client, নতুন ভাষা বা নতুন ধরনের document</td><td>Model card পড়ে দুই-তিনটা model বাছুন। নিজের ১২–২০টা প্রশ্নে ছক বানিয়ে তবে ঠিক করুন।</td></tr>
+<tr><td>লোকে বাংলা, ইংরেজি আর ইংরেজি হরফে বাংলায় লেখে</td><td>পরীক্ষার প্রশ্নে তিন রকমই রাখুন, আর ফল ধরন ধরে আলাদা গুনুন।</td></tr>
+<tr><td>ছকে "কাটা"</td><td>Chunking-এ ফিরুন (L21)। Model বদলে লাভ নেই।</td></tr>
+<tr><td>সব model-এই একই প্রশ্ন ✗</td><td>উপরের chunk-গুলো পড়ুন। প্রশ্নে নাম, code বা সংখ্যা থাকলে keyword search লাগতে পারে (L23)। প্রশ্ন অস্পষ্ট হলে L24।</td></tr>
+<tr><td>প্রায় একই লেখা, কিন্তু ভুল plant, বছর বা বাহনের chunk আসছে</td><td>Metadata filter, database-এর query-তে। Model বদলাবেন না।</td></tr>
+<tr><td>Filter দিয়ে ফল খালি</td><td>Metadata-র মানের বানান আর ছোট-বড় হাতের অক্ষর মেলান। Filter তুলে দেবেন না।</td></tr>
+<tr><td>Model বদলাতে চাই</td><td>নতুন collection, সব chunk আবার embed। পুরনোটার সাথে একই প্রশ্নে তুলনা, তারপর default বদল।</td></tr>
+<tr><td>Score উল্টো লাগছে, বা L20-এর সংখ্যার সাথে মিলছে না</td><td>Database দেয় distance: ছোট মানে কাছে। Collection-এ cosine বসানো আছে কি না দেখুন।</td></tr>
+<tr><td>Index বড় হচ্ছে, বা অনেকে একসাথে ব্যবহার করবে</td><td>তিন সংকেত দেখুন (প্রথম ভাগ)। PostgreSQL থাকলে pgvector, নইলে server হিসেবে চলা vector database।</td></tr>
+<tr><td>Claude Code-এর diff-এ vector database-এর code</td><td>চারটা জিনিস দেখুন: কোথায় জমা হচ্ছে, id স্থির কি না, cosine বসানো কি না, আর vector আমরা নিজে দিচ্ছি কি না।</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপের lab থেকে একটা post বানাতে পারেন:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> তিন model-এর তুলনার ছকের screenshot। প্রশ্নগুলো নিজের বা client-এর গোপন তথ্য হলে প্রশ্নের column ঢেকে শুধু kind আর ✓ ✗ দেখান।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> আপনার নিজের সংখ্যা: তিন রকম লেখার কোনটায় কোন model কয়টা প্রশ্নে ঠিক chunk আনল। ইংরেজি হরফে লেখা বাংলার সারিগুলো অনেকের কাছেই নতুন খবর হবে। যে অনুমানটা মেলেনি, সেটাও লিখুন। সাথে লিখুন কয়টা প্রশ্ন, কয়টা chunk আর কোন কোন model: ১২টা প্রশ্নের ফল একটা ইঙ্গিত, সব document-এর জন্য প্রমাণ নয়।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "একই ১২টা প্রশ্ন তিনটা embedding model-কে করলাম: বাংলায়, ইংরেজিতে আর ইংরেজি হরফে বাংলায়। কোন model কয়টায় ঠিক লেখা খুঁজে পেল, নিজে গুনে দেখলাম।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I asked three embedding models the same 12 questions in Bangla, English and romanised Bangla, and counted how often each one found the right passage."</li>
+</ul>
+<p>যা বানিয়েছেন আর নিজের ছকে দেখেছেন, শুধু তা-ই লিখুন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L23, ভালো retrieval: hybrid search ও reranking।</strong> এগোনোর আগে দেখে নিন: index disk-এ টিকে আছে, তুলনার ছক ভরা, যাচাইয়ের সাতটা পরীক্ষা মিলেছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন। যে প্রশ্নগুলো সব model-এই ব্যর্থ হয়েছে, সেগুলো সাথে রাখুন।</p>
+<p><a href="L23-hybrid-search-and-reranking-1.html">L23-এ যান</a></p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L22: Embedding model ও vector database</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L22 only: the two vector maps (point states, areas, the k ring, the question mark) and small fixes for controls and result lists. */
+.vmap { max-width: 30rem; margin-inline: auto; }
+.vmap .small { font-size: 13px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.vmap .pt { fill: var(--surface); stroke: var(--ink); stroke-width: 2; transition: opacity 0.3s; }
+.vmap .is-near { fill: var(--next); stroke: var(--next); }
+.vmap .is-skip { opacity: 0.25; }
+.vmap .is-miss { fill: var(--panel); stroke: var(--bad); stroke-width: 4; }
+.vmap .area { fill: none; stroke: var(--mark-empty); stroke-width: 2; stroke-dasharray: 6 5; }
+.vmap .area.is-on { stroke: var(--done); stroke-width: 3; }
+.vmap .ring { fill: none; stroke: var(--next); stroke-width: 2; stroke-dasharray: 4 4; transition: r 0.4s; }
+.vmap .ask-mark { fill: var(--ink); stroke: var(--panel); stroke-width: 2; }
+.near-list { margin: 0.6rem 0 0; padding-left: 1.6rem; }
+.near-list > li { margin: 0.15rem 0; }
+.near-list small { color: var(--ink-soft); }
+.control > span { min-width: 6.4rem; }
+.control output { min-width: 4.4rem; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Embedding model ও vector database</h1>
+<p class="lesson-meta"><span>L22</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>নিজের document আর নিজের ভাষার জন্য embedding model বাছা, আর বাছাইটা নিজের লেখায় মেপে করা। Vector database কী করে: chunk জমা রাখে, কাছের k-টা খুঁজে দেয়, metadata দিয়ে ছাঁটে। আর Chroma, Qdrant ও pgvector-এর কোনটা কখন।</dd>
+<dt>কেন দরকার</dt><dd>L20-এর script প্রতি বার সব লেখা আবার embed করত, আর vector রাখত memory-র একটা তালিকায়। পাঁচটা ফাইলে তা চলে, client-এর হাজার পাতায় চলে না। আর ভুল model-এ index বানালে খোঁজার ধাপেই ঠিক chunk হারায়। তখন prompt যত ভালোই হোক, উত্তর ঠিক হয় না।</dd>
+<dt>কোথায় লাগে</dt><dd>দোকানে customer লেখে বাংলায়, ইংরেজিতে আর ইংরেজি হরফে বাংলায়; model তিনটাই ধরতে পারছে কি না, মাপতে হয়। কারখানায় কয়েক plant-এর SOP এক index-এ থাকে, আর filter ঠিক করে কে কোন plant-এর নিয়ম পাবে। Workshop-এ পুরো index চলে একটা PC-র একটা folder-এ, কোনো server ছাড়া।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual চালাতে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>শূন্য। Embedding চলবে নিজের GPU-তে, vector database থাকবে নিজের disk-এ। কোনো API call নেই।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L21 থেকে: একটা chunk বাক্যের মাঝখানে কাটা পড়লে কী নষ্ট হয়, আর overlap সেখানে কী করে?</summary><p>উত্তরের অর্ধেক থাকে এক chunk-এ, বাকি অর্ধেক পরেরটায়। কোনোটাই একা প্রশ্নের সাথে ভালো মেলে না, আর model পুরো তথ্য পায় না। Overlap পাশাপাশি দুই chunk-এ কিছু লেখা দুই বার রাখে, যাতে সীমানার বাক্যটা অন্তত একটায় পুরো থাকে। আজ ওই chunk-গুলোই index-এ যাবে।</p></details>
+<details class="ask"><summary>L19 থেকে: Computer-এ বানানো ৪০ পাতার একটা PDF থেকে রোজ অনেক প্রশ্নের উত্তর লাগবে। পুরো PDF সরাসরি model-কে দেবেন, নাকি আগে লেখা বের করে নেবেন?</summary><p>আগে লেখা বের করাই সাধারণত ভালো শুরু, কারণ সরাসরি দিলে প্রতিটা প্রশ্নে প্রতিটা পাতার ছবির token লাগে। তবে বের করার সময় table এলোমেলো হতে পারে, তাই কয়েক পাতা মিলিয়ে দেখতে হয়। ওই বের করা লেখাই L21-এ chunk হয়েছে।</p></details>
+<details class="ask"><summary>L08 থেকে: পণ্যের লেখা এক embedding model-এ আর customer-এর প্রশ্ন আরেক model-এ embed করলে কী হয়?</summary><p>দুই model-এর vector দুটো আলাদা মানচিত্রের ঠিকানা, তাই তাদের দূরত্বের কোনো মানে থাকে না। সব লেখা আর সব প্রশ্ন একই model-এ embed হতে হয়। Model বদলালে পুরনো সব vector নতুন করে বানাতে হয়। এ কারণেই আজ model বাছাই আসছে index বানানোর আগে।</p></details>
+</section>
+
+<section>
+<h2>Embedding model বাছা: নিজের লেখায় মেপে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা online দোকানের support bot বানাচ্ছেন। হাতে দুটো embedding model। "ক" একটা public leaderboard-এ (model-দের নম্বরের প্রকাশ্য তালিকা) অনেক উপরে। "খ" নিচে, কিন্তু তার পাতায় লেখা সে বাংলা সহ ১০০ ভাষায় train করা। Customer-রা লেখে বাংলায়, ইংরেজিতে, আর ইংরেজি হরফে বাংলায় ("ferot dite chai")। কোনটা নেবেন? আর কীভাবে নিশ্চিত হবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোনটা? কীভাবে নিশ্চিত হবেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>পাতা পড়ে "খ"-কে অবশ্যই তালিকায় রাখবেন: যে model বাংলা লেখায় train হয়নি, তার বাংলা প্রশ্নে ভালো করার কথা নয়। কিন্তু নিশ্চিত হওয়া যায় শুধু মেপে। Leaderboard-এর নম্বর অনেক dataset-এর গড়। সেখানে আপনার document নেই, আপনার customer-এর লেখার ধরনও নেই। তাই নিজের কয়েকটা প্রশ্ন আর নিজের chunk-এ দুটো model-ই চালান, আর গুনুন কয়টা প্রশ্নে ঠিক chunk উপরে এল।</p></details></div>
+<p>L08-এ দেখেছেন embedding কী, আর <code>bge-m3</code> দিয়ে নিজের ৫০টা বাক্য embed করেছেন। তখন model-টা course বেছে দিয়েছিল। Client-এর কাজে বাছাইটা আপনার। দুই ধাপে করুন: আগে model-এর পাতা পড়ে দুই-তিনটা বাছা, তারপর নিজের লেখায় মাপা। Model-এর পাতার নাম <strong>model card</strong>: নির্মাতার লেখা পরিচয়পত্র, Hugging Face-এ model-এর নিজের পাতায় থাকে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>কারখানার জন্য নতুন machine কেনার সময় brochure-এর সংখ্যা দেখে দুই-তিনটা বাছেন। কিন্তু টাকা দেওয়ার আগে নিজের কাঁচামাল দিয়ে trial চালান, কারণ brochure-এর সংখ্যা এসেছে অন্যের কাঁচামাল থেকে। Model card আর leaderboard হলো brochure। আপনার chunk আর আপনার প্রশ্ন হলো কাঁচামাল।</p></div>
+<figure class="visual">
+<p class="visual-title">Model card-এ পাঁচটা জিনিস পড়ুন। তিনটা model-এর নিজের পাতা থেকে নেওয়া।</p>
+<div class="sheet-wrap"><table class="sheet" style="min-width: 40rem">
+<thead><tr><th>কী দেখবেন</th><th>কেন</th><th><code>BAAI/bge-m3</code></th><th><code>intfloat/multilingual-e5-small</code></th><th><code>all-MiniLM-L6-v2</code></th></tr></thead>
+<tbody>
+<tr><th>ভাষা</th><td>বাংলা আছে?</td><td>১০০-র বেশি ভাষা</td><td>১০০ ভাষা, তালিকায় বাংলা আছে। পাতায় লেখা, কম data-র ভাষায় মান কমতে পারে।</td><td>ইংরেজি</td></tr>
+<tr><th>সর্বোচ্চ input</th><td>Chunk এর চেয়ে লম্বা হলে শেষটা চুপচাপ বাদ পড়ে</td><td>৮,১৯২ token</td><td>৫১২ token</td><td>২৫৬ word piece</td></tr>
+<tr><th>Vector-এর মাপ</th><td>Index কত জায়গা নেবে</td><td>১,০২৪টা সংখ্যা</td><td>৩৮৪টা সংখ্যা</td><td>৩৮৪টা সংখ্যা</td></tr>
+<tr><th>Prefix</th><td>লেখার আগে বিশেষ শব্দ বসাতে হয়?</td><td>প্রশ্নে কিছু লাগে না</td><td>লাগে: প্রশ্নের আগে <code>query: </code>, chunk-এর আগে <code>passage: </code>। না দিলে মান কমে।</td><td>পাতায় কিছু বলা নেই</td></tr>
+<tr><th>Licence</th><td>ব্যবসার কাজে ব্যবহারের শর্ত</td><td>MIT</td><td>MIT</td><td>Apache 2.0</td></tr>
+</tbody></table></div>
+<figcaption>তিনটা পাতা ডিসেম্বর ২০২৬-এ পড়া: <a href="https://huggingface.co/BAAI/bge-m3">bge-m3</a>, <a href="https://huggingface.co/intfloat/multilingual-e5-small">multilingual-e5-small</a>, <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">all-MiniLM-L6-v2</a>। Vector-এ কয়টা সংখ্যা থাকে, তার নাম dimension। Word piece ওই model-এর token-এর নাম। মান কেমন, সে সংখ্যা এখানে ইচ্ছা করেই নেই: ওটা নিজে মাপবেন। আরেকটা প্রশ্ন পাতায় থাকে না: model কোথায় চলবে? নিজের মেশিনে চললে লেখা বাইরে যায় না। API-র model হলে প্রতিটা chunk অন্যের server-এ যায়।</figcaption>
+</figure>
+<p>মাপার নিয়ম সরল। নিজের ১২–২০টা প্রশ্ন লিখুন। প্রতিটার পাশে আগে থেকে লিখে রাখুন কোন chunk-এ উত্তর আছে। তারপর প্রতিটা model-এ খুঁজে দেখুন ঠিক chunk-টা তালিকার কত নম্বরে এল। সেরা k-র মধ্যে এলে ধরুন model পেয়েছে। k হলো যত chunk model-এর কাছে পাঠান (L20)।</p>
+<figure class="visual">
+<p class="visual-title">একই আটটা প্রশ্ন, দুই model। ঠিক chunk কত নম্বরে এল? k নাড়ুন।</p>
+<label class="control"><span>k (সেরা কয়টা)</span><input type="range" id="mc-k" min="1" max="5" step="1" value="3"><output id="mc-k-out">৩</output></label>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Customer-এর প্রশ্ন</th><th>ধরন</th><th>Model ক: বহু ভাষার</th><th>Model খ: শুধু ইংরেজির</th></tr></thead>
+<tbody id="mc-rows">
+<tr data-t="en" data-a="1" data-b="1"><td>What is the return policy?</td><td>ইংরেজি</td><td class="verdict--good">১ ✓</td><td class="verdict--good">১ ✓</td></tr>
+<tr data-t="mix" data-a="1" data-b="2"><td>Delivery charge কত?</td><td>মিশ্র</td><td class="verdict--good">১ ✓</td><td class="verdict--good">২ ✓</td></tr>
+<tr data-t="bn" data-a="2" data-b="14"><td>খোলা পণ্য কি ফেরত নেন?</td><td>বাংলা</td><td class="verdict--good">২ ✓</td><td class="verdict--bad">১৪ ✗</td></tr>
+<tr data-t="bn" data-a="1" data-b="9"><td>টাকা ফেরত পেতে কত দিন লাগে?</td><td>বাংলা</td><td class="verdict--good">১ ✓</td><td class="verdict--bad">৯ ✗</td></tr>
+<tr data-t="bn" data-a="3" data-b="4"><td>ঢাকার বাইরে কত দিনে পৌঁছায়?</td><td>বাংলা</td><td class="verdict--good">৩ ✓</td><td class="verdict--bad">৪ ✗</td></tr>
+<tr data-t="rom" data-a="4" data-b="23"><td>warranty te ki ki cover kore?</td><td>ইংরেজি হরফে বাংলা</td><td class="verdict--bad">৪ ✗</td><td class="verdict--bad">২৩ ✗</td></tr>
+<tr data-t="rom" data-a="1" data-b="3"><td>cash on delivery ache?</td><td>ইংরেজি হরফে বাংলা</td><td class="verdict--good">১ ✓</td><td class="verdict--good">৩ ✓</td></tr>
+<tr data-t="bn" data-a="6" data-b="11"><td>ভাঙা পণ্য পেলে কী করব?</td><td>বাংলা</td><td class="verdict--bad">৬ ✗</td><td class="verdict--bad">১১ ✗</td></tr>
+</tbody></table></div>
+<p id="mc-total" aria-live="polite">সেরা ৩-এ ঠিক chunk এল: Model ক-তে ৮টার ৬টায়, Model খ-তে ৮টার ৩টায়। শুধু বাংলা হরফের ৪টা প্রশ্নে: ক ৩, খ ০।</p>
+<p class="sim-note">ছকের নম্বরগুলো বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। নিজের chunk আর নিজের প্রশ্নে আসল ছক বানাবেন lab-এ।</p>
+<figcaption>ঘরের সংখ্যাটা বলে ঠিক chunk তালিকার কত নম্বরে এল। ✓ মানে সেরা k-র মধ্যে। ✗ গুলো এলোমেলো ছড়ানো নয়: এক ধরনের প্রশ্নে জমা হয়েছে। k বাড়ালে তফাত কমে, কিন্তু তখন model-এর কাছে বেশি অদরকারি লেখাও যায়। শেষ সারিতে দুই model-ই ব্যর্থ: সেখানে দোষ হয়তো model-এর নয়, chunk-এর (L21)।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>একই customer-এর একই প্রশ্ন তিন চেহারায় আসে: "পণ্য ফেরত দিতে চাই", "I want to return the product" আর "product ferot dite chai"। আপনার return policy হয়তো লেখা বাংলা আর ইংরেজি মিশিয়ে। তাই পরীক্ষার প্রশ্নে তিন রকমই রাখুন, যে অনুপাতে আপনার customer-রা লেখে। ১২টা প্রশ্নের ৮টায় ঠিক chunk সেরা ৩-এ এলে লিখুন "১২টার ৮টা", শতাংশ নয়: এত কম প্রশ্নে শতাংশ দেখতে বেশি নিখুঁত লাগে। এই গোনার পুরো নিয়ম আর বড় test set আসবে L25-এ।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Model-এর নাম না বললে Claude Code অভ্যাসে চেনা একটা ছোট ইংরেজি model বসাতে পারে, অথবা vector database-কে তার নিজের default model-এ embed করতে দেয়। Brief-এ তিনটা লাইন রাখুন। এক, model-এর পুরো নাম। দুই, "model card পড়ে দেখো প্রশ্ন আর document-এর জন্য আলাদা prefix লাগে কি না; লাগলে দাও।" তিন, "কোনো chunk model-এর সর্বোচ্চ input-এর চেয়ে লম্বা হলে নাম সহ সতর্ক করো।" Diff-এ খুঁজুন: model-এর নাম কি এক জায়গায় লেখা, আর প্রশ্ন ও chunk কি একই model-এ embed হচ্ছে?</p></div>
+</section>
+
+<section>
+<h2>Vector database কী করে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>L20-এর <code>minimal.py</code> প্রতি বার চালানোয় সব ফাইল আবার embed করত, আর vector রাখত memory-র একটা তালিকায়। পাঁচটা ফাইলে তা চলেছে। এক client-এর ২০,০০০ chunk হলে এই script-এর কী কী ভাঙবে? অন্তত দুটো লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কী কী ভাঙবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>এক, একটা প্রশ্নের জন্যও চালু হতে ২০,০০০ chunk আবার embed হবে। দুই, program বন্ধ হলেই সব vector হারায়। তিন, একটা document বদলালে শুধু তার chunk-গুলো বদলানোর উপায় নেই। চার, "শুধু এই বিভাগের document" বলে ছাঁটার উপায় নেই। খোঁজার গতির সমস্যা আসে এগুলোর পরে, আরও অনেক বড় মাপে।</p></details></div>
+<p><strong>Vector database</strong> এই ফাঁকগুলো ভরে। সে chunk জমা রাখে disk-এ, তাই বন্ধ করে আবার চালু করলেও index থাকে। তার কাজ চারটা। <strong>রাখা:</strong> প্রতিটা chunk-এর id, vector, মূল লেখা আর metadata একসাথে। <strong>খোঁজা:</strong> প্রশ্নের vector দিলে কাছের k-টা chunk ফেরত দেওয়া। <strong>ছাঁটা:</strong> metadata-র শর্ত মেনে। <strong>বদলানো:</strong> id ধরে যোগ, বদল আর মোছা। এক দল chunk-এর ভাণ্ডারকে অনেক database বলে <strong>collection</strong>, SQL-এর table-এর মতো। Vector বানায় আপনার বাছা embedding model। Database শুধু রাখে আর খোঁজে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>L08-এ embedding model ছিল গুদামের সেই লোক, যে প্রতিটা মালের গায়ে তাকের নম্বর লেখে। Vector database হলো গুদামঘর আর তার খাতা। খাতায় লেখা থাকে কোন নম্বরে কোন মাল, কোন supplier-এর, কবে এসেছে। খাতা আছে বলে সকালে দোকান খুলে পুরো গুদাম নতুন করে গুনতে হয় না। একটা মাল বদলালে এক লাইন বদলায়। আর "শুধু এই supplier-এর মাল" বললে খাতা দেখেই বাছা যায়।</p></div>
+<figure class="visual">
+<p class="visual-title">একটা chunk database-এ যেভাবে থাকে: চারটা ঘর</p>
+<dl class="annotated">
+<dt>id: "sop-12#3"</dt><dd>Chunk-এর নিজের নাম। এটা ধরেই পরে বদলানো বা মোছা হয়। তাই একই chunk-এর id প্রতি বার একই হওয়া চাই।</dd>
+<dt>embedding: [0.02, -0.14, 0.09, …]</dt><dd>Model-এর দেওয়া vector। <code>bge-m3</code>-এ ১,০২৪টা সংখ্যা। খোঁজা হয় শুধু এটা দিয়ে।</dd>
+<dt>document: "Mould খোলার আগে machine বন্ধ করে…"</dt><dd>মূল লেখা। খুঁজে পাওয়ার পর model-এর prompt-এ এটাই যায়।</dd>
+<dt>metadata: {source: "sop-12.md", plant: "gazipur", doc_type: "sop", year: 2026}</dt><dd>Chunk সম্পর্কে ছোট তথ্য (L21)। ছাঁটতে আর উত্তরের সূত্র দেখাতে লাগে।</dd>
+</dl>
+<p class="sim-note">এটা নমুনা, কোনো আসল কারখানার record নয়। ঘরের নাম database ভেদে একটু আলাদা হয়।</p>
+</figure>
+<figure class="visual">
+<p class="visual-title">Memory-র তালিকা কখন আর যথেষ্ট নয়? Chunk-এর সংখ্যা বাড়িয়ে দেখুন।</p>
+<label class="control"><span>Chunk</span><input type="range" id="sz-n" min="0" max="4" step="1" value="0"><output id="sz-n-out">২০০</output></label>
+<label class="control"><span>Vector-এর মাপ</span><select id="sz-d"><option value="1024" selected>১,০২৪ (bge-m3)</option><option value="384">৩৮৪ (ছোট model)</option></select><output></output></label>
+<div class="sheet-wrap"><table class="sheet">
+<tbody>
+<tr><th>শুধু vector রাখতে জায়গা</th><td id="sz-space">০.৮ MB</td></tr>
+<tr><th>সব কয়টা মাপলে প্রতি প্রশ্নে তুলনা</th><td><span id="sz-compare">২০০</span> বার</td></tr>
+<tr><th>জমা না রাখলে প্রতি বার চালু হতে embed</th><td><span id="sz-embed">২০০</span>টা chunk</td></tr>
+</tbody></table></div>
+<p id="sz-verdict" aria-live="polite">এই মাপে memory-র তালিকাতেও খোঁজা চলে। তবু জমা রাখুন: প্রতি বার আবার embed করা অকারণ, আর filter ও id ধরে বদলানো এখনই লাগবে।</p>
+<figcaption>জায়গার হিসাব: chunk × vector-এর মাপ × ৪ byte, কারণ প্রতিটা সংখ্যা সাধারণত ৪ byte নেয়। এটা শুধু vector-এর জায়গা; মূল লেখা আর database-এর নিজের কাঠামো আলাদা। সময়ের কোনো সংখ্যা এখানে নেই, কারণ তা machine আর model-এর উপর নির্ভর করে। নিজেরটা lab-এ মাপবেন।</figcaption>
+</figure>
+<h3>কাছের k-টা সে কীভাবে খোঁজে: হুবহু আর কাছাকাছি</h3>
+<p>খোঁজার কাজটার নাম <strong>nearest neighbour search</strong>: প্রশ্নের vector-এর সবচেয়ে কাছের k-টা vector বের করা। উপায় দুটো। <strong>হুবহু (exact):</strong> প্রতিটা vector-এর সাথে দূরত্ব মেপে সেরা k নেওয়া। <code>minimal.py</code> এটাই করত। <strong>কাছাকাছি (approximate):</strong> database আগে থেকে vector-গুলোকে খোঁজার সুবিধামতো সাজিয়ে রাখে, আর প্রশ্নের সময় শুধু সম্ভাবনাময় অংশটুকু মাপে। এই সাজানো কাঠামোকেও index বলে, আর খোঁজাটার নাম approximate nearest neighbour, ছোট করে <strong>ANN</strong>। গতি অনেক বাড়ে। বিনিময়ে মাঝে মাঝে একটা সত্যিকারের কাছের chunk ফসকায়। শহরে কাছের pharmacy খোঁজার মতো: পুরো শহর মাপেন না, নিজের এলাকাটা দেখেন। সীমানার ঠিক ওপারের দোকানটা হয়তো আরও কাছে ছিল।</p>
+<figure class="visual">
+<p class="visual-title">একটা কারখানার ২০টা chunk-এর জগৎ। প্রশ্ন বেছে নিন, k নাড়ুন, তারপর খোঁজার ধরন বদলান।</p>
+<div class="btn-row" id="nn-asks"><button class="btn" type="button" data-q="cool" aria-pressed="false">ঠান্ডা করার সময়</button><button class="btn" type="button" data-q="lock" aria-pressed="true">Machine lock</button><button class="btn" type="button" data-q="heat" aria-pressed="false">Heater-এর সমস্যা</button></div>
+<div class="out"><p class="out-label">Operator-এর প্রশ্ন</p><p id="nn-ask">Mould বদলের সময় machine lock করতে হয়?</p></div>
+<svg class="diagram vmap" id="nn-svg" viewBox="0 0 400 326" role="img" aria-label="দুই মাত্রার মানচিত্রে ২০টা chunk চার এলাকায়: mould বদল, নিরাপত্তা, QC আর maintenance। প্রশ্নের বিন্দু থেকে একটা বৃত্ত কাছের k-টা chunk ঘিরে রাখে। এলাকা ধরে খুঁজলে শুধু সবচেয়ে কাছের এলাকার পাঁচটা chunk মাপা হয়।">
+<rect class="area" data-a="m" data-name="Mould বদল" data-cx="83" data-cy="96" x="12" y="34" width="170" height="118" rx="10"/><rect class="area" data-a="s" data-name="নিরাপত্তা" data-cx="312" data-cy="90" x="218" y="34" width="170" height="118" rx="10"/><rect class="area" data-a="q" data-name="QC" data-cx="89" data-cy="253" x="12" y="196" width="170" height="118" rx="10"/><rect class="area" data-a="t" data-name="Maintenance" data-cx="299" data-cy="253" x="218" y="196" width="170" height="118" rx="10"/>
+<circle class="ring" id="nn-ring" cx="192" cy="98" r="96"/>
+<circle class="pt" data-a="m" data-n="SOP-১২: mould ঠান্ডা করা" cx="50" cy="70" r="7"/><circle class="pt is-near" data-a="m" data-n="SOP-১২: mould তোলার crane" cx="105" cy="58" r="7"/><circle class="pt" data-a="m" data-n="SOP-১৩: নতুন mould বসানো" cx="72" cy="118" r="7"/><circle class="pt is-near" data-a="m" data-n="SOP-১৩: mould বদলের ধাপ" cx="150" cy="105" r="7"/><circle class="pt" data-a="m" data-n="Manual: mould-এর তাপমাত্রা" cx="36" cy="128" r="7"/>
+<circle class="pt" data-a="s" data-n="নিরাপত্তা: গরম অংশে হাত" cx="290" cy="62" r="7"/><circle class="pt" data-a="s" data-n="নিরাপত্তা: gloves আর চশমা" cx="345" cy="56" r="7"/><circle class="pt" data-a="s" data-n="নিরাপত্তা: জরুরি stop বোতাম" cx="368" cy="108" r="7"/><circle class="pt" data-a="s" data-n="নিরাপত্তা: বিদ্যুতের panel" cx="312" cy="126" r="7"/><circle class="pt is-near" data-a="s" data-n="নিরাপত্তা: mould বদলের সময় machine lock" cx="245" cy="100" r="7"/>
+<circle class="pt" data-a="q" data-n="QC: ওজন মাপা" cx="60" cy="228" r="7"/><circle class="pt" data-a="q" data-n="QC: ফাটল দেখা" cx="118" cy="220" r="7"/><circle class="pt" data-a="q" data-n="QC: রঙের মিল" cx="150" cy="268" r="7"/><circle class="pt" data-a="q" data-n="QC: বাতিল পণ্যের খাতা" cx="82" cy="288" r="7"/><circle class="pt" data-a="q" data-n="QC: নমুনা নেওয়া" cx="34" cy="262" r="7"/>
+<circle class="pt" data-a="t" data-n="Maintenance: তেল বদল" cx="268" cy="224" r="7"/><circle class="pt" data-a="t" data-n="Maintenance: heater পরীক্ষা" cx="330" cy="218" r="7"/><circle class="pt" data-a="t" data-n="Maintenance: সাপ্তাহিক পরিষ্কার" cx="362" cy="272" r="7"/><circle class="pt" data-a="t" data-n="Maintenance: nozzle খোলা" cx="296" cy="292" r="7"/><circle class="pt" data-a="t" data-n="Maintenance: cooling line" cx="240" cy="258" r="7"/>
+<g aria-hidden="true"><text class="soft-text small" x="16" y="26">Mould বদল</text><text class="soft-text small" x="384" y="26" text-anchor="end">নিরাপত্তা</text><text class="soft-text small" x="16" y="188">QC</text><text class="soft-text small" x="384" y="188" text-anchor="end">Maintenance</text></g>
+<path class="ask-mark" id="nn-q" transform="translate(192 98)" d="M0 -11 L11 0 L0 11 L-11 0z"/>
+</svg>
+<label class="control"><span>k (কাছের কয়টা)</span><input type="range" id="nn-k" min="1" max="5" step="1" value="3"><output id="nn-k-out">৩</output></label>
+<div class="btn-row" id="nn-modes"><button class="btn" type="button" data-mode="exact" aria-pressed="true">সব কয়টা মেপে (হুবহু)</button><button class="btn" type="button" data-mode="approx" aria-pressed="false">এলাকা ধরে (কাছাকাছি)</button></div>
+<ol class="near-list" id="nn-list"><li>SOP-১৩: mould বদলের ধাপ <small>দূরত্ব ০.১১</small></li><li>নিরাপত্তা: mould বদলের সময় machine lock <small>দূরত্ব ০.১৩</small></li><li>SOP-১২: mould তোলার crane <small>দূরত্ব ০.২৪</small></li></ol>
+<p id="nn-status" aria-live="polite">সব কয়টা মেপে: ২০টা chunk-এর ২০টার সাথেই তুলনা হলো। ফল হুবহু ঠিক।</p>
+<p class="sim-note">বিন্দুর জায়গা আর দূরত্ব বোঝানোর জন্য বানানো। আসল vector-এ মাত্রা দুটো নয়, শত শত (L08)।</p>
+<figcaption>প্রতিটা গোল বিন্দু একটা chunk, ◆ হলো প্রশ্ন। ভাঙা দাগের বৃত্তের ভেতরে যারা, তারাই কাছের k। "এলাকা ধরে" খুঁজলে ফ্যাকাসে বিন্দুগুলো মাপাই হয় না। "Machine lock" প্রশ্নে k ৩ রেখে ধরন বদলান: যে chunk-এ উত্তর ছিল, ঠিক সেটাই ফসকায়, আর তার চারপাশে লাল দাগ পড়ে। আসল index-এর ভেতরের কৌশল এর চেয়ে অনেক চালাক, আর তা এই course-এ লাগবে না। ধারণাটা একই: সব না মেপে কাছের অংশ মাপা।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>কোন database কখন হুবহু খোঁজে আর কখন কাছাকাছি, তা তার docs-এ লেখা থাকে। <a href="https://github.com/pgvector/pgvector">pgvector-এর README</a> অনুযায়ী index না বানালে সে হুবহু খোঁজে। Index বানালে কাছাকাছি খোঁজে: গতি বাড়ে, কিন্তু সত্যিকারের কাছের সব কয়টা পাওয়ার নিশ্চয়তা থাকে না। <a href="https://docs.trychroma.com/docs/collections/configure">Chroma-র docs</a> অনুযায়ী এক machine-এ চলা Chroma-র collection HNSW নামের একটা index ব্যবহার করে। Code-এ <code>hnsw</code> শব্দটা দেখলে চিনবেন: ওটা একটা ANN index-এর নাম, তার ভেতরের কাজ জানার দরকার নেই। ২০০ chunk-এ সব কয়টা মাপাও computer-এর জন্য ছোট কাজ। তাই lab-এ দুই পথের ফল পাশাপাশি রেখে দেখবেন এক আসে কি না।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা index-এর code-এ চারটা জিনিস দেখুন। এক, database কোথায় জমা হচ্ছে: নির্দিষ্ট একটা folder-এ, নাকি শুধু memory-তে? দুই, id কীভাবে বানানো: প্রতি বার নতুন এলোমেলো id হলে আবার চালালে একই chunk দুই বার ঢোকে। তিন, দূরত্ব কোন নিয়মে মাপা হচ্ছে: Chroma-র default cosine নয়, তাই বলে না দিলে score-এর মানে L20-এর সাথে মেলে না। চার, database ফেরত দেয় <strong>distance</strong>: ছোট মানে কাছে। Cosine-এর বেলায় distance = ১ − similarity। L08 আর L20-এর similarity-র উল্টো দিক, তাই ভুল দিকে সাজানোর ভুল এখানে সহজেই ঢোকে।</p></div>
+</section>
+
+<section>
+<h2>Metadata filter: খোঁজার সময়েই ছাঁটা</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা workshop motorcycle আর গাড়ি, দুটোই সারায়। দুই রকম service note এক index-এ। Motorcycle-এর মালিক জিজ্ঞেস করল: "Engine oil কত কিলোমিটার পর বদলাব?" সেরা ৩টা chunk-এর ২টা এল গাড়ির note থেকে। আরও ভালো embedding model নিলে কি এটা মিটবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="মিটবে? কেন বা কেন নয়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>না। গাড়ি আর motorcycle-এর note-এ লেখা প্রায় এক, শুধু সংখ্যা আলাদা। অর্থ কাছাকাছি, তাই vector-ও কাছাকাছি, আর ভালো model এদের কাছেই বসাবে। "কোন বাহন" অর্থের প্রশ্ন নয়, তথ্যের প্রশ্ন। সমাধান হলো খোঁজার সময় database-কে বলে দেওয়া: শুধু motorcycle-এর chunk-এর মধ্যে খোঁজো।</p></details></div>
+<p><strong>Metadata</strong> হলো chunk-এর সাথে রাখা ছোট তথ্য: কোন ফাইল, কোন ধরনের document, কোন plant বা কোন বাহন, কোন সাল। L21-এ ফাইলের নাম, পাতা আর শিরোনাম chunk-এর গায়ে বসিয়েছেন। আজ lab-এ ফাইল ধরে আরও দুটো label যোগ হবে, document-এর ধরন আর সাল, আর সবগুলো কাজে লাগবে। <strong>Metadata filter</strong> হলো খোঁজার সাথে দেওয়া একটা শর্ত, যেমন <code>vehicle = motorcycle</code>। Database তখন শুধু শর্ত মেলে এমন chunk-এর মধ্য থেকে কাছের k-টা দেয়। শর্তের মান আসে আপনার app থেকে: কে প্রশ্ন করছে, কোন পাতা থেকে করছে। Embedding থেকে আসে না।</p>
+<p>Filter দুই জায়গায় বসানো যায়, আর ফল এক হয় না। Database-এর query-র ভেতরে দিলে সে ছেঁটে তারপর k-টা দেয়। আগে k-টা এনে পরে নিজের code-এ ছাঁটলে হাতে থাকে k-র চেয়ে কম, কখনো শূন্য।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>কাপড়ের দোকানে বললেন, "M size-এর নীল শার্ট দেখান।" এক দোকানি আগে M size-এর তাকে যায়, তারপর সেখান থেকে পাঁচটা নীল শার্ট আনে। আরেক দোকানি পুরো দোকানের সেরা পাঁচটা নীল শার্ট এনে তারপর size দেখে: পাঁচটার একটা M। আপনি পাঁচটা দেখতে চেয়েছিলেন, দেখলেন একটা।</p></div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, তিন ভাবে খোঁজা। বোতাম চেপে দেখুন সেরা ৩-এ কী আসে।</p>
+<div class="out"><p class="out-label">Motorcycle-এর মালিকের প্রশ্ন</p><p>Engine oil কত কিলোমিটার পর বদলাব?</p></div>
+<div class="btn-row" id="mf-modes"><button class="btn" type="button" data-mode="none" aria-pressed="true">Filter ছাড়া</button><button class="btn" type="button" data-mode="db" aria-pressed="false">Database-এ filter</button><button class="btn" type="button" data-mode="code" aria-pressed="false">পরে code-এ filter</button></div>
+<svg class="diagram vmap" id="mf-svg" viewBox="0 0 400 250" role="img" aria-label="দুই মাত্রার মানচিত্রে ১২টা service note: ছয়টা গোল বিন্দু motorcycle-এর, ছয়টা চৌকো বিন্দু গাড়ির। প্রশ্নের সবচেয়ে কাছের তিনটার দুটো গাড়ির note। Database-এ filter দিলে শুধু motorcycle-এর note-এর মধ্যে খোঁজা হয়, আর বৃত্ত বড় হয়ে তিনটা motorcycle-এর note ধরে।">
+<g aria-hidden="true"><text class="soft-text small" x="10" y="240">○ motorcycle-এর note</text><text class="soft-text small" x="170" y="240">□ গাড়ির note</text><text class="soft-text small" x="290" y="240">◆ প্রশ্ন</text></g>
+<circle class="ring" id="mf-ring" cx="200" cy="118" r="44"/>
+<rect class="pt is-miss" data-v="car" data-n="গাড়ি: engine oil বদলের সময়" x="175" y="85" width="14" height="14"/><rect class="pt is-miss" data-v="car" data-n="গাড়ি: oil filter বদল" x="159" y="139" width="14" height="14"/><rect class="pt" data-v="car" data-n="গাড়ি: servicing-এর তালিকা" x="275" y="153" width="14" height="14"/>
+<rect class="pt" data-v="car" data-n="গাড়ি: AC-র gas" x="337" y="189" width="14" height="14"/><rect class="pt" data-v="car" data-n="গাড়ি: tyre-এর হাওয়া" x="23" y="119" width="14" height="14"/><rect class="pt" data-v="car" data-n="গাড়ি: battery" x="361" y="117" width="14" height="14"/>
+<circle class="pt is-near" data-v="bike" data-n="Motorcycle: engine oil বদলের সময়" cx="228" cy="138" r="7"/><circle class="pt" data-v="bike" data-n="Motorcycle: oil-এর grade" cx="256" cy="84" r="7"/><circle class="pt" data-v="bike" data-n="Motorcycle: servicing-এর তালিকা" cx="128" cy="72" r="7"/>
+<circle class="pt" data-v="bike" data-n="Motorcycle: chain টাইট করা" cx="40" cy="44" r="7"/><circle class="pt" data-v="bike" data-n="Motorcycle: brake shoe" cx="62" cy="196" r="7"/><circle class="pt" data-v="bike" data-n="Motorcycle: battery" cx="350" cy="50" r="7"/>
+<path class="ask-mark" d="M200 107 L211 118 L200 129 L189 118z"/>
+</svg>
+<ol class="near-list" id="mf-list"><li>গাড়ি: engine oil বদলের সময় <small>দূরত্ব ০.০৮</small> <span class="verdict--bad">✗ গাড়ির note</span></li><li>Motorcycle: engine oil বদলের সময় <small>দূরত্ব ০.০৯</small> <span class="verdict--good">✓</span></li><li>গাড়ি: oil filter বদল <small>দূরত্ব ০.১১</small> <span class="verdict--bad">✗ গাড়ির note</span></li></ol>
+<p id="mf-status" aria-live="polite">Filter ছাড়া: সেরা ৩-এর ২টা গাড়ির note। Model গাড়ির সংখ্যা পড়ে motorcycle-এর মালিককে উত্তর দেবে।</p>
+<p class="sim-note">বিন্দুর জায়গা আর দূরত্ব বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়।</p>
+<figcaption>গোল বিন্দু motorcycle-এর note, চৌকো বিন্দু গাড়ির। Filter ছাড়া বৃত্তটা ছোট, কিন্তু ভেতরে ভুল বাহন। Database-এ filter দিলে চৌকোগুলো হিসাব থেকে বাদ পড়ে, আর বৃত্ত বড় হয়ে তিনটা ঠিক note ধরে। পরে ছাঁটলে বৃত্ত ছোটই থাকে, আর হাতে থাকে একটা।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>একটা group-এর তিন plant-এর SOP এক index-এ। প্রতিটা chunk-এর metadata-য় আছে <code>plant</code>, <code>doc_type</code> আর <code>year</code>। গাজীপুর plant-এর operator প্রশ্ন করলে app নিজেই filter জুড়ে দেয়। Chroma-য় শর্তটা দেখতে এ রকম:</p>
+<pre class="codeblock"><code>where = {"plant": "gazipur"}
+where = {"$and": [{"plant": "gazipur"}, {"year": {"$gte": 2025}}]}</code></pre>
+<p>প্রথমটা সমান-মিল। দ্বিতীয়টায় দুটো শর্ত: plant মিলবে, আর সাল ২০২৫ বা তার পরে। <a href="https://docs.trychroma.com/docs/querying-collections/metadata-filtering">Chroma-র docs</a> অনুযায়ী metadata-র মান হয় লেখা, সংখ্যা বা হ্যাঁ-না, অথবা এদের তালিকা। লেখার মিল হওয়ার কথা হুবহু অক্ষর ধরে, তাই <code>Gazipur</code> আর <code>gazipur</code>-কে দুটো আলাদা মান ধরে নিন; lab-এ নিজে পরীক্ষা করবেন। Docs-এ বড়-ছোট তুলনার উদাহরণ সংখ্যা দিয়ে। তাই তারিখ দিয়ে তুলনা করতে চাইলে সেটা সংখ্যা হিসেবে রাখুন, যেমন সাল। কে কোন document দেখতে পারবে, তাও filter দিয়েই হয়; তার নিয়ম আসবে L26-এ।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Diff-এ দেখুন filter কোথায় বসেছে: database-এর query-তে (<code>where</code>), নাকি ফল আসার পর Python-এর একটা <code>if</code>-এ। দ্বিতীয়টা দেখলে থামান। Brief-এ লিখুন: "filter database-এর query-তে যাবে, ফল আসার পরে নয়। আর filter-এ একটাও chunk না মিললে খালি তালিকা ফেরত দাও; filter তুলে নিয়ে আবার খুঁজো না।" শেষ কথাটা জরুরি। চুপচাপ filter তুলে নিলে motorcycle-এর মালিক আবার গাড়ির সংখ্যা পায়, আর কেউ টের পায় না।</p></div>
+</section>
+
+<section>
+<h2>কোনটা কখন: Chroma, Qdrant, pgvector</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>তিন client। (ক) একটা workshop: একটা PC, ৩০০টা service note। (খ) একটা online দোকান: পণ্য আর order আগে থেকেই PostgreSQL-এ। (গ) কয়েকটা কারখানার একটা group: কয়েক লাখ পাতা, অনেক বিভাগের লোক একসাথে প্রশ্ন করবে। তিনজনকেই কি একই vector database দেবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="একই? নাকি আলাদা? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>না। (ক)-র জন্য একটা folder-এ চলা database যথেষ্ট, কোনো server চালাতে হয় না। (খ)-র জন্য আগে থেকে থাকা PostgreSQL-এই vector রাখা সহজ। (গ)-র জন্য আলাদা server হিসেবে চলা vector database লাগে। প্রশ্নটা "কোনটা সেরা" নয়। প্রশ্ন তিনটা: কত chunk, কে কে একসাথে ব্যবহার করবে, আর client-এর কী আগে থেকেই আছে।</p></details></div>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>মাল রাখার তিন উপায়। দোকানের পেছনের আলমারি: আজই শুরু করা যায়, কিন্তু চাবি একজনের হাতে। নিজের বড় গুদামে একটা নতুন তাক: পাহারা, খাতা আর লোক আগে থেকেই আছে। আলাদা warehouse: অনেক মাল, অনেক লোক, কিন্তু চালানোর খরচ আর লোক লাগে। মাল কত আর কে কে ঢুকবে, তা দেখে ঠিক হয়।</p></div>
+<figure class="visual">
+<p class="visual-title">তিন client, তিন বাছাই। একটা বেছে নিন।</p>
+<div class="picker">
+<input type="radio" name="l22-client" id="l22-client-a" checked><label for="l22-client-a">Workshop, একটা PC</label>
+<div class="picker-panel"><p><strong>Chroma, একটা folder-এ।</strong> পুরো index থাকে আপনার দেওয়া একটা folder-এ, আর program চালু হলে সেখান থেকে পড়া হয়। কোনো server চালাতে হয় না, কোনো account লাগে না।</p><p><strong>কখন বদলাবেন:</strong> একাধিক program বা অনেক লোক একসাথে একই index ব্যবহার করতে চাইলে, অথবা vector আর এক machine-এর memory-তে না ধরলে।</p></div>
+<input type="radio" name="l22-client" id="l22-client-b"><label for="l22-client-b">দোকান, PostgreSQL আছে</label>
+<div class="picker-panel"><p><strong>pgvector।</strong> পণ্য, order আর vector থাকে একই database-এ। এক query-তেই SQL-এর <code>WHERE</code> (যেমন stock-এ আছে এমন পণ্য) আর কাছের vector, দুটোই চলে। Backup আর অনুমতির পুরনো ব্যবস্থাই কাজ করে।</p><p><strong>কখন নয়:</strong> PostgreSQL আগে থেকে না থাকলে শুধু vector-এর জন্য তা বসানো বাড়তি কাজ।</p></div>
+<input type="radio" name="l22-client" id="l22-client-c"><label for="l22-client-c">অনেক plant, অনেক user</label>
+<div class="picker-panel"><p><strong>আলাদা server হিসেবে চলা vector database, যেমন Qdrant।</strong> সে আলাদা service হিসেবে চলে, আর অনেক app একসাথে তার সাথে কথা বলে। Chroma-ও server হিসেবে চালানো যায়।</p><p><strong>দাম:</strong> একটা server চালু রাখা, update, backup আর নজরদারি। Client-এর IT দল বা আপনার দেখাশোনার চুক্তি লাগে।</p></div>
+</div>
+</figure>
+<figure class="visual">
+<p class="visual-title">তিন database, তাদের নিজের docs অনুযায়ী</p>
+<div class="sheet-wrap"><table class="sheet" style="min-width: 36rem">
+<thead><tr><th></th><th>Chroma</th><th>Qdrant</th><th>pgvector</th></tr></thead>
+<tbody>
+<tr><th>কী</th><td>Vector database; Python program-এর ভেতরেই চলতে পারে</td><td>আলাদা vector database server</td><td>PostgreSQL-এর একটা extension</td></tr>
+<tr><th>Server ছাড়া চলে?</th><td>হ্যাঁ। <code>PersistentClient</code> একটা folder-এ রাখে</td><td>Python client-এর local mode আছে; README-র ভাষায় development, prototyping আর testing-এর জন্য</td><td>না। PostgreSQL নিজেই একটা server</td></tr>
+<tr><th>Windows-এ বসানো</th><td><code>pip</code>-এ Windows-এর তৈরি package আছে</td><td>Server চালানোর সহজ পথ Docker</td><td>Docker image আছে; নইলে Visual Studio দিয়ে build করতে হয়</td></tr>
+<tr><th>Filter</th><td><code>where</code> দিয়ে metadata-র শর্ত</td><td>Payload-এর শর্ত (metadata-কে Qdrant বলে payload)</td><td>SQL-এর <code>WHERE</code>, সাথে JOIN</td></tr>
+<tr><th>বড় হলে</th><td>Server হিসেবে চালানো, অথবা Chroma Cloud</td><td>Local mode থেকে server mode-এ যাওয়া</td><td>PostgreSQL যেভাবে বড় হয়</td></tr>
+</tbody></table></div>
+<figcaption>ডিসেম্বর ২০২৬-এ পড়া: <a href="https://docs.trychroma.com/docs/run-chroma/clients">Chroma-র client-এর পাতা</a>, <a href="https://github.com/qdrant/qdrant-client">Qdrant client-এর README</a>, <a href="https://github.com/pgvector/pgvector">pgvector-এর README</a>। এগুলো দ্রুত বদলায়, তাই কাজের আগে docs দেখে নিন। গতির কোনো তুলনা এখানে নেই: তা data আর machine-এর উপর নির্ভর করে, আর দরকার হলে নিজে মাপতে হয়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>এই course-এর lab-এ Chroma, কারণ আপনার Windows PC-তে এক command-এ বসে আর কোনো server লাগে না। ২০০ chunk আর <code>bge-m3</code>-এ vector-এর জায়গা ১ MB-রও কম (উপরের হিসাব)। P2-র ২০–৫০টা document-এও এটাই চলবে। বদলানোর সংকেত তিনটা। এক, একাধিক app বা অনেক user একসাথে একই index-এ লিখছে আর পড়ছে। দুই, vector আর এক machine-এর memory-তে ধরছে না। তিন, client চায় backup, অনুমতি আর দেখাশোনা তাদের IT দলের চেনা ব্যবস্থায় হোক।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Database-এর নাম আর কারণ brief-এ লিখে দিন। না লিখলে Claude Code নিজের পছন্দে একটা বসায়, কখনো এমন hosted service যার account আর key লাগে। আরেকটা লাইন যোগ করুন: "database-এর সাথে সব কথা এক ফাইলের কয়েকটা function-এ থাকবে।" তাহলে পরে Chroma থেকে অন্য database-এ গেলে বদলায় একটা ফাইল। বাকি code (L23-এর search, L24-এর উত্তর) টেরই পায় না।</p></div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Lab-এ এর কয়েকটা নিজে ধরবেন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>Leaderboard দেখে model ঠিক করা।</td><td>ওই নম্বর আপনার document আর আপনার customer-এর লেখা থেকে আসেনি।</td><td>Model card পড়ে দুই-তিনটা বাছুন, তারপর নিজের ১২–২০টা প্রশ্নে মাপুন।</td></tr>
+<tr><td>Database-কে শুধু লেখা দেওয়া, vector না দেওয়া।</td><td>সে নিজের default model-এ embed করে। Chroma-র default <code>all-MiniLM-L6-v2</code>, একটা ইংরেজি model। কোনো error আসে না।</td><td>নিজের বাছা model-এ embed করে vector সহ দিন। Diff-এ দেখুন <code>embeddings</code> যাচ্ছে কি না।</td></tr>
+<tr><td>Distance-কে similarity ভেবে সাজানো, বা default নিয়ম রেখে দেওয়া।</td><td>ছোট distance মানে কাছে। Chroma-র default cosine নয়।</td><td>Collection বানানোর সময় cosine বলে দিন। একটা চেনা প্রশ্নে ফলের ক্রম নিজে দেখুন।</td></tr>
+<tr><td>Prefix ভুলে যাওয়া, বা প্রশ্ন আর chunk-এ উল্টো prefix দেওয়া।</td><td>যে model prefix দিয়ে train হয়েছে, তার মান কমে। Error আসে না।</td><td>Model card পড়ুন। Code-এ প্রশ্ন আর chunk-এর জন্য আলাদা দুটো function রাখুন।</td></tr>
+<tr><td>Chunk model-এর সর্বোচ্চ input-এর চেয়ে লম্বা।</td><td>শেষ অংশ চুপচাপ বাদ পড়ে। উত্তর ওই অংশে থাকলে chunk আর খুঁজে পাওয়া যায় না।</td><td>Model বাছার সময় chunk-এর মাপ (L21) মিলিয়ে নিন। লম্বা chunk-এর তালিকা print করান।</td></tr>
+<tr><td>Model বদলে পুরনো collection-এ নতুন vector মেশানো।</td><td>মাপ আলাদা হলে error আসে। মাপ এক হলে error-ও আসে না, শুধু ফল এলোমেলো হয়।</td><td>প্রতিটা model-এর আলাদা collection, নামে model-এর নাম।</td></tr>
+<tr><td>আবার index বানানোয় chunk দ্বিগুণ হওয়া, অথবা বদলানো chunk না ঢোকা।</td><td>এলোমেলো id হলে একই chunk দুই বার ঢোকে। Chroma-র <code>add</code> আবার পুরনো id পেলে চুপচাপ উপেক্ষা করে।</td><td>স্থির id দিন। আবার বানানোর সময় collection মুছে নতুন করুন, অথবা upsert করুন (id থাকলে বদলায়, না থাকলে যোগ করে)। শেষে chunk গুনুন।</td></tr>
+<tr><td>আগে k-টা এনে পরে code-এ filter করা।</td><td>হাতে থাকে k-র চেয়ে কম, কখনো শূন্য।</td><td>Filter database-এর query-তে দিন।</td></tr>
+<tr><td>২০০ chunk-এর জন্য শুরুতেই বড় server বা cloud database বসানো।</td><td>চালানোর কাজ বাড়ে, খোঁজার মান একটুও বাড়ে না।</td><td>Folder-এর database দিয়ে শুরু করুন। বদলানোর তিন সংকেত দেখলে তবে সরুন।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> L21-এ বানানো নিজের chunk-গুলো Chroma-য় রাখবেন, দুটো embedding model-এ নিজের বাংলা প্রশ্নের ফল পাশাপাশি দেখবেন, আর metadata filter দিয়ে ফল সরু করবেন।</p>
+<p><a href="L22-embedding-models-and-vector-db-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function list(nodes) { return Array.prototype.slice.call(nodes); }
+  function press(buttons, active) { buttons.forEach(function (button) { button.setAttribute("aria-pressed", String(button === active)); }); }
+  /* Map helpers: where a point sits, every point ordered by distance from the question, and the distance as shown. */
+  function place(point) { return point.tagName === "rect" ? [Number(point.getAttribute("x")) + 7, Number(point.getAttribute("y")) + 7] : [Number(point.getAttribute("cx")), Number(point.getAttribute("cy"))]; }
+  function ranked(points, ask) { return points.map(function (point) { var at = place(point); return { el: point, d: Math.hypot(at[0] - ask[0], at[1] - ask[1]) }; }).sort(function (a, b) { return a.d - b.d; }); }
+  function shown(distance) { return "<small>দূরত্ব " + bn((distance / 400).toFixed(2)) + "</small>"; }
+  function has(rows, point) { return rows.some(function (row) { return row.el === point; }); }
+  function ring(circle, ask, rows) { circle.setAttribute("cx", ask[0]); circle.setAttribute("cy", ask[1]); circle.setAttribute("r", Math.round(rows[rows.length - 1].d)); }
+
+  /* Widget 1: the rank of the right chunk under two models; k decides what counts as found. */
+  var mcK = byId("mc-k"), mcRows = list(byId("mc-rows").children);
+  mcK.addEventListener("input", function () {
+    var k = Number(mcK.value), found = { a: 0, b: 0 }, foundBangla = { a: 0, b: 0 };
+    mcRows.forEach(function (row) {
+      ["a", "b"].forEach(function (model, index) {
+        var rank = Number(row.dataset[model]), ok = rank <= k, cell = row.children[2 + index];
+        cell.textContent = bn(rank) + (ok ? " ✓" : " ✗");
+        cell.className = ok ? "verdict--good" : "verdict--bad";
+        if (ok) { found[model] += 1; if (row.dataset.t === "bn") foundBangla[model] += 1; }
+      });
+    });
+    byId("mc-k-out").textContent = bn(k);
+    byId("mc-total").textContent = "সেরা " + bn(k) + "-এ ঠিক chunk এল: Model ক-তে ৮টার " + bn(found.a) + "টায়, Model খ-তে ৮টার " + bn(found.b) + "টায়। শুধু বাংলা হরফের ৪টা প্রশ্নে: ক " + bn(foundBangla.a) + ", খ " + bn(foundBangla.b) + "।";
+  });
+
+  /* Widget 2: what a list in memory costs as the number of chunks grows. Space is chunks x dimension x 4 bytes. */
+  var SIZES = [200, 2000, 20000, 200000, 2000000], SIZE_NAMES = ["২০০", "২,০০০", "২০,০০০", "২ লাখ", "২০ লাখ"];
+  var NEEDS = [
+    "এই মাপে memory-র তালিকাতেও খোঁজা চলে। তবু জমা রাখুন: প্রতি বার আবার embed করা অকারণ, আর filter ও id ধরে বদলানো এখনই লাগবে।",
+    "প্রতি বার চালু হতে হাজার হাজার chunk আবার embed করা আর চলে না। Disk-এ জমানো index, id ধরে বদল আর filter এখন দরকার।",
+    "একটা folder-এর vector database এই কাজ সামলায়। একটা document বদলালে শুধু তার chunk-গুলো বদলান, পুরোটা নয়।",
+    "Vector এখনো এক machine-এর memory-তে ধরে। কিন্তু সব কয়টা মাপা ধীর হতে থাকে, তাই database-এর ANN index কাজে লাগে।",
+    "শুধু vector-ই কয়েক GB। এখানে লাগে আলাদা server হিসেবে চলা database, ANN index, আর দেখাশোনার লোক।"
+  ];
+  var szN = byId("sz-n"), szD = byId("sz-d");
+  function renderSize() {
+    var step = Number(szN.value), bytes = SIZES[step] * Number(szD.value) * 4;
+    var space = bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + " GB" : (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0) + " MB";
+    byId("sz-n-out").textContent = SIZE_NAMES[step];
+    byId("sz-space").textContent = bn(space);
+    byId("sz-compare").textContent = SIZE_NAMES[step];
+    byId("sz-embed").textContent = SIZE_NAMES[step];
+    byId("sz-verdict").textContent = NEEDS[step];
+  }
+  szN.addEventListener("input", renderSize);
+  szD.addEventListener("change", renderSize);
+
+  /* Widget 3: the k nearest chunks, found by measuring every point or only the points of the nearest area. */
+  var ASKS = { cool: [66, 86, "Mould কতক্ষণ ঠান্ডা করব?"], lock: [192, 98, "Mould বদলের সময় machine lock করতে হয়?"], heat: [322, 236, "Heater গরম হচ্ছে না, কী দেখব?"] };
+  var nnSvg = byId("nn-svg"), nnPoints = list(nnSvg.querySelectorAll(".pt")), nnAreas = list(nnSvg.querySelectorAll(".area"));
+  var nnAskButtons = list(byId("nn-asks").children), nnModeButtons = list(byId("nn-modes").children), nnK = byId("nn-k");
+  var nnState = { ask: "lock", approx: false };
+  function renderNearest() {
+    var ask = ASKS[nnState.ask], k = Number(nnK.value), all = ranked(nnPoints, ask), measured = all, area = null;
+    if (nnState.approx) {
+      area = nnAreas.slice().sort(function (a, b) { return Math.hypot(a.dataset.cx - ask[0], a.dataset.cy - ask[1]) - Math.hypot(b.dataset.cx - ask[0], b.dataset.cy - ask[1]); })[0];
+      measured = all.filter(function (row) { return row.el.dataset.a === area.dataset.a; });
+    }
+    var found = measured.slice(0, k), missed = all.slice(0, k).filter(function (row) { return !has(found, row.el); });
+    nnPoints.forEach(function (point) { point.setAttribute("class", "pt" + (has(found, point) ? " is-near" : has(missed, point) ? " is-miss" : has(measured, point) ? "" : " is-skip")); });
+    nnAreas.forEach(function (box) { box.setAttribute("class", "area" + (box === area ? " is-on" : "")); });
+    byId("nn-q").setAttribute("transform", "translate(" + ask[0] + " " + ask[1] + ")");
+    ring(byId("nn-ring"), ask, found);
+    byId("nn-ask").textContent = ask[2];
+    byId("nn-k-out").textContent = bn(k);
+    byId("nn-list").innerHTML = found.map(function (row) { return "<li>" + row.el.dataset.n + " " + shown(row.d) + "</li>"; }).join("");
+    var status = "সব কয়টা মেপে: ২০টা chunk-এর ২০টার সাথেই তুলনা হলো। ফল হুবহু ঠিক।";
+    if (area) {
+      status = "এলাকা ধরে: শুধু \"" + area.dataset.name + "\" এলাকার ৫টার সাথে তুলনা হলো, বাকি ১৫টা মাপাই হয়নি। ";
+      status += missed.length ? "✗ " + bn(missed.length) + "টা কাছের chunk ফসকেছে: " + missed.map(function (row) { return row.el.dataset.n; }).join("; ") + "।" : "✓ ফল হুবহু খোঁজার সাথে মিলেছে।";
+    }
+    byId("nn-status").textContent = status;
+  }
+  nnAskButtons.forEach(function (button) { button.addEventListener("click", function () { nnState.ask = button.dataset.q; press(nnAskButtons, button); renderNearest(); }); });
+  nnModeButtons.forEach(function (button) { button.addEventListener("click", function () { nnState.approx = button.dataset.mode === "approx"; press(nnModeButtons, button); renderNearest(); }); });
+  nnK.addEventListener("input", renderNearest);
+
+  /* Widget 4: the same question with no filter, a filter inside the database, and a filter applied afterwards in code. */
+  var FILTER_ASK = [200, 118], FILTER_K = 3;
+  var mfPoints = list(byId("mf-svg").querySelectorAll(".pt")), mfButtons = list(byId("mf-modes").children);
+  var FILTER_STATUS = {
+    none: "Filter ছাড়া: সেরা ৩-এর ২টা গাড়ির note। Model গাড়ির সংখ্যা পড়ে motorcycle-এর মালিককে উত্তর দেবে।",
+    db: "Database-এ filter (vehicle = motorcycle): শুধু motorcycle-এর ৬টা note-এর মধ্যে খোঁজা হলো। ✓ ৩টাই ঠিক বাহনের।",
+    code: "পরে code-এ filter: আগে সেরা ৩টা এল, তারপর গাড়ির ২টা বাদ পড়ল। ✗ ৩টা চেয়েছিলেন, হাতে থাকল ১টা।"
+  };
+  function isBike(row) { return row.el.dataset.v === "bike"; }
+  function renderFilter(mode) {
+    var all = ranked(mfPoints, FILTER_ASK), rows = mode === "db" ? all.filter(isBike).slice(0, FILTER_K) : all.slice(0, FILTER_K);
+    mfPoints.forEach(function (point) {
+      var inRows = has(rows, point), isCar = point.dataset.v === "car";
+      point.setAttribute("class", "pt" + (inRows && !isCar ? " is-near" : inRows ? " is-miss" : mode === "db" && isCar ? " is-skip" : ""));
+    });
+    ring(byId("mf-ring"), FILTER_ASK, rows);
+    byId("mf-list").innerHTML = rows.map(function (row) {
+      var mark = isBike(row) ? '<span class="verdict--good">✓</span>' : '<span class="verdict--bad">✗ ' + (mode === "code" ? "পরে বাদ" : "গাড়ির note") + "</span>";
+      return "<li>" + row.el.dataset.n + " " + shown(row.d) + " " + mark + "</li>";
+    }).join("");
+    byId("mf-status").textContent = FILTER_STATUS[mode];
+  }
+  mfButtons.forEach(function (button) { button.addEventListener("click", function () { press(mfButtons, button); renderFilter(button.dataset.mode); }); });
+})();
+</script>
+</body>
+</html>
