@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L20: RAG কী ও কখন লাগে: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L20-what-is-rag-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>RAG কী ও কখন লাগে: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L20</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span>দুই ভাগের দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: নিজের পাঁচটা document-এ সবচেয়ে ছোট RAG</h2>
+<p>প্রথম ভাগে আটটা ধাপ দেখেছেন বানানো সংখ্যায়। এবার একই আট ধাপ চালাবেন নিজের লেখায়, আসল model-এ। Claude Code প্রায় ৩০ লাইনের একটা script লিখবে। এত ছোট রাখার কারণ আছে: পুরোটা নিজে পড়ে ফেলতে পারবেন, আর দেখবেন RAG-এ কোনো জাদু নেই। এই lab থেকে শুরু হচ্ছে <code>lab/rag/</code>, পুরো phase-এর workspace। পরের ছয়টা ধাপ এখানেই একটা করে ফাইল যোগ করবে, আর phase-এর শেষের project এখান থেকেই দাঁড়াবে।</p>
+<dl class="glance">
+<dt>কী তৈরি হবে</dt><dd><code>lab/rag/data/</code>: আপনার নিজের পাঁচটা লেখা। <code>lab/rag/minimal.py</code>: Claude Code-এর লেখা script। <code>lab/rag/notes/L20-with-without.md</code>: আপনার প্রশ্ন আর ফলের ছক।</dd>
+<dt>আগের যা লাগবে</dt><dd>L02-এর পরিবেশ: <code>uv</code>, আর <code>.env</code>-এ <code>ANTHROPIC_API_KEY</code>। L08-এ নামানো embedding model <code>BAAI/bge-m3</code>; আবার নামাতে হবে না। ছোট Claude model-এর ID আছে <code>lab/playground/models.py</code>-তে।</dd>
+<dt>কোথায় কী চলে</dt><dd>Embedding আর খোঁজা চলে নিজের GPU-তে। উত্তর লেখে hosted Claude model। মানে খুঁজে পাওয়া chunk-এর লেখা API-তে যায়। গোপন লেখা রাখার আগে এটা মাথায় রাখুন।</dd>
+<dt>সময়</dt><dd>লেখা জোগাড় ২০–৩০ মিনিট, lab ৪০–৬০ মিনিট।</dd>
+<dt>খরচ</dt><dd>প্রতি বার চালালে দুটো ছোট call: একটা RAG ছাড়া, একটা RAG সহ। পুরো lab-এ ৩০–৪০টা call, খরচ খুব সামান্য থাকার কথা। Script প্রতি call-এর token দেখাবে; <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতার</a> আজকের দাম দিয়ে গুণ করে নিন।</dd>
+<dt>Shell</dt><dd>PowerShell। WSL2 লাগবে না।</dd>
+</dl>
+<figure class="visual">
+<p class="visual-title">কোন জগতের লেখা নেবেন? একটা বেছে নিন। L20 থেকে P2 পর্যন্ত এটাই থাকবে।</p>
+<div class="picker">
+<input type="radio" name="l20-world" id="l20-world-shop" checked><label for="l20-world-shop">দোকান</label>
+<div class="picker-panel"><p><strong>আজকের পাঁচটা লেখা:</strong> return আর refund-এর নিয়ম; delivery-র সময় আর charge; warranty-র শর্ত; payment আর cash on delivery-র নিয়ম; একটা পণ্যের পাতা বা size guide।</p><p><strong>এই সপ্তাহে জমাতে থাকুন:</strong> আরও পণ্যের পাতা, FAQ, পুরো শর্তাবলি, আর table আছে এমন একটা PDF (দামের তালিকা বা size chart)।</p><p><strong>যে রকম প্রশ্ন করবেন:</strong> "খোলা পণ্য কি ফেরত নেন?"</p></div>
+<input type="radio" name="l20-world" id="l20-world-factory"><label for="l20-world-factory">কারখানা</label>
+<div class="picker-panel"><p><strong>আজকের পাঁচটা লেখা:</strong> একটা machine চালু আর বন্ধ করার SOP; mould বা die বদলের SOP; নিরাপত্তার নিয়ম; quality check-এর ধাপ; একটা machine manual-এর সমস্যা আর সমাধানের অংশ।</p><p><strong>এই সপ্তাহে জমাতে থাকুন:</strong> বাকি SOP, পুরো manual-এর PDF, maintenance-এর তালিকা।</p><p><strong>যে রকম প্রশ্ন করবেন:</strong> "Mould বদলের আগে কতক্ষণ অপেক্ষা করতে হবে?"</p></div>
+<input type="radio" name="l20-world" id="l20-world-workshop"><label for="l20-world-workshop">Workshop</label>
+<div class="picker-panel"><p><strong>আজকের পাঁচটা লেখা:</strong> কাজের মজুরির তালিকা; কাজের warranty-র নিয়ম; নিয়মিত servicing-এ কী কী করা হয়; parts আনা আর booking-এর নিয়ম; একটা service note, যেখানে বারবার আসা একটা সমস্যা আর তার সমাধান লেখা।</p><p><strong>এই সপ্তাহে জমাতে থাকুন:</strong> আরও service note, parts-এর দামের পুরো তালিকা, কোনো যন্ত্রের manual-এর PDF।</p><p><strong>যে রকম প্রশ্ন করবেন:</strong> "কাজের পর আবার একই সমস্যা হলে কি আবার মজুরি লাগবে?"</p></div>
+</div>
+<figcaption>নিজের ব্যবসা, চাকরির জায়গা বা চেনা কোনো client-এর জগৎ নিন, যার আসল লেখা হাতে পাবেন। আজ লাগবে শুধু পাঁচটা ছোট লেখা। লম্বা document আর PDF লাগবে L21 থেকে, আর শেষের project-এ লাগবে ২০–৫০টা। সেগুলো এখন থেকেই জমান; কোথায় রাখবেন তা L21 বলবে।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">একবার চালালে terminal-এ যা দেখবেন</p>
+<dl class="annotated">
+<dt>embedding: BAAI/bge-m3 · cuda · chat: …</dt><dd>কোন model কোথায় চলছে। GPU না পেলে script এখানেই থামে।</dd>
+<dt>০.…  work-warranty.md  → যাচ্ছে
+০.…  price-list.md     → যাচ্ছে
+০.…  pickup.md
+০.…  engine-oil.md
+০.…  hours.md</dt><dd>প্রতিটা chunk-এর score, বেশি থেকে কম। "যাচ্ছে" লেখা সেরা k-টা model-এর কাছে যায়। এই তালিকাটাই lab-এর সবচেয়ে দরকারি অংশ।</dd>
+<dt>RAG ছাড়া · গেল: শুধু প্রশ্ন
+উত্তর: …
+input … token · output … token</dt><dd>প্রথম call। কোনো document যায়নি। Model যা বলে, নিজের থেকে বলে।</dd>
+<dt>RAG সহ · গেল: নির্দেশ, ২টা chunk, প্রশ্ন
+উত্তর: …
+input … token · output … token</dt><dd>দ্বিতীয় call। একই model, একই প্রশ্ন। বাড়তি শুধু খুঁজে আনা লেখা।</dd>
+</dl>
+<p class="sim-note">এটা output-এর চেহারার নমুনা, কোনো চালানোর ফল নয়। আপনার script-এর লাইন একটু আলাদা হতে পারে, আর ফাইলের নাম হবে আপনার নিজের। সংখ্যার জায়গায় ফুটকি, কারণ আসল সংখ্যা আসবে আপনার চালানো থেকে।</p>
+</figure>
+<ol class="steps">
+<li><strong>তিনটা অনুমান লিখুন।</strong> (ক) আপনার ছয়টা প্রশ্নের কয়টায় RAG ছাড়া model ঠিক উত্তর দেবে? (খ) যে প্রশ্নের উত্তর কোনো document-এ নেই, সেখানে খোঁজার ধাপ কি খালি হাতে ফিরবে, নাকি কিছু একটা আনবে? (গ) k ২ থেকে ৫ করলে RAG-সহ call-এর input token মোটামুটি কত গুণ হবে?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="(ক) ৬টার ?টা  (খ) খালি নাকি কিছু আনবে?  (গ) ? গুণ"></li>
+<li><strong>পাঁচটা লেখা <code>lab/rag/data/</code>-তে রাখুন।</strong> নিয়মগুলো:
+<ul>
+<li>পাঁচটা ফাইল, <code>.md</code> বা <code>.txt</code>। নাম ইংরেজিতে, ছোট হাতের অক্ষরে, যেমন <code>return-policy.md</code>। প্রথম লাইনে শিরোনাম।</li>
+<li>প্রতিটা ফাইলে একটাই বিষয়, আধা পাতা থেকে এক পাতা। আজ প্রতিটা ফাইল একটা chunk হবে, তাই ছোট রাখুন।</li>
+<li>লেখা আসল হোক: নিজের বা client-এর document থেকে copy করা। অন্তত তিনটা ফাইলে এমন নির্দিষ্ট তথ্য থাকুক, যা বাইরের কেউ জানে না: কত দিন, কত টাকা, কোন ধাপের পরে কোনটা।</li>
+<li>মানুষের নাম, ফোন নম্বর আর ঠিকানা মুছে নিন। Client-এর গোপন লেখা অনুমতি ছাড়া রাখবেন না।</li>
+<li>লেখাগুলো Claude Code-কে দিয়ে লেখাবেন না। Model-এর বানানো লেখায় থাকে model-এর জানা কথাই, তখন "RAG ছাড়া" আর "RAG সহ"-র তফাত দেখা যায় না। হাতে তৈরি document না থাকলে চেনা একটা ব্যবসার নিয়ম নিজে লিখুন, যেমন জানেন।</li>
+</ul></li>
+<li><strong>ছয়টা প্রশ্ন আর তাদের ঠিক উত্তর লিখুন।</strong> ফাইল: <code>lab/rag/notes/L20-with-without.md</code>। প্রতিটা প্রশ্নের পাশে নিজে লিখুন ঠিক উত্তর কী, আর কোন ফাইলে আছে। চালানোর আগে লিখলে পরে মেলানো সৎ থাকে।
+<ul>
+<li>তিনটা প্রশ্ন, যার উত্তর একটা ফাইলে সরাসরি আছে।</li>
+<li>একটা প্রশ্ন, যার উত্তর আছে, কিন্তু প্রশ্নে document-এর শব্দ নেই। অন্য শব্দে লিখুন, অথবা ইংরেজিতে।</li>
+<li>একটা প্রশ্ন, যার বিষয় কাছাকাছি কিন্তু উত্তর কোনো ফাইলে নেই।</li>
+<li>একটা সাধারণ জ্ঞানের প্রশ্ন, যা model এমনিই জানে, যেমন "warranty আর guarantee-র পার্থক্য কী?"</li>
+</ul></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L20 lab করছি। বিষয়: সবচেয়ে ছোট RAG, যা কাজ করে। আগে docs/syllabus/LABS.md পড়ো (PowerShell, uv, .env, আর lab/rag/-এর ছক)। তারপর ছোট একটা plan দেখাও। আমি হ্যাঁ বললে code লেখো।
+
+লক্ষ্য: lab/rag/data/-র লেখাগুলো থেকে প্রশ্নের সাথে সবচেয়ে মেলে এমন কয়েকটা খুঁজে আনা, তারপর একই প্রশ্ন একই model-কে দুই ভাবে করা: শুধু প্রশ্ন (RAG ছাড়া), আর খুঁজে পাওয়া লেখা সহ (RAG সহ)। আমি দেখতে চাই কোন লেখা কত score-এ model-এর কাছে গেল, আর দুই উত্তরে কী তফাত।
+
+ফাইল:
+- বানাবে শুধু lab/rag/minimal.py। আর কোনো ফাইল নয়।
+- পড়বে lab/rag/data/-র সরাসরি ভেতরের সব .md আর .txt ফাইল (UTF-8)। ফাইলগুলো আমি নিজে রেখেছি। এগুলো বদলাবে না, নতুন লেখা বানিয়ে যোগ করবে না। Folder খালি থাকলে থেমে সেটাই বলো।
+- lab/playground/ বা অন্য কোনো lab-এর code বদলাবে না।
+
+minimal.py যা করবে, এই ক্রমে:
+১. প্রতিটা ফাইল পুরোটা একটা chunk। ফাইল ভাঙবে না; chunking পরের ধাপের কাজ।
+২. sentence-transformers দিয়ে BAAI/bge-m3 model-এ, GPU-তে, সব chunk embed করবে। torch.cuda.is_available() False হলে থেমে আমাকে জানাও; চুপচাপ CPU-তে চালিয়ো না। কোনো ফাইল এই model-এর সর্বোচ্চ input-এর চেয়ে লম্বা হলে model চুপচাপ শেষটা কেটে ফেলে। এমন ফাইল পেলে তার নাম সহ সতর্ক করো।
+৩. প্রশ্ন নেবে command line থেকে। একই embedding model দিয়ে প্রশ্ন embed করে প্রতিটা chunk-এর সাথে cosine similarity বের করবে।
+৪. সব chunk-এর score বেশি থেকে কম সাজিয়ে ফাইলের নাম সহ print করবে, আর সেরা k-টার পাশে লিখবে যে এটা model-এর কাছে যাচ্ছে। k-র default ২, --k দিয়ে বদলানো যাবে।
+৫. একই Claude model-এ দুটো call। (ক) শুধু প্রশ্ন। (খ) একটা নির্দেশ, তারপর সেরা k-টা chunk (প্রতিটার আগে ফাইলের নাম), তারপর প্রশ্ন। নির্দেশটা হবে: শুধু দেওয়া তথ্য থেকে উত্তর দাও, কোন ফাইল থেকে নিলে বলো, আর তথ্যে না থাকলে লেখো "এই তথ্য আমার কাছে নেই।" দুই call-এ model আর বাকি সব setting হুবহু এক থাকবে।
+৬. প্রতিটা call-এর আগে print করবে model-এর কাছে ঠিক কী যাচ্ছে, পুরো লেখা। পরে print করবে উত্তর, আর usage থেকে input ও output token।
+৭. শুরুতে এক লাইনে দেখাবে: embedding model, device-এর নাম, আর Claude model-এর ID।
+
+নিয়ম:
+- সবচেয়ে সরল রাখো: কোনো framework নয়, vector database নয়, class নয়, জমিয়ে রাখা নয়। Similarity-র হিসাব numpy দিয়ে। মূল কাজটা প্রায় ৩০ লাইনে ধরার কথা, print-এর লাইন আলাদা। ৬০ লাইন ছাড়ালে থেমে বলো কেন।
+- Embedding model-এর নাম আর Claude model-এর ID ফাইলের উপরে দুটো constant-এ থাকবে। Model ID নাও lab/playground/models.py-র ছোট Claude model থেকে। ওখানে না পেলে আমাকে জিজ্ঞেস করো, অনুমান কোরো না। ওই ফাইল import করলে local model-এর ভারী library load হয়, তাই import কোরো না: ফাইল খুলে ID-টা পড়ে constant-এ লেখো, আর পাশে লেখো কোথা থেকে নিলে।
+- anthropic Python SDK। API-র parameter আর usage-এর ঘরের নাম আন্দাজে লিখবে না: claude-api skill বা Anthropic-এর এখনকার docs দেখে নাও, আর কোন পাতা দেখলে তা বলো। Model উত্তরের আগে ভাবতে পারে, তাই max_tokens এত রাখো যাতে ছোট উত্তর কাটা না পড়ে, আর stop_reason print করো।
+- Key আসবে .env-এর ANTHROPIC_API_KEY থেকে, আগের lab-গুলো যেভাবে নেয়। Key কখনো print করবে না।
+- বাংলা লেখা যেন terminal-এ আর ফাইলে পাঠালে না ভাঙে: output UTF-8-এ যাবে, তা নিশ্চিত করো আর কী করলে বলো।
+- কোনো উত্তর, score বা নমুনা লেখা বানিয়ে বসাবে না। সব আসবে আসল চালানো থেকে।
+- নতুন package লাগলে uv add দিয়ে যোগ করো আর আমাকে বলো। চালানো হবে PowerShell-এ, এভাবে: uv run python lab/rag/minimal.py "প্রশ্ন" --k 2
+
+শেষ মানে: এক command-এ একটা প্রশ্নের জন্য score-এর তালিকা, দুই call-এ যা গেল, দুই উত্তর আর token-এর হিসাব দেখা যায়।
+
+শেষে আমাকে বলো: কীভাবে চালাব, script-এর কোন লাইনগুলো indexing আর কোনগুলো প্রশ্নের সময়ের কাজ, কোন অংশ তুমি চালিয়ে দেখোনি, আর কোন তিনটা জিনিস আমি নিজে হাতে পরীক্ষা করে তোমার কাজ যাচাই করতে পারি।</pre></li>
+<li><strong>পুরো script-টা পড়ুন।</strong> এত ছোট ফাইল আর পাবেন না, তাই লাইন ধরে পড়ুন (L03)। খুঁজে বের করুন: কোন লাইনগুলো ভাগ ১-এর কাজ (ফাইল পড়া, embed করা), আর কোনগুলো ভাগ ২-এর (প্রশ্ন embed, score, সেরা k, prompt, call)। প্রথম ভাগের আট ধাপের প্রতিটা কি খুঁজে পেলেন? আজকের script প্রতি বার চালানোয় ফাইলগুলো আবার embed করে। পাঁচটা ফাইলে এটা ঠিক আছে; index জমিয়ে রাখা L22-এর কাজ।</li>
+<li><strong>ছয়টা প্রশ্ন চালান, ছক ভরুন।</strong> প্রতিটা প্রশ্নের জন্য লিখুন: সেরা chunk কোন ফাইল আর তার score; RAG ছাড়া উত্তর ঠিক, ভুল, নাকি "জানি না"; RAG সহ উত্তর ঠিক, ভুল, নাকি "তথ্য নেই"। তারপর তিনটা জিনিস খেয়াল করুন:
+<ul>
+<li>RAG ছাড়া model কী করল: বানাল, সাধারণ কথা বলল, নাকি স্বীকার করল যে জানে না?</li>
+<li>উত্তর-নেই প্রশ্নে খোঁজার ধাপ তবুও k-টা chunk এনেছে। তাদের score কি অন্য প্রশ্নের সেরা score-এর চেয়ে কম? কতটা কম?</li>
+<li>সাধারণ জ্ঞানের প্রশ্নে RAG-সহ উত্তর কী বলল? "শুধু দেওয়া তথ্য থেকে" নির্দেশের একটা দাম আছে, সেটা এখানে দেখা যায়।</li>
+</ul>
+Terminal-এ বাংলা অক্ষর ভাঙা দেখালে Claude Code-কে বলুন output একটা ফাইলে লিখে দিতে, আর সেটা editor-এ খুলুন।</li>
+<li><strong>একটা জিনিস বদলান।</strong> দুটো প্রশ্ন বেছে নিন, তারপর প্রতিটা <code>--k 1</code> আর <code>--k 5</code> দিয়ে আবার চালান। k = ৫ মানে পাঁচটা ফাইলই যাচ্ছে: এটা প্রথম ভাগের "পুরো document context-এ" পথ। Input token কত গুণ হলো? উত্তর কি বদলাল? k = ১-এ কোনো প্রশ্নে ঠিক ফাইলটা বাদ পড়ল? তিন রকম k-র ফল ছকের নিচে লিখুন। পাঁচটা ছোট ফাইলে সম্ভবত দেখবেন, সবটা পাঠালেও চলে। RAG-এর দরকার আসে লেখা বড় হলে, আর সেই বড় লেখা নিয়েই পরের ছয় ধাপ।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong> নিচের ছকের ছয়টা পরীক্ষা নিজে করুন। Claude "সব ঠিক আছে" বললেও করুন।
+<figure class="visual">
+<p class="visual-title">যাচাইয়ের ছক: কী করবেন, কী হওয়ার কথা</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>পরীক্ষা</th><th>যা হওয়ার কথা</th><th>না হলে কী বোঝায়</th></tr></thead>
+<tbody>
+<tr><td>সেরা chunk-এর ফাইলটা নিজে খুলুন। উত্তরের লাইনটা খুঁজুন।</td><td>RAG-সহ উত্তরের প্রতিটা তথ্য ওই ফাইলে আছে।</td><td>বাইরের তথ্য থাকলে model নিজের থেকে যোগ করেছে। নির্দেশটা দেখুন।</td></tr>
+<tr><td>একটা ফাইলে একটা সংখ্যা বদলান, যেমন ৭ দিন থেকে ১০ দিন। একই প্রশ্ন আবার চালান। তারপর সংখ্যাটা ফিরিয়ে দিন।</td><td>RAG-সহ উত্তর নতুন সংখ্যা বলে। কোনো training লাগেনি।</td><td>উত্তর না বদলালে লেখা ফাইল থেকে আসছে না: কোথাও জমানো আছে বা code-এ বসানো।</td></tr>
+<tr><td>"RAG ছাড়া" call-এর আগে print হওয়া লেখাটা পড়ুন।</td><td>শুধু আপনার প্রশ্ন। কোনো document-এর লাইন নেই।</td><td>তুলনাটাই ভুল: দুই call-এই তথ্য যাচ্ছে।</td></tr>
+<tr><td><code>--k 5</code> দিয়ে চালান।</td><td>পাঁচটা ফাইলই "যাচ্ছে", আর input token k = ২-এর চেয়ে বেশি।</td><td>k আসলে কাজ করছে না।</td></tr>
+<tr><td><code>data/</code>-তে ষষ্ঠ একটা ছোট ফাইল রাখুন, আর তার বিষয়ে একটা প্রশ্ন করুন।</td><td>Code না ছুঁয়েই নতুন ফাইল score-এর তালিকায় আসে।</td><td>ফাইলের নাম code-এ বাঁধা আছে।</td></tr>
+<tr><td>Code পড়ুন: embed করার দুটো জায়গা, import-এর লাইনগুলো, আর key।</td><td>Document আর প্রশ্ন একই model দিয়ে embed হয়। কোনো framework বা vector database-এর import নেই। Key কোথাও print হয় না।</td><td>দুই model হলে score-এর মানে থাকে না।</td></tr>
+</tbody></table></div>
+<figcaption>দ্বিতীয় পরীক্ষাটা সবচেয়ে জরুরি। ওটা নিজের চোখে দেখায় যে model কিছু শেখেনি: সে প্রতি বার পড়ে উত্তর দেয়। ষষ্ঠ ফাইলটা চাইলে রেখে দিন।</figcaption>
+</figure></li>
+<li><strong>ফলটা নিজের ভাষায় লিখুন।</strong> ছকের নিচে তিন লাইন: কোন প্রশ্নগুলোয় RAG লাভ দিল, কোথায় দিল না, আর আপনার এই পাঁচটা ফাইলের জন্য তিন পথের কোনটা ঠিক। ছক সাজাতে Claude Code-এর সাহায্য নিলে বলুন: "আমি যা বলছি শুধু তা দিয়ে ছকটা সাজাও। নিজে থেকে কোনো ফল যোগ কোরো না।"</li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> <code>lab/rag/data/</code>-তে আপনার পাঁচটা লেখা আছে। <code>minimal.py</code> এক command-এ score-এর তালিকা, দুই call-এ যা গেল আর দুই উত্তর দেখায়। ছয়টা প্রশ্নের ছক ভরা, অনুমানের সাথে মেলানো। একটা সংখ্যা বদলে দেখেছেন RAG-সহ উত্তর সেটা ধরে। আর k = ১, ২ আর ৫-এর ফল পাশাপাশি লেখা আছে।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "RAG কী ও কখন লাগে" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। সংজ্ঞা মুখস্থ চেয়ো না, আমার নিজের document থেকে উদাহরণ চাও। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. Model আমার company-র তথ্য জানে না কেন, আর আরও বড় model নিলে কেন মেটে না।
+২. RAG নামের তিন অংশ কী কাজ করে, আর RAG-এ model নিজে বদলায় কি না।
+৩. RAG-এর দুই ভাগ: কোন কাজ আগে একবার হয়, কোন কাজ প্রতিটা প্রশ্নে হয়, আর দুই ভাগের যোগ কোথায়।
+৪. তিন পথ (পুরো document context-এ দেওয়া, RAG, fine-tuning): কোনটা কখন, আর বাছাইয়ের দুটো প্রশ্ন।
+৫. Lab-এ কী দেখলাম: উত্তর document-এ না থাকলে খোঁজার ধাপ কী আনল, k বদলালে কী হলো, আর RAG-এর উত্তর ভুল হলে প্রথমে কী দেখব।
+
+যাচাইয়ের মূল কথা:
+- Model শেখে training-এর public লেখা থেকে, একটা তারিখ পর্যন্ত। Company-র ভেতরের লেখা সেখানে ছিল না। অভাবটা তথ্যের, বুদ্ধির নয়, তাই বড় model-এ মেটে না।
+- Retrieval: প্রশ্নের সাথে অর্থে মেলে এমন লেখা খুঁজে আনা (embedding আর cosine similarity)। Augmented: সেই লেখা prompt-এ বসানো (grounding)। Generation: model তা পড়ে উত্তর লেখে। Model-এর parameter বদলায় না; document সরালে উত্তরও হারায়।
+- Indexing আগে, একবার: document জোগাড়, chunk করা, embed করা, index-এ জমা। প্রশ্নের সময়, প্রতি বার: প্রশ্ন embed, কাছের k-টা chunk খুঁজে আনা, prompt বানানো, উত্তর লেখানো। দুই ভাগের যোগ index। Document আর প্রশ্ন একই embedding model-এ যেতে হয়।
+- প্রথম প্রশ্ন: অভাব তথ্যের, নাকি আচরণের। আচরণের হলে আগে prompt আর উদাহরণ, তাতেও না হলে fine-tuning। তথ্যের হলে দ্বিতীয় প্রশ্ন: পুরোটা এক prompt-এ আরামে ধরে কি না (window, খরচ, সময়)। ধরলে পুরোটা context-এ, caching সহ। না ধরলে RAG। তথ্য জানাতে fine-tuning ভরসার পথ নয়।
+- খোঁজার ধাপ সব সময় কাছের k-টা আনে, উত্তর না থাকলেও; তখন score সাধারণত কম থাকে, আর prompt-এ "তথ্য নেই" বলার অনুমতি লাগে। k বাড়ালে input token বাড়ে; সব ফাইল পাঠানো মানে পুরো document context-এ দেওয়া। উত্তর ভুল হলে আগে দেখতে হয় কোন chunk গিয়েছিল।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>RAG চালু করার পর model-এর parameter কি বদলায়? Index থেকে একটা document সরালে কী হয়?</summary><p>বদলায় না। Model যেমন ছিল তেমনই থাকে; লেখাটা প্রতি প্রশ্নে prompt-এ যায়। Document সরালে পরের প্রশ্ন থেকেই সেই তথ্য আর উত্তরে আসে না, কারণ model তা কখনো শেখেনি।</p></details></li>
+<li><details class="ask"><summary>Index-এ ১০,০০০ chunk আছে। একটা প্রশ্ন এল। এই মুহূর্তে কয়টা লেখা embed হয়?</summary><p>একটা: শুধু প্রশ্নটা। ১০,০০০ chunk আগেই embed হয়ে index-এ জমা আছে। প্রশ্নের vector-এর সাথে জমানো vector-গুলোর তুলনা হয়।</p></details></li>
+<li><details class="ask"><summary>Client বলল: "আমাদের ৪ পাতার ছুটির নীতিমালা থেকে কর্মীদের প্রশ্নের উত্তর দেবে এমন bot চাই। RAG দিয়ে বানান।" কী বলবেন?</summary><p>৪ পাতা এক prompt-এ আরামে ধরে। পুরোটা system prompt-এ বসিয়ে দেওয়াই ঠিক পথ, prompt caching সহ। RAG এখানে বাড়তি যন্ত্র আর বাড়তি ভুলের জায়গা। নীতিমালা কয়েকশ পাতায় গেলে তখন আবার ভাববেন।</p></details></li>
+<li><details class="ask"><summary>আরেক client: "Model-কে আমাদের ২,০০০ পাতার manual দিয়ে fine-tune করে দিন, যাতে সে সব জানে।" সমস্যা কোথায়?</summary><p>এখানে অভাব তথ্যের, আর তথ্য জানানোর জন্য fine-tuning ভরসার পথ নয়। Manual বদলালে আবার train করতে হবে, model তবুও বানিয়ে বলতে পারে, আর উত্তরের সূত্র দেখানো যায় না। ২,০০০ পাতার জন্য পথ হলো RAG।</p></details></li>
+<li><details class="ask"><summary>আপনার RAG একটা প্রশ্নে ভুল উত্তর দিল। প্রথমে কী দেখবেন, আর কোন দুটো সম্ভাবনা আলাদা করবেন?</summary><p>প্রথমে দেখবেন কোন chunk কত score-এ model-এর কাছে গিয়েছিল। ঠিক chunk যায়নি: সমস্যা খোঁজার ধাপে, prompt বদলে লাভ নেই। ঠিক chunk গিয়েছিল, তবু ভুল: সমস্যা prompt বা model-এর পড়ায়।</p></details></li>
+<li><details class="ask"><summary>প্রশ্নের উত্তর কোনো document-এ নেই। খোঁজার ধাপ কী করে, আর model যেন না বানায় তার জন্য আজকের lab-এ কী ছিল?</summary><p>সে তবুও সবচেয়ে কাছের k-টা chunk আনে, কারণ "কাছের" সব সময়ই কিছু একটা থাকে। Score সাধারণত কম হয়। Lab-এর নির্দেশে লেখা ছিল: তথ্যে না থাকলে "এই তথ্য আমার কাছে নেই" বলো (L12-এর "জানি না"-র অনুমতি)। এটা আরও ভালো করার উপায় L24-এ।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য। আগে নিজেকে দুটো প্রশ্ন করুন: অভাবটা তথ্যের, নাকি আচরণের? তথ্যের হলে, পুরোটা এক prompt-এ আরামে ধরে?</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কী করব</th></tr></thead>
+<tbody>
+<tr><td>Model company-র নিজের তথ্যে ভুল বা বানানো উত্তর দিচ্ছে</td><td>তথ্য দিন। বড় model বা "ভুল বলবে না" লেখা কাজ করে না।</td></tr>
+<tr><td>লেখা অল্প, window-এ আরামে ধরে</td><td>আগে token গুনুন। তারপর পুরোটা prompt-এ দিন, prompt caching সহ (L18)।</td></tr>
+<tr><td>লেখা অনেক, বা প্রতি প্রশ্নে পুরোটা পাঠানো পোষায় না</td><td>RAG।</td></tr>
+<tr><td>তথ্য ঘনঘন বদলায়</td><td>Context বা RAG। Fine-tuning নয়।</td></tr>
+<tr><td>উত্তরের সাথে সূত্র দেখাতে হবে</td><td>RAG: কোন chunk থেকে উত্তর এল তা রাখুন (L24)।</td></tr>
+<tr><td>বদলাতে হবে লেখার ধরন, format বা সরু একটা কাজের দক্ষতা</td><td>আগে prompt আর উদাহরণ। তাতেও না হলে fine-tuning (সপ্তাহ ২১)।</td></tr>
+<tr><td>প্রশ্নটা ছকের হিসাব: মোট বিক্রি, কয়টা order</td><td>RAG নয়। Database-এ query (L27)।</td></tr>
+<tr><td>RAG-এর উত্তর ভুল</td><td>আগে দেখুন কোন chunk গিয়েছিল। ঠিক chunk যায়নি: খোঁজার সমস্যা। গিয়েছিল: prompt বা model-এর সমস্যা (L25)।</td></tr>
+<tr><td>Embedding model বদলালাম</td><td>পুরো index নতুন করে বানান।</td></tr>
+<tr><td>Client বলছে "model-কে আমাদের data দিয়ে train করুন"</td><td>জিজ্ঞেস করুন: তথ্য জানাতে চান, নাকি ধরন বদলাতে চান?</td></tr>
+<tr><td>Claude Code RAG বানাচ্ছে</td><td>চান: indexing আর প্রশ্নের code আলাদা, একটাই embedding model, প্রতি প্রশ্নে chunk আর score-এর print।</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপের lab থেকে একটা post বানাতে পারেন:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> একটা চালানোর terminal-এর screenshot: score-এর তালিকা, তার নিচে একই প্রশ্নের দুই উত্তর, RAG ছাড়া আর RAG সহ। Document client-এর হলে আগে অনুমতি নিন, আর গোপন তথ্য ঢেকে দিন।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> আপনার ছয় প্রশ্নের গোনা: কয়টায় RAG ছাড়া ভুল বা "জানি না", কয়টায় RAG সহ ঠিক। সাথে যে জিনিসটা অবাক করল। যেমন: উত্তর না থাকলেও খোঁজার ধাপ কিছু একটা আনে; অথবা পাঁচটা ফাইলে সবটা পাঠালেও চলত। যে অনুমান মেলেনি, সেটা লিখলে post আরও কাজের হয়। কোন দুটো model ব্যবহার করেছেন তাও লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "৩০ লাইনের একটা script-এ নিজের পাঁচটা document-এর উপর RAG বানালাম। একই প্রশ্ন RAG ছাড়া আর RAG সহ করে দেখলাম কী বদলায়।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I built the smallest RAG that works, about 30 lines, on five of my own documents, then asked the same questions with and without it."</li>
+</ul>
+<p>যা বানিয়েছেন আর নিজের terminal-এ দেখেছেন, শুধু তা-ই লিখুন। Post-টার কথা <code>content/log.md</code>-তে টুকে রাখুন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L21, Document প্রস্তুতি ও chunking।</strong> এগোনোর আগে দেখে নিন: <code>minimal.py</code> চলছে, যাচাইয়ের ছয়টা পরীক্ষা মিলেছে, ছয় প্রশ্নের ছক লেখা আছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন। L21-এর জন্য একটা লম্বা document আর table সহ একটা PDF হাতের কাছে রাখুন।</p>
+<p><a href="L21-documents-and-chunking-1.html">L21-এ যান</a></p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>

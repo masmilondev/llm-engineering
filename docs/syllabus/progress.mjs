@@ -53,7 +53,7 @@ export default {
     { id: "L19", phase: 2, week: 5, depth: "concept", status: "written", file: "lessons/L19-image-and-pdf-input.html", slug: "image-and-pdf-input", title: "ছবি ও PDF input" },
     { id: "P1", phase: 2, week: 5, depth: "deep", status: "written", file: "lessons/P1-project-extraction-tool.html", slug: "project-extraction-tool", title: "Project: লেখা থেকে তথ্য বের করার tool" },
 
-    { id: "L20", phase: 3, week: 6, depth: "deep", status: "pending", file: "", slug: "what-is-rag", title: "RAG কী ও কখন লাগে" },
+    { id: "L20", phase: 3, week: 6, depth: "deep", status: "written", file: "lessons/L20-what-is-rag-1.html", slug: "what-is-rag", title: "RAG কী ও কখন লাগে" },
     { id: "L21", phase: 3, week: 6, depth: "deep", status: "pending", file: "", slug: "documents-and-chunking", title: "Document প্রস্তুতি ও chunking" },
     { id: "L22", phase: 3, week: 6, depth: "deep", status: "pending", file: "", slug: "embedding-models-and-vector-db", title: "Embedding model ও vector database" },
     { id: "L23", phase: 3, week: 7, depth: "deep", status: "pending", file: "", slug: "hybrid-search-and-reranking", title: "ভালো retrieval: hybrid search ও reranking" },

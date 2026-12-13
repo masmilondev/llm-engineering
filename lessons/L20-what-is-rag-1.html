@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L20: RAG কী ও কখন লাগে</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L20 only: the two modes of the closed-room drawing, the pipeline stepper's node states and panel, and number inputs in the calculator. */
+.diagram .small { font-size: 13px; }
+.diagram .vault { stroke-dasharray: 6 5; }
+.wall .rag-only { display: none; }
+.wall.is-rag .rag-only { display: inline; }
+.wall.is-rag .plain-only { display: none; }
+.wall.is-rag .hit rect { fill: var(--next); stroke: var(--next); }
+.wall.is-rag .hit text { fill: var(--panel); }
+.pipe g[data-step] { cursor: pointer; }
+.pipe .is-on rect { fill: var(--next); stroke: var(--next); }
+.pipe .is-on text { fill: var(--panel); }
+.pipe .is-done rect { stroke: var(--done); stroke-width: 3; }
+.step-panel { margin-top: 0.8rem; padding: 0.8rem 1rem; border-left: 4px solid var(--next); border-radius: 0 var(--radius) var(--radius) 0; background: var(--surface); }
+.step-panel > :first-child { margin-top: 0; }
+.step-panel .codeblock { background: var(--panel); }
+.step-panel .hbars > li { grid-template-columns: minmax(8.6rem, max-content) 1fr max-content; }
+.control input[type="number"] { width: 8rem; }
+.control > span { min-width: 5.4rem; }
+#cx-bars .hbar-label { min-width: 7.2rem; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>RAG কী ও কখন লাগে</h1>
+<p class="lesson-meta"><span>L20</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model আপনার company-র নিজের লেখা জানে না। RAG এই ফাঁক ভরে: প্রশ্নের সময় আপনার document থেকে দরকারি অংশ খুঁজে এনে prompt-এ বসায়। শিখবেন RAG-এর দুই ভাগ (আগে indexing, প্রশ্নের সময় খুঁজে এনে উত্তর লেখা), আর তিন পথের বাছাই: RAG, পুরো document context-এ দেওয়া, নাকি fine-tuning।</dd>
+<dt>কেন দরকার</dt><dd>Company-র জন্য AI বানাতে গেলে প্রথম চাওয়াটা প্রায় সব সময় এক: "আমাদের নিজের কাগজপত্র থেকে উত্তর দিক।" সপ্তাহ ৬–৯-এর প্রতিটা ধাপ আজকের ছবির একটা করে অংশ ভালো করে। আর কখন RAG লাগে না, তা জানলে অদরকারি system বানানো থেকে বাঁচবেন।</dd>
+<dt>কোথায় লাগে</dt><dd>কারখানায় operator আর maintenance দল SOP আর machine manual থেকে উত্তর পায়, পাতা ওল্টাতে হয় না। বীমা আর bank-এর call centre-এ কর্মী policy-র কাগজ থেকে সূত্র সহ উত্তর পায়। দোকানে support bot return, delivery আর warranty-র নিয়ম থেকে উত্তর দেয়।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual চালাতে ৩০–৪০ মিনিট। পরের ভাগে document জোগাড় আর lab মিলিয়ে ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>খুব সামান্য। Embedding চলবে নিজের GPU-তে, তাতে খরচ নেই। উত্তর লিখবে ছোট একটা Claude model: ৩০–৪০টা ছোট call। কত token গেল তা script নিজেই দেখাবে।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>P1 থেকে: আপনার extraction tool valid JSON দিচ্ছিল, schema-র নিয়মও মানছিল। তবু ২০টা নমুনার সঠিক উত্তর আগে নিজে লিখে (উত্তরপত্র) তার সাথে মেলাতে হলো কেন?</summary>
+<p>Valid মানে ছাঁচ মিলেছে। তথ্য ঠিক কি না, তা আলাদা প্রশ্ন: ভুল ধরন বা ভুল সংখ্যাও valid JSON-এ বসে যায়, আর কিছু লেখা সব পাহারা পার হয়েও ভুল থাকে। উত্তরপত্রের সাথে না মেলালে সেই ভুল কেউ টের পেত না। আজও একই অভ্যাস লাগবে: উত্তর গোছানো হলেই ঠিক নয়, কোন লেখা থেকে এল তা খুলে দেখতে হয়।</p></details>
+<details class="ask"><summary>L18 থেকে: আপনার bot প্রতিটা প্রশ্নের সাথে একই ৪০,০০০ token-এর নিয়ম আর পণ্যের তালিকা পাঠায়। এই একই লেখার খরচ কমানোর উপায় কী, আর তার শর্ত কী?</summary>
+<p>Prompt caching। Request-এর যে শুরুটা হুবহু একই থাকে, API সেটা অল্প সময়ের জন্য জমা রাখে, আর পরের call-এ ওই অংশের দাম অনেক কম নেয়। শর্ত দুটো: শুরুটা এক অক্ষরও বদলাবে না, আর call-গুলো কাছাকাছি সময়ে আসবে। আজ "পুরো document prompt-এ দেওয়া" পথে এটা আবার কাজে লাগবে।</p></details>
+<details class="ask"><summary>L08 থেকে: Customer লিখল "mobile charging cable", অথচ পণ্যের নাম "ফোনের charger"। একটা শব্দও মেলেনি। তবু search এটা খুঁজে পেল কীভাবে?</summary>
+<p>Embedding দিয়ে। দুটো লেখাই vector হয়, আর কাছাকাছি অর্থের লেখার vector কাছাকাছি পড়ে। মিল মাপা হয় cosine similarity দিয়ে। আজকের RAG-এর "খুঁজে আনা" ধাপটা হুবহু এই কাজ।</p></details>
+</section>
+
+<section>
+<h2>সমস্যা: model আপনার data জানে না</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা plastic কারখানার operator model-কে জিজ্ঞেস করল: "আমাদের ৩ নম্বর injection machine-এ mould বদলের আগে কতক্ষণ ঠান্ডা হতে দিতে হবে?" Model এই কারখানার SOP কখনো দেখেনি। সে কী করবে? আর সবচেয়ে বড়, সবচেয়ে দামি model নিলে কি সমস্যাটা মিটবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="Model কী করবে? বড় model-এ মিটবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>সে হয় একটা সাধারণ, শুনতে ঠিক উত্তর দেবে, নয়তো বলবে এই কারখানার নিয়ম তার জানা নেই। কোনোটাই operator-এর কাজে লাগে না, আর প্রথমটা বিপজ্জনক। বড় model-এও মিটবে না, কারণ সে-ও এই SOP দেখেনি। অভাবটা বুদ্ধির নয়, তথ্যের।</p></details>
+</div>
+<p>Model শেখে training-এর লেখা থেকে: মূলত public লেখা, একটা তারিখ পর্যন্ত (L12-এর knowledge cutoff)। আপনার কারখানার SOP, দোকানের return policy বা workshop-এর মজুরির তালিকা সেখানে ছিল না। L12-এ এর প্রতিকারও দেখেছেন: দরকারি তথ্য prompt-এ জুড়ে দেওয়া, যার নাম grounding। সেখানে তথ্য ছিল চার লাইন, তাই হাতে বসানো গেছে। কিন্তু কারখানার SOP ৮০টা, manual ৬০০ পাতা। প্রতিটা প্রশ্নে কোন অংশটা লাগবে, তা হাতে বেছে দেওয়ার লোক নেই।</p>
+<p>এই বাছাইটা code দিয়ে করার নাম <strong>RAG</strong> (retrieval-augmented generation): উত্তর লেখার আগে নিজের document থেকে দরকারি অংশ খুঁজে এনে prompt-এ বসানো। নতুন কিছু শিখতে হচ্ছে না। খোঁজার কাজটা L08-এর, জুড়ে দেওয়ার কাজটা L12-এর। RAG এই দুটোকে এক সুতোয় গাঁথে।</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>নতুন কর্মচারীর প্রথম দিন। লোকটা মেধাবী, অনেক পড়াশোনা করা। কিন্তু আপনার কারখানার নিয়ম সে জানে না, কারণ ওগুলো কোনো বইয়ে ছিল না। তাকে আরও মেধাবী করে লাভ নেই। লাভ হয় যখন প্রতিটা প্রশ্নের সময় কেউ ঠিক ফাইলটা তার সামনে খুলে দেয়। সে পড়ে, তারপর উত্তর দেয়। RAG হলো ওই ফাইল খুলে দেওয়ার লোক।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্ন, দুই অবস্থা। বোতাম চেপে দেখুন model-এর সামনে কী পৌঁছায়।</p>
+<svg class="diagram wall" id="wl-svg" style="max-width: 30rem; margin-inline: auto" viewBox="0 0 400 262" role="img" aria-label="বাঁয়ে উপরে operator-এর প্রশ্ন, নিচে chat model। ডানে ভাঙা দাগের ঘরে company-র ভেতরের চারটা document, যা model কখনো দেখেনি। RAG ছাড়া শুধু প্রশ্ন model-এর কাছে যায়। RAG সহ প্রশ্ন দিয়ে ঘর থেকে SOP-১২-র অংশ খুঁজে আনা হয়, সেটা prompt-এ বসে, তারপর model-এর কাছে যায়।">
+<rect class="node" x="8" y="8" width="150" height="42" rx="21"/><text x="83" y="34" text-anchor="middle">Operator-এর প্রশ্ন</text>
+<rect class="node" x="8" y="192" width="150" height="62" rx="6"/><text x="83" y="218" text-anchor="middle">Chat model</text><text class="soft-text small" x="83" y="238" text-anchor="middle">public লেখা থেকে শেখা</text>
+<rect class="node vault" x="236" y="8" width="156" height="246" rx="6"/><text x="314" y="30" text-anchor="middle">Company-র ভেতরে</text><text class="soft-text small" x="314" y="48" text-anchor="middle">model কখনো দেখেনি</text>
+<g class="hit"><rect class="node" x="248" y="62" width="132" height="36" rx="4"/><text class="small" x="314" y="84" text-anchor="middle">SOP-১২: mould বদল</text></g>
+<rect class="node" x="248" y="108" width="132" height="36" rx="4"/><text class="small" x="314" y="130" text-anchor="middle">Machine manual</text>
+<rect class="node" x="248" y="154" width="132" height="36" rx="4"/><text class="small" x="314" y="176" text-anchor="middle">QC-র নিয়ম</text>
+<rect class="node" x="248" y="200" width="132" height="36" rx="4"/><text class="small" x="314" y="222" text-anchor="middle">Shift-এর তালিকা</text>
+<g class="plain-only"><path class="accent-line" d="M83 50 V188 m-6 -8 l6 8 l6 -8"/><text class="soft-text small" x="94" y="124">শুধু প্রশ্ন যায়</text></g>
+<g class="rag-only"><path class="accent-line" d="M158 29 H212 V76 H244 m-8 -6 l8 6 l-8 6"/><text class="soft-text small" x="164" y="21">১. খোঁজা</text>
+<rect class="accent" x="8" y="98" width="150" height="46" rx="6"/><text class="on-accent" x="83" y="117" text-anchor="middle">Prompt</text><text class="on-accent small" x="83" y="135" text-anchor="middle">প্রশ্ন + SOP-র অংশ</text>
+<path class="accent-line" d="M248 90 H224 V121 H162 m8 -6 l-8 6 l8 6"/><text class="soft-text small" x="166" y="140">২. বসানো</text>
+<path class="accent-line" d="M83 50 V94 m-6 -8 l6 8 l6 -8"/><path class="accent-line" d="M83 144 V188 m-6 -8 l6 8 l6 -8"/><text class="soft-text small" x="94" y="172">৩. লেখা</text></g>
+</svg>
+<div class="btn-row" id="wl-modes"><button class="btn" type="button" data-mode="plain" aria-pressed="true">RAG ছাড়া</button><button class="btn" type="button" data-mode="rag" aria-pressed="false">RAG সহ</button></div>
+<div class="out"><p class="out-label">Model-এর কাছে যা গেল</p><p id="wl-sent">আমাদের ৩ নম্বর injection machine-এ mould বদলের আগে কতক্ষণ ঠান্ডা হতে দিতে হবে?</p></div>
+<div class="out"><p class="out-label">উদাহরণ উত্তর</p><p id="wl-answer">Mould বদলের আগে সাধারণত ৩০ থেকে ৪৫ মিনিট ঠান্ডা হতে দেওয়া ভালো। নিশ্চিত হতে machine-এর manual দেখে নিন।</p></div>
+<p class="verdict--bad" id="wl-verdict" aria-live="polite">✗ শুনতে ঠিক, কিন্তু এটা এই কারখানার নিয়ম নয়। SOP-তে অন্য কথা লেখা।</p>
+<p class="sim-note">SOP-র লাইন আর দুটো উত্তরই বোঝানোর জন্য বানানো, কোনো model-এর মাপা উত্তর নয়। আসল model কী বলে তা দেখবেন lab-এ।</p>
+<figcaption>ভাঙা দাগের ঘরটা company-র ভেতরের লেখা। Model-এর training সেখানে পৌঁছায়নি। RAG-এও model ঘরে ঢোকে না: প্রতি প্রশ্নে code ঘর থেকে একটা টুকরো বের করে prompt-এ বসায়। Model নিজে একটুও বদলায় না।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">নামের তিন শব্দ, তিনটা কাজ</p>
+<ol class="flow">
+<li>Retrieval<span class="flow-who">খুঁজে আনা। প্রশ্নের সাথে অর্থে মেলে এমন লেখা বের করা: L08-এর কাছের vector খোঁজা।</span></li>
+<li>Augmented<span class="flow-who">জুড়ে দেওয়া। সেই লেখা prompt-এ বসানো: L12-এর grounding।</span></li>
+<li>Generation<span class="flow-who">লেখা। Model ওই লেখা পড়ে উত্তর দেয়।</span></li>
+</ol>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন কারখানায় ৮০টা SOP, প্রতিটা গড়ে ৩ পাতা: মোট ২৪০ পাতা। Operator-এর প্রশ্নের উত্তর আছে SOP-১২-র এক লাইনে। RAG প্রশ্নের সাথে মেলে এমন তিন-চারটা টুকরো তুলে আনে, সব মিলিয়ে আধা পাতার মতো। Model ২৪০ পাতা পড়ে না, পড়ে ওই আধা পাতা। পরের সপ্তাহে SOP-১২ বদলালে শুধু ওই ফাইলটা নতুন করে জমা দিতে হয়। Model-কে কিছু শেখাতে হয় না, কারণ সে কখনো কিছু শেখেইনি: প্রতি বার পড়ে উত্তর দেয়।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code নিজেই এভাবে কাজ করে। সে আপনার repo-র উপর train হয়নি। প্রশ্ন করলে সে আগে file খোঁজে আর পড়ে, তারপর উত্তর লেখে: খুঁজে আনা, জুড়ে দেওয়া, লেখা। তাই brief-এ file-এর path দিলে আপনি তার খোঁজার ধাপটা সহজ করে দেন (L04)। আর নিজে AI feature বানানোর সময় brief-এ একটা প্রশ্নের উত্তর লিখে দিন: "উত্তরের তথ্য কোথা থেকে আসবে?" উত্তর যদি হয় "model তো জানেই", থামুন। Company-র নিজের তথ্য model জানে না।</p>
+</div>
+</section>
+
+<section>
+<h2>RAG-এর দুই ভাগ: আগে indexing, প্রশ্নের সময় খোঁজা আর লেখা</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>একটা workshop-এর ৫০০টা document নিয়ে RAG বানালেন। দিনে ২০০টা প্রশ্ন আসে। প্রতিটা প্রশ্নের সময় কি ৫০০টা document আবার embed করতে হয়? হ্যাঁ বা না, সাথে একটা কারণ লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="হ্যাঁ নাকি না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>না। Document embed হয় আগে, একবার, আর vector-গুলো জমা থাকে। প্রশ্নের সময় embed হয় শুধু প্রশ্নটা: এক লাইন লেখা। তারপর জমানো vector-এর সাথে তুলনা। এই কারণেই RAG-এর দুই ভাগ আলাদা, আর এই কারণেই উত্তর দ্রুত আসে।</p></details>
+</div>
+<p>RAG-এর কাজ দুই সময়ে হয়:</p>
+<ul>
+<li><strong>ভাগ ১, indexing (আগে, একবার):</strong> document জোগাড় করা, ছোট টুকরোয় ভাঙা, প্রতিটা টুকরো embed করা, আর vector-গুলো মূল লেখার সাথে জমা রাখা। একেকটা টুকরোর নাম <strong>chunk</strong>। জমানো ভাণ্ডারটার নাম <strong>index</strong>।</li>
+<li><strong>ভাগ ২, প্রশ্নের সময় (প্রতিটা প্রশ্নে):</strong> প্রশ্ন embed করা, index থেকে সবচেয়ে কাছের কয়েকটা chunk খুঁজে আনা (<strong>retrieve</strong>; কয়টা আনা হবে, সেই সংখ্যাকে বলে k), সেগুলো আর প্রশ্ন মিলিয়ে prompt বানানো, আর model-কে দিয়ে উত্তর লেখানো (<strong>generate</strong>)।</li>
+</ul>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>Spare parts-এর দোকান। নতুন মাল এলে কর্মচারী একবার সব তাকে সাজায়, আর খাতায় লেখে কোন parts কোন তাকে। এটা আগের কাজ। Customer এলে সে খাতা দেখে ঠিক তাক থেকে দুটো parts এনে mechanic-এর সামনে রাখে। Mechanic দেখে বলে দেয় কোনটা লাগবে। প্রতিটা customer-এর জন্য গুদাম নতুন করে সাজাতে হয় না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা প্রশ্নের পুরো পথ, আট ধাপে। "পরের ধাপ" চাপুন, অথবা যেকোনো ঘরে click করুন।</p>
+<svg class="diagram pipe" id="rg-svg" style="max-width: 30rem; margin-inline: auto" viewBox="0 0 380 344" role="group" aria-label="RAG-এর আটটা ধাপ দুই সারিতে। বাঁয়ে ভাগ ১, indexing: document, chunk, embed, index। ডানে ভাগ ২, প্রশ্নের সময়: প্রশ্ন embed, retrieve, prompt, generate। Index থেকে একটা তীর retrieve ধাপে গেছে।">
+<text x="92" y="18" text-anchor="middle">ভাগ ১: Indexing</text><text class="soft-text small" x="92" y="36" text-anchor="middle">আগে, একবার</text>
+<text x="288" y="18" text-anchor="middle">ভাগ ২: প্রশ্নের সময়</text><text class="soft-text small" x="288" y="36" text-anchor="middle">প্রতিটা প্রশ্নে</text>
+<g data-step="1" class="is-on"><rect class="node" x="12" y="46" width="160" height="50" rx="6"/><text x="92" y="67" text-anchor="middle">১. Document</text><text class="soft-text small" x="92" y="86" text-anchor="middle">৫টা ফাইল</text></g>
+<path class="line" d="M92 96 V122 m-5 -7 l5 7 l5 -7"/>
+<g data-step="2"><rect class="node" x="12" y="126" width="160" height="50" rx="6"/><text x="92" y="147" text-anchor="middle">২. Chunk</text><text class="soft-text small" x="92" y="166" text-anchor="middle">ছোট টুকরো</text></g>
+<path class="line" d="M92 176 V202 m-5 -7 l5 7 l5 -7"/>
+<g data-step="3"><rect class="node" x="12" y="206" width="160" height="50" rx="6"/><text x="92" y="227" text-anchor="middle">৩. Embed</text><text class="soft-text small" x="92" y="246" text-anchor="middle">chunk থেকে vector</text></g>
+<path class="line" d="M92 256 V282 m-5 -7 l5 7 l5 -7"/>
+<g data-step="4"><rect class="node" x="12" y="286" width="160" height="50" rx="6"/><text x="92" y="307" text-anchor="middle">৪. Index</text><text class="soft-text small" x="92" y="326" text-anchor="middle">vector আর লেখা জমা</text></g>
+<path class="line" id="rg-link" d="M172 311 H190 V151 H204 m-7 -5 l7 5 l-7 5"/>
+<g data-step="5"><rect class="node" x="208" y="46" width="160" height="50" rx="6"/><text x="288" y="67" text-anchor="middle">৫. প্রশ্ন embed</text><text class="soft-text small" x="288" y="86" text-anchor="middle">প্রশ্ন থেকে vector</text></g>
+<path class="line" d="M288 96 V122 m-5 -7 l5 7 l5 -7"/>
+<g data-step="6"><rect class="node" x="208" y="126" width="160" height="50" rx="6"/><text x="288" y="147" text-anchor="middle">৬. Retrieve</text><text class="soft-text small" x="288" y="166" text-anchor="middle">কাছের ২টা chunk</text></g>
+<path class="line" d="M288 176 V202 m-5 -7 l5 7 l5 -7"/>
+<g data-step="7"><rect class="node" x="208" y="206" width="160" height="50" rx="6"/><text x="288" y="227" text-anchor="middle">৭. Prompt</text><text class="soft-text small" x="288" y="246" text-anchor="middle">chunk আর প্রশ্ন</text></g>
+<path class="line" d="M288 256 V282 m-5 -7 l5 7 l5 -7"/>
+<g data-step="8"><rect class="node" x="208" y="286" width="160" height="50" rx="6"/><text x="288" y="307" text-anchor="middle">৮. Generate</text><text class="soft-text small" x="288" y="326" text-anchor="middle">model উত্তর লেখে</text></g>
+</svg>
+<div class="btn-row"><button class="btn" type="button" id="rg-prev" disabled>আগের ধাপ</button><button class="btn" type="button" id="rg-next">পরের ধাপ</button><strong id="rg-label" aria-live="polite">ধাপ ১/৮ · ভাগ ১: Indexing</strong></div>
+<div class="step-panel" id="rg-body"><p><strong>Document জোগাড়।</strong> একটা motorcycle workshop-এর পাঁচটা ছোট লেখা, পাঁচটা ফাইলে। এগুলোই জ্ঞানের উৎস। এর বাইরে এই RAG কিছু জানে না।</p><p class="tokens"><span class="tok">price-list.md</span><span class="tok">engine-oil.md</span><span class="tok">work-warranty.md</span><span class="tok">pickup.md</span><span class="tok">hours.md</span></p></div>
+<p class="sim-note">ফাইলের লেখা, vector-এর সংখ্যা, score আর উত্তর বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। শুধু ১,০২৪ সংখ্যাটা আসল: lab-এর embedding model-এর প্রতিটা vector এত লম্বা। আসল score আর আসল উত্তর দেখবেন lab-এ।</p>
+<figcaption>বাঁয়ের চার ধাপ একবার চলে। ডানের চার ধাপ চলে প্রতিটা প্রশ্নে। দুই ভাগের একমাত্র যোগ index: ভাগ ১ সেখানে লেখে, ভাগ ২ সেখান থেকে পড়ে। সবুজ দাগের ঘর মানে ধাপটা হয়ে গেছে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>দুই ভাগ আলাদা বলে প্রতিটা ঘটনায় অল্প কাজ হয়:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ঘটনা</th><th>যা হয়</th><th>যা হয় না</th></tr></thead>
+<tbody>
+<tr><th>একটা প্রশ্ন এল</th><td>প্রশ্ন embed, index-এ খোঁজা, model-এ একটা call।</td><td>কোনো document আবার embed হয় না।</td></tr>
+<tr><th>নতুন একটা document এল</th><td>শুধু সেটা chunk আর embed হয়ে index-এ যোগ হয়।</td><td>পুরনো vector বদলায় না। Model-ও বদলায় না।</td></tr>
+<tr><th>একটা document বদলাল</th><td>তার পুরনো chunk সরে, নতুন chunk বসে (L26)।</td><td>বাকি document ছোঁয়া লাগে না।</td></tr>
+<tr><th>Embedding model বদলালেন</th><td>পুরো index নতুন করে বানাতে হয়।</td><td>পুরনো vector আর কাজে লাগে না।</td></tr>
+</tbody></table></div>
+<p>দুই ভাগের ভুলও আলাদা। খোঁজার ধাপ ঠিক chunk না আনলে model-এর সামনে উত্তরটাই থাকে না। তখন সে যত ভালোই হোক, ঠিক বলতে পারে না। আবার ঠিক chunk পেয়েও সে ভুল পড়তে পারে। তাই RAG-এর উত্তর ভুল হলে প্রথম কাজ: কোন chunk গিয়েছিল তা দেখা। Lab-এ এটা প্রতি বার print হবে। মাপার পুরো নিয়ম L25-এ।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>RAG বানাতে বললে Claude Code অনেক সময় সব এক function-এ লেখে, আর প্রতি প্রশ্নে সব document আবার embed করে। পাঁচটা ফাইলে তা চলে, পাঁচ হাজারে চলে না। Brief-এ তিনটা জিনিস চান। এক, indexing আর প্রশ্নের code আলাদা থাকবে। দুই, document আর প্রশ্ন একই embedding model-এ যাবে, আর model-এর নাম থাকবে এক জায়গায়। তিন, প্রতি প্রশ্নে কোন chunk কত score-এ model-এর কাছে গেল তা print হবে। শেষেরটা না থাকলে ভুল উত্তরের কারণ খোঁজার উপায় থাকে না।</p>
+</div>
+</section>
+
+<section>
+<h2>কখন কোনটা: RAG, পুরো document, নাকি fine-tuning</h2>
+<div class="block block--predict">
+<p class="block-label">আগে অনুমান করুন</p>
+<p>Client-এর দোকানের return policy ২ পাতা, delivery-র নিয়ম ১ পাতা। Support bot এগুলো থেকে উত্তর দেবে। এর জন্য কি RAG বানাবেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="হ্যাঁ নাকি না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary>
+<p>না। তিন পাতা মানে কয়েক হাজার token। পুরোটা system prompt-এ বসিয়ে দিন। খোঁজার ধাপ নেই, তাই ভুল অংশ খুঁজে আনার ঝুঁকিও নেই। RAG লাগে তখন, যখন লেখা এত বেশি যে প্রতি প্রশ্নে পুরোটা পাঠানো যায় না বা পোষায় না।</p></details>
+</div>
+<p>Model-কে নিজের কাজে লাগানোর তিনটা পথ আছে। তিনটাই শুনবেন, আর client প্রায়ই ভুলটা চাইবে।</p>
+<ul>
+<li><strong>পুরো document context-এ দেওয়া:</strong> সব লেখা প্রতিটা call-এর prompt-এ বসানো। সবচেয়ে সহজ। সীমা তিনটা, তিনটাই L10-এর: context window, প্রতি call-এ পুরো লেখার দাম আর সময়, আর লম্বা context-এ মাঝের তথ্য হারানোর ঝোঁক। Prompt caching দাম আর সময় অনেকটা কমায় (L18), কিন্তু window-এর জায়গা একটুও কমায় না।</li>
+<li><strong>RAG:</strong> প্রতি প্রশ্নে শুধু দরকারি কয়েকটা chunk পাঠানো। লেখা যত বড়ই হোক চলে, তথ্য বদলালে index বদলালেই হয়, আর উত্তরের সূত্র দেখানো যায়। দাম: একটা বাড়তি যন্ত্র বানাতে আর চালাতে হয়, আর খোঁজায় ভুল হলে উত্তরও ভুল হয়।</li>
+<li><strong>Fine-tuning:</strong> model-কে নিজের অনেক উদাহরণ দিয়ে আরও train করা, যাতে তার ভেতরের parameter বদলায় (L06)। এতে বদলায় আচরণ: লেখার ধরন, format, একটা সরু কাজে দক্ষতা। তথ্য জানানোর জন্য এটা ভরসার পথ নয়: তথ্য বদলালে আবার train করতে হয়, আর fine-tune করা model-ও বানিয়ে বলে। এই course-এ fine-tuning করবেন সপ্তাহ ২১-এ, open model-এ, নিজের GPU-তে।</li>
+</ul>
+<p>বাছাইয়ের নিয়ম দুটো প্রশ্ন, এই ক্রমে। এক: অভাবটা তথ্যের, নাকি আচরণের? দুই: তথ্যের হলে, পুরোটা কি এক prompt-এ আরামে ধরে?</p>
+<div class="block">
+<p class="block-label">সহজ উপমা</p>
+<p>সেই নতুন কর্মচারী। নিয়ম দুই পাতার হলে কাগজটা তার টেবিলে সেঁটে দিন। নিয়ম দশটা আলমারি ভরা হলে একজন সহকারী দিন, যে প্রতি প্রশ্নে ঠিক ফাইলটা এনে দেয়। আর তার কাজের ধরনই বদলাতে হলে, যেমন প্রতিটা চিঠি company-র ছাঁচে লেখা, তাকে কয়েক সপ্তাহ training দিন। Training দিয়ে কেউ আজকের দামের তালিকা মুখস্থ করায় না, কারণ কাল দাম বদলাবে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">তিন পথের decision tree। একটা পরিস্থিতি বেছে নিন, পথটা রঙিন হবে।</p>
+<svg class="diagram" id="dt-svg" style="max-width: 30rem; margin-inline: auto" viewBox="0 0 380 422" role="img" aria-label="তিন পথের decision tree। প্রথম প্রশ্ন: অভাবটা তথ্যের, নাকি আচরণের। আচরণের হলে আগে prompt আর উদাহরণ, তবুও না হলে fine-tuning। তথ্যের হলে সব লেখা মিলিয়ে কত token তা গুনুন। পুরোটা এক prompt-এ আরামে ধরলে পুরো document context-এ দিন। না ধরলে RAG।">
+<rect data-n="q1" class="accent" x="10" y="8" width="360" height="46" rx="23"/><text data-n="q1" class="on-accent" x="190" y="36" text-anchor="middle">অভাবটা কীসের: তথ্যের, নাকি আচরণের?</text>
+<path data-n="e1" class="accent-line" d="M95 54 V84 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="106" y="74">তথ্য</text>
+<path data-n="e0" class="line" d="M285 54 V84 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="296" y="74">আচরণ</text>
+<rect data-n="s1" class="accent" x="10" y="88" width="170" height="56" rx="6"/><text data-n="s1" class="on-accent" x="95" y="112" text-anchor="middle">সব লেখা মিলিয়ে</text><text data-n="s1" class="on-accent" x="95" y="132" text-anchor="middle">কত token, গুনুন</text>
+<rect data-n="s0" class="node" x="200" y="88" width="170" height="56" rx="6"/><text data-n="s0" x="285" y="112" text-anchor="middle">আগে prompt</text><text data-n="s0" x="285" y="132" text-anchor="middle">আর উদাহরণ</text>
+<path data-n="e3" class="accent-line" d="M95 144 V174 m-5 -7 l5 7 l5 -7"/>
+<path data-n="e2" class="line" d="M285 144 V174 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="296" y="164">তবুও হয়নি</text>
+<rect data-n="q2" class="accent" x="10" y="178" width="170" height="56" rx="28"/><text data-n="q2" class="on-accent" x="95" y="202" text-anchor="middle">এক prompt-এ</text><text data-n="q2" class="on-accent" x="95" y="222" text-anchor="middle">আরামে ধরে?</text>
+<rect data-n="l0" class="node" x="200" y="178" width="170" height="56" rx="6"/><text data-n="l0" x="285" y="211" text-anchor="middle">Fine-tuning</text>
+<path data-n="e4" class="accent-line" d="M95 234 V264 m-5 -7 l5 7 l5 -7"/><text class="soft-text" x="106" y="254">হ্যাঁ</text>
+<rect data-n="l1" class="accent" x="10" y="268" width="170" height="56" rx="6"/><text data-n="l1" class="on-accent" x="95" y="292" text-anchor="middle">পুরো document</text><text data-n="l1" class="on-accent" x="95" y="312" text-anchor="middle">context-এ</text>
+<path data-n="e5" class="line" d="M180 206 H192 V386 H185 m7 -5 l-7 5 l7 5"/><text class="soft-text" x="200" y="300">না</text>
+<rect data-n="l2" class="node" x="10" y="358" width="170" height="56" rx="6"/><text data-n="l2" x="95" y="382" text-anchor="middle">RAG</text><text data-n="l2" x="95" y="402" text-anchor="middle">খুঁজে এনে prompt-এ</text>
+</svg>
+<div class="btn-row" id="dt-cases">
+<button class="btn" type="button" aria-pressed="true" data-path="q1 e1 s1 e3 q2 e4 l1" data-note="দোকান: return policy ২ পাতা আর delivery-র নিয়ম ১ পাতা, মানে কয়েক হাজার token। পুরোটা system prompt-এ বসান, সাথে prompt caching (L18)। খোঁজার ধাপ নেই, তাই ভুল অংশ খুঁজে আনার ঝুঁকিও নেই।">দোকান: ৩ পাতার নিয়ম</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e1 s1 e3 q2 e5 l2" data-note="দোকান: ৩,০০০ পণ্যের বর্ণনা আর ৪০টা নিয়মের পাতা। এক prompt-এ আরামে ধরে না, আর প্রতি সপ্তাহে পণ্য যোগ হয়। RAG: প্রশ্নের সাথে মেলে এমন কয়েকটা পণ্যের লেখা যায়। আজকের দাম আর stock অবশ্য আসবে database থেকে, লেখা থেকে নয় (L27)।">দোকান: ৩,০০০ পণ্য</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e1 s1 e3 q2 e5 l2" data-note="কারখানা: ৬০০ পাতার machine manual আর ৮০টা SOP। Window-এ ধরলেও প্রতি প্রশ্নে পুরোটা পাঠানো ধীর আর দামি, আর মাঝের একটা লাইন চোখ এড়াতে পারে (L10)। RAG: কয়েকটা অংশ যায়, আর উত্তরের সাথে SOP-র নম্বর দেখানো যায়, যাতে operator মিলিয়ে নিতে পারে।">কারখানা: ৬০০ পাতার manual</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e0 s0" data-note="কারখানা: প্রতিদিনের shift report একই ছাঁচে, কারখানার নিজের শব্দে লেখাতে হবে। এখানে অভাব তথ্যের নয়, ধরনের। Prompt-এ ছাঁচটা আর আগের ৩–৫টা report উদাহরণ হিসেবে দিন (L15)। বেশির ভাগ সময় এতেই হয়ে যায়, আর fine-tuning-এর খরচ বাঁচে।">কারখানা: report-এর ছাঁচ</button>
+<button class="btn" type="button" aria-pressed="false" data-path="q1 e0 s0 e2 l0" data-note="Workshop: মালিক চান data বাইরে না যাক, তাই নিজের মেশিনে ছোট একটা open model। কাজ: mechanic-এর লেখা নোট থেকে কাজের শ্রেণী বসানো, দিনে শত শত বার। Prompt আর উদাহরণ দিয়েও ছোট model বারবার ভুল করছে। হাতে ঠিক করা কয়েকশ উদাহরণ থাকলে এখানে fine-tuning কাজে লাগে (সপ্তাহ ২১)।">Workshop: ছোট local model</button>
+</div>
+<p class="out" id="dt-note" aria-live="polite">দোকান: return policy ২ পাতা আর delivery-র নিয়ম ১ পাতা, মানে কয়েক হাজার token। পুরোটা system prompt-এ বসান, সাথে prompt caching (L18)। খোঁজার ধাপ নেই, তাই ভুল অংশ খুঁজে আনার ঝুঁকিও নেই।</p>
+<p class="sim-note">পাঁচটা পরিস্থিতিই বোঝানোর জন্য বানানো, কোনো আসল company-র ঘটনা নয়।</p>
+<figcaption>বাঁয়ের ডাল তথ্যের, ডানের ডাল আচরণের। তিন পথ একে অন্যের শত্রু নয়: RAG-এও খুঁজে আনা অংশ context-এই বসে, আর fine-tune করা model-এর সাথেও RAG চলে। প্রশ্ন হলো কোনটা দিয়ে শুরু করবেন।</figcaption>
+</figure>
+<p>"আরামে ধরে" মানে তিনটা জিনিস একসাথে: লেখাটা window-এর ছোট একটা অংশ নেয়, প্রতি প্রশ্নে পুরোটা পাঠানোর খরচ মানা যায়, আর উত্তর যথেষ্ট দ্রুত আসে। Anthropic-এর <a href="https://www.anthropic.com/news/contextual-retrieval">contextual retrieval নিয়ে লেখায়</a> একটা মোটা দাগ দেওয়া আছে: লেখা মোটামুটি ২ লাখ token-এর (প্রায় ৫০০ পাতার) কম হলে RAG ছাড়াই পুরোটা prompt-এ দিন, সাথে prompt caching। এটা বাঁধা নিয়ম নয়, শুরুর আন্দাজ। নিজের সংখ্যা বসিয়ে দেখুন:</p>
+<figure class="visual">
+<p class="visual-title">পুরোটা পাঠানো বনাম RAG: নিজের সংখ্যা বসান</p>
+<label class="control"><span>মোট লেখা</span><input type="range" id="cx-pages" min="0" max="10" step="1" value="4"><output id="cx-pages-out">৫০ পাতা</output></label>
+<label class="control"><span>দিনে প্রশ্ন</span><input type="range" id="cx-asks" min="0" max="6" step="1" value="3"><output id="cx-asks-out">৫০০টা</output></label>
+<label class="control"><span>প্রতি পাতায় token (আন্দাজ)</span><input type="number" id="cx-per-page" min="100" max="5000" step="50" value="600"></label>
+<label class="control"><span>Context window, token-এ</span><input type="number" id="cx-window" min="10000" step="10000" value="1000000"></label>
+<label class="control"><span>Input-এর দাম: ১০ লাখ token-এ কত ডলার (উদাহরণ)</span><input type="number" id="cx-price" min="0" step="0.05" value="1"></label>
+<p class="track-label">পুরোটা পাঠালে context window-এর কতটা ভরে</p>
+<div class="meter" id="cx-meter" role="img" aria-label="Window-এর ৩% ভরে"><span class="meter-seg meter-seg--accent" id="cx-fill" style="--v: 3"></span><span class="meter-seg meter-seg--empty" id="cx-free" style="--v: 97">খালি ৯৭%</span></div>
+<p class="track-label">প্রতি প্রশ্নে model-এর কাছে যাওয়া input token</p>
+<ul class="hbars" id="cx-bars">
+<li><span class="hbar-label">পুরোটা পাঠালে</span><span class="hbar-track"><span class="hbar-fill" id="cx-full-bar" style="--v: 100"></span></span><span class="hbar-value" id="cx-full">৩০,০০০</span></li>
+<li><span class="hbar-label">RAG</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" id="cx-rag-bar" style="--v: 6.7"></span></span><span class="hbar-value" id="cx-rag">২,০০০</span></li>
+</ul>
+<p id="cx-verdict" aria-live="polite"><span class="verdict--good">✓ ধরে: window-এর ৩% ভরে।</span> কিন্তু প্রতি প্রশ্নে RAG-এর ১৫ গুণ token যায়। দিনে input-এর খরচ: পুরোটা পাঠালে $১৫.০০, RAG-এ $১.০০। পার্থক্যটা মানা গেলে পুরোটা পাঠানোই সহজ পথ।</p>
+<p class="sim-note">প্রতি পাতায় ৬০০ token, RAG-এ প্রতি প্রশ্নে ২,০০০ token (৫টা chunk) আর দাম, তিনটাই উদাহরণের সংখ্যা, মাপা নয়। আজকের দাম <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতায়</a> দেখে বসান; কিছু model-এ খুব লম্বা prompt-এর হার আলাদা। নিজের লেখার token L07-এর উপায়ে গুনে নিন। Output token আর caching এই হিসাবে ধরা হয়নি।</p>
+<figcaption>Claude-এর এখনকার model-গুলোর window ১০ লাখ token, আগের কিছু model-এ ২ লাখ (<a href="https://platform.claude.com/docs/en/about-claude/models/overview">models পাতা</a>, ডিসেম্বর ২০২৬)। লেখা ২,৫০০ পাতা করে দেখুন কী হয়। তারপর ৫ পাতায় নামান। Caching ধরলে "পুরোটা পাঠালে"-র খরচ অনেক কমে (L18-এর calculator), কিন্তু উপরের meter একই থাকে।</figcaption>
+</figure>
+<div class="block">
+<p class="block-label">আসল উদাহরণ</p>
+<p>একটা workshop-এর সব নিয়ম আর দামের তালিকা মিলিয়ে ৫০ পাতা, দিনে ৫০টা প্রশ্ন। Calculator-এ বসালে: প্রতি প্রশ্নে ৩০,০০০ token, window-এর ৩%, দিনে ১৫ লাখ token। এই মাপে পুরোটা পাঠানোই ঠিক: কম যন্ত্র, কম ভুলের জায়গা। এবার মালিক বললেন, পাঁচ বছরের job card-ও যোগ হোক: আরও ২,৫০০ পাতা। এখন লেখা ১৫ লাখ token ছাড়াল, ১০ লাখের window-এ ধরেই না। পথ বদলে গেল RAG-এ। Model বদলায়নি, কাজও বদলায়নি। বদলেছে শুধু লেখার মাপ। তাই আগে গুনুন, তারপর বানান।</p>
+</div>
+<div class="block block--practice">
+<p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>"আমাদের document-এর সাথে chat বানাও" বললে Claude Code প্রায়ই সোজা vector database আর একটা framework নিয়ে হাজির হয়, document তিন পাতা হলেও। আগে নিজে গুনুন মোট কত token। তারপর brief-এ সংখ্যাটা লিখুন আর পথটা বলে দিন: "মোট ৬,০০০ token, পুরোটা system prompt-এ দাও, caching সহ" অথবা "মোট ২০ লাখ token, RAG লাগবে"। আর client যখন বলে "model-কে আমাদের data দিয়ে train করে দিন", জিজ্ঞেস করুন: তথ্য জানাতে চান, নাকি লেখার ধরন বদলাতে চান? বেশির ভাগ সময় উত্তর হয় তথ্য, আর তার পথ context বা RAG।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Diff পড়ার সময় আর client-এর সাথে কথা বলার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>"RAG করলে model আমার data শিখে ফেলে।"</td><td>Model একটুও বদলায় না। লেখাটা প্রতি প্রশ্নে prompt-এ যায়। Document সরালে পরের প্রশ্নেই উত্তর থেকে হারায়।</td><td>Client-কে এভাবেই বোঝান: model পড়ে উত্তর দেয়, মুখস্থ করে না।</td></tr>
+<tr><td>তিন পাতার লেখার জন্যও RAG বানানো।</td><td>বাড়তি যন্ত্র, বাড়তি ভুলের জায়গা, অথচ লাভ নেই।</td><td>আগে token গুনুন। আরামে ধরলে পুরোটা prompt-এ দিন।</td></tr>
+<tr><td>তথ্য জানাতে fine-tuning চাওয়া।</td><td>তথ্য বদলালে আবার train করতে হয়, আর model তবুও বানিয়ে বলে।</td><td>তথ্যের জন্য context বা RAG। Fine-tuning রাখুন আচরণের জন্য।</td></tr>
+<tr><td>উত্তর ভুল এলে শুধু prompt ঘষামাজা করা।</td><td>ঠিক chunk না গিয়ে থাকলে prompt বদলে লাভ নেই।</td><td>আগে দেখুন কোন chunk গিয়েছিল, কত score-এ।</td></tr>
+<tr><td>"খোঁজায় কিছু না পেলে কিছু আসবে না।"</td><td>খোঁজার ধাপ সব সময় সবচেয়ে কাছের k-টা আনে, উত্তর document-এ না থাকলেও।</td><td>Score দেখুন, আর prompt-এ "তথ্য নেই" বলার অনুমতি দিন (L12)। Lab-এ নিজে দেখবেন।</td></tr>
+<tr><td>Document এক embedding model-এ, প্রশ্ন আরেকটায়। Model বদলে index আবার না বানালেও এটা ঘটে।</td><td>দুই vector দুই মানচিত্রের। Vector-এর দৈর্ঘ্য মিলে গেলে কোনো error আসে না, score-ও আসে, শুধু তার কোনো মানে থাকে না।</td><td>Model-এর নাম এক জায়গায় রাখুন। বদলালে পুরো index নতুন করে বানান।</td></tr>
+<tr><td>প্রতি প্রশ্নে সব document আবার embed করা। AI-র লেখা ছোট demo-তে এটা প্রায়ই থাকে।</td><td>পাঁচটা ফাইলে চোখে পড়ে না। হাজার ফাইলে প্রতিটা প্রশ্নের আগে লম্বা অপেক্ষা।</td><td>Demo-তে চলুক, আসল কাজে index জমিয়ে রাখুন (L22)।</td></tr>
+<tr><td>খুব লম্বা লেখা একটাই chunk করে embed করা।</td><td>Embedding model-এর input-এর একটা সীমা আছে। তার বেশি হলে অনেক library শেষটা চুপচাপ কেটে ফেলে।</td><td>Chunk ছোট রাখুন। কীভাবে ভাঙবেন তা L21-এ।</td></tr>
+<tr><td>"গত মাসে মোট বিক্রি কত?" জাতীয় প্রশ্ন RAG-কে করা।</td><td>RAG কয়েকটা টুকরো আনে, সব সারি যোগ করে না।</td><td>ছকের হিসাব database-এর কাজ (L27)।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের পাঁচটা document-এ সবচেয়ে ছোট RAG বানাবেন, প্রায় ৩০ লাইনে। একই প্রশ্ন RAG ছাড়া আর RAG সহ করবেন, আর দেখবেন কোন chunk model-এর কাছে গেল।</p>
+<p><a href="L20-what-is-rag-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function grouped(value) { return bn(Math.round(value).toLocaleString("en-IN")); }
+  function money(value) { return "$" + bn(value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
+  function press(buttons, chosen) { for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", String(buttons[i] === chosen)); }
+
+  /* Visual 1: what reaches the model without and with RAG. */
+  var QUESTION = "আমাদের ৩ নম্বর injection machine-এ mould বদলের আগে কতক্ষণ ঠান্ডা হতে দিতে হবে?";
+  var WALL = {
+    plain: { sent: QUESTION, answer: "Mould বদলের আগে সাধারণত ৩০ থেকে ৪৫ মিনিট ঠান্ডা হতে দেওয়া ভালো। নিশ্চিত হতে machine-এর manual দেখে নিন।", verdict: "✗ শুনতে ঠিক, কিন্তু এটা এই কারখানার নিয়ম নয়। SOP-তে অন্য কথা লেখা।", good: false },
+    rag: { sent: "শুধু নিচের তথ্য থেকে উত্তর দাও।\n<তথ্য>\nSOP-১২, ধাপ ৩: Heater বন্ধ করার পর কমপক্ষে ২০ মিনিট অপেক্ষা করুন। Mould-এর তাপমাত্রা ৬০°C-এর নিচে না নামা পর্যন্ত খুলবেন না।\n</তথ্য>\nপ্রশ্ন: " + QUESTION, answer: "কমপক্ষে ২০ মিনিট, আর mould-এর তাপমাত্রা ৬০°C-এর নিচে নামা পর্যন্ত। সূত্র: SOP-১২, ধাপ ৩।", verdict: "✓ কারখানার নিজের লেখা থেকে, সূত্র সহ।", good: true }
+  };
+  var wallButtons = document.querySelectorAll("#wl-modes .btn");
+  function showWall(button) {
+    var state = WALL[button.dataset.mode];
+    byId("wl-svg").classList.toggle("is-rag", button.dataset.mode === "rag");
+    byId("wl-sent").textContent = state.sent;
+    byId("wl-answer").textContent = state.answer;
+    byId("wl-verdict").textContent = state.verdict;
+    byId("wl-verdict").className = state.good ? "verdict--good" : "verdict--bad";
+    press(wallButtons, button);
+  }
+  for (var w = 0; w < wallButtons.length; w++) wallButtons[w].addEventListener("click", function () { showWall(this); });
+
+  /* Visual 2: one question followed through the eight steps. */
+  var ASK = "Servicing করানোর পর আবার একই সমস্যা হলে কি আবার টাকা লাগবে?";
+  var WARRANTY = "কাজের warranty: servicing বা মেরামতের ৭ দিনের মধ্যে একই সমস্যা ফিরে এলে মজুরি ছাড়াই আবার করে দেওয়া হয়। নতুন parts লাগলে তার দাম আলাদা।";
+  function scoreRow(file, score, goes) { return '<li><span class="hbar-label">' + file + '</span><span class="hbar-track"><span class="hbar-fill' + (goes ? "" : " hbar-fill--muted") + '" style="--v: ' + score + '"></span></span><span class="hbar-value">' + bn("0." + score) + (goes ? " ✓" : "") + "</span></li>"; }
+  var STEPS = [
+    { part: "ভাগ ১: Indexing", html: byId("rg-body").innerHTML },
+    { part: "ভাগ ১: Indexing", html: '<p><strong>টুকরো করা।</strong> লম্বা document পুরোটা একসাথে খোঁজা যায় না, তাই ছোট টুকরোয় ভাঙা হয়। একেকটা টুকরো একটা chunk। এই পাঁচটা ফাইল ছোট, তাই প্রতিটা ফাইলই একটা chunk। লম্বা document ভাঙার নিয়ম L21-এ।</p><pre class="codeblock codeblock--wrap">work-warranty.md\n' + WARRANTY + " অন্য কোথাও engine খোলা হলে warranty থাকে না।</pre>" },
+    { part: "ভাগ ১: Indexing", html: '<p><strong>Embed করা।</strong> Embedding model প্রতিটা chunk-কে একটা vector-এ বদলায়: অর্থের ঠিকানা (L08)। পাঁচটা chunk, পাঁচটা vector।</p><pre class="codeblock codeblock--wrap">work-warranty.md → [০.০৩১, −০.২১৪, ০.১০৮, … মোট ১,০২৪টা সংখ্যা]\nprice-list.md → [−০.১১২, ০.০৬৭, ০.২৩০, …]</pre>' },
+    { part: "ভাগ ১: Indexing", html: '<p><strong>Index-এ রাখা।</strong> প্রতিটা vector তার মূল লেখা আর ফাইলের নামের সাথে জমা হলো। এই ভাণ্ডারই index। ভাগ ১ এখানে শেষ। নতুন document না এলে এই চার ধাপ আর চালাতে হয় না।</p><div class="sheet-wrap"><table class="sheet"><thead><tr><th>ফাইল</th><th>Vector</th><th>লেখা</th></tr></thead><tbody><tr><td>work-warranty.md</td><td>[০.০৩১, …]</td><td>কাজের warranty: servicing বা…</td></tr><tr><td>price-list.md</td><td>[−০.১১২, …]</td><td>মজুরি: সাধারণ servicing…</td></tr><tr><td colspan="3">আরও ৩ সারি</td></tr></tbody></table></div>' },
+    { part: "ভাগ ২: প্রশ্নের সময়", html: '<p><strong>প্রশ্ন এল, প্রশ্নও vector হলো।</strong> একই embedding model দিয়ে। Model আলাদা হলে দুই ঠিকানা দুই মানচিত্রের হয়, তুলনা চলে না।</p><pre class="codeblock codeblock--wrap">প্রশ্ন: ' + ASK + "\n→ [০.০২৭, −০.১৯৮, ০.১২২, …]</pre>" },
+    { part: "ভাগ ২: প্রশ্নের সময়", html: '<p><strong>খুঁজে আনা (retrieve)।</strong> প্রশ্নের vector-এর সাথে index-এর পাঁচটা vector-এর cosine similarity মাপা হয় (L08)। সবচেয়ে কাছের k-টা chunk নেওয়া হয়, এখানে k = ২। চলতি নাম top-k।</p><ul class="hbars">' + scoreRow("work-warranty.md", 71, true) + scoreRow("price-list.md", 54, true) + scoreRow("pickup.md", 38, false) + scoreRow("engine-oil.md", 35, false) + scoreRow("hours.md", 29, false) + '</ul><p>✓ দেওয়া দুটো model-এর কাছে যাবে, বাকি তিনটা যাবে না। প্রশ্নে লেখা "টাকা", document-এ লেখা "মজুরি": শব্দ মেলেনি, অর্থ মিলেছে।</p>' },
+    { part: "ভাগ ২: প্রশ্নের সময়", html: '<p><strong>Prompt বানানো।</strong> খুঁজে পাওয়া দুটো chunk আর প্রশ্ন এক prompt-এ বসে। এটা L12-এর grounding-ই। তফাত একটাই: তথ্যটা এবার হাতে বসানো নয়, খুঁজে আনা।</p><pre class="codeblock codeblock--wrap">শুধু নিচের &lt;তথ্য&gt; থেকে উত্তর দাও। তথ্যে না থাকলে বলো: "এই তথ্য আমার কাছে নেই।"\n\n&lt;তথ্য&gt;\n[work-warranty.md] ' + WARRANTY + " …\n[price-list.md] মজুরি: সাধারণ servicing ৬০০ টাকা, …\n&lt;/তথ্য&gt;\n\nপ্রশ্ন: " + ASK + "</pre>" },
+    { part: "ভাগ ২: প্রশ্নের সময়", html: '<p><strong>উত্তর লেখা (generate)।</strong> Chat model এই prompt পড়ে উত্তর লেখে। সে index দেখে না, বাকি তিনটা ফাইলও দেখে না। তার সামনে শুধু prompt-টুকু।</p><pre class="codeblock codeblock--wrap">না। ৭ দিনের মধ্যে একই সমস্যা ফিরে এলে মজুরি লাগবে না। তবে নতুন parts লাগলে তার দাম দিতে হবে। (সূত্র: work-warranty.md)</pre><p>উত্তর এসেছে প্রথম chunk থেকে। দ্বিতীয়টা কাজে লাগেনি, তবু গেছে: খোঁজার ধাপ কাছের k-টা আনে, কোনটা দরকারি তা বোঝে না।</p>' }
+  ];
+  var stepNodes = document.querySelectorAll("#rg-svg g[data-step]");
+  var stepIndex = 0;
+  function showStep(index) {
+    stepIndex = Math.max(0, Math.min(STEPS.length - 1, index));
+    for (var i = 0; i < stepNodes.length; i++) stepNodes[i].setAttribute("class", i === stepIndex ? "is-on" : i < stepIndex ? "is-done" : "");
+    byId("rg-link").setAttribute("class", stepIndex >= 5 ? "accent-line" : "line");
+    byId("rg-label").textContent = "ধাপ " + bn(stepIndex + 1) + "/৮ · " + STEPS[stepIndex].part;
+    byId("rg-body").innerHTML = STEPS[stepIndex].html;
+    byId("rg-prev").disabled = stepIndex === 0;
+    byId("rg-next").disabled = stepIndex === STEPS.length - 1;
+  }
+  byId("rg-prev").addEventListener("click", function () { showStep(stepIndex - 1); });
+  byId("rg-next").addEventListener("click", function () { showStep(stepIndex + 1); });
+  for (var s = 0; s < stepNodes.length; s++) stepNodes[s].addEventListener("click", function () { showStep(Number(this.dataset.step) - 1); });
+
+  /* Visual 3: the path through the decision tree for one situation. */
+  var treeButtons = document.querySelectorAll("#dt-cases .btn");
+  var CLASS_FOR = { rect: ["accent", "node"], path: ["accent-line", "line"], text: ["on-accent", ""] };
+  function showCase(button) {
+    var active = button.dataset.path.split(" ");
+    var parts = document.querySelectorAll("#dt-svg [data-n]");
+    for (var i = 0; i < parts.length; i++) parts[i].setAttribute("class", CLASS_FOR[parts[i].tagName.toLowerCase()][active.indexOf(parts[i].dataset.n) >= 0 ? 0 : 1]);
+    byId("dt-note").textContent = button.dataset.note;
+    press(treeButtons, button);
+  }
+  for (var t = 0; t < treeButtons.length; t++) treeButtons[t].addEventListener("click", function () { showCase(this); });
+
+  /* Visual 4: sending everything on every question, against sending a few chunks. */
+  var PAGES = [2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+  var ASKS = [10, 50, 100, 500, 1000, 5000, 20000];
+  var RAG_TOKENS = 2000; // five chunks of about 400 tokens, an example
+  function positive(id, fallback) { var value = Number(byId(id).value); return isFinite(value) && value > 0 ? value : fallback; }
+  function renderCalc() {
+    var pages = PAGES[Number(byId("cx-pages").value)], asks = ASKS[Number(byId("cx-asks").value)];
+    var full = pages * positive("cx-per-page", 600), limit = positive("cx-window", 1000000), price = Math.max(0, Number(byId("cx-price").value) || 0);
+    var rag = Math.min(RAG_TOKENS, full), fits = full <= limit, share = full / limit * 100, ratio = full / rag;
+    var shareText = share < 1 ? "১%-এর কম" : bn(Math.round(share)) + "%";
+    var costFull = money(asks * full / 1e6 * price), costRag = money(asks * rag / 1e6 * price);
+    byId("cx-pages-out").textContent = grouped(pages) + " পাতা";
+    byId("cx-asks-out").textContent = grouped(asks) + "টা";
+    byId("cx-fill").className = "meter-seg " + (fits ? "meter-seg--accent" : "meter-seg--bad");
+    byId("cx-fill").style.setProperty("--v", fits ? Math.max(share, 1) : 100);
+    byId("cx-fill").textContent = fits ? (share >= 25 ? "ভরা " + shareText : "") : "ধরে না";
+    byId("cx-free").style.setProperty("--v", fits ? 100 - Math.max(share, 1) : 0);
+    byId("cx-free").textContent = fits && share <= 75 ? "খালি " + bn(Math.round(100 - share)) + "%" : "";
+    byId("cx-meter").setAttribute("aria-label", fits ? "Window-এর " + shareText + " ভরে" : "লেখাটা window-এ ধরে না");
+    byId("cx-full").textContent = grouped(full);
+    byId("cx-rag").textContent = grouped(rag);
+    byId("cx-full-bar").style.setProperty("--v", 100);
+    byId("cx-rag-bar").style.setProperty("--v", Math.max(rag / full * 100, 0.5).toFixed(1));
+    var verdict;
+    if (!fits) verdict = '<span class="verdict--bad">✗ ধরে না: লেখাটা window-এর ' + bn((full / limit).toFixed(1)) + " গুণ।</span> পুরোটা এক prompt-এ দেওয়াই যায় না, তাই এখানে RAG লাগবে। RAG-এ দিনে input-এর খরচ: " + costRag + "।";
+    else if (ratio <= 3) verdict = '<span class="verdict--good">✓ আরামে ধরে: window-এর ' + shareText + " ভরে।</span> RAG-এ যা যেত, প্রায় ততটুকুই যাচ্ছে। এই মাপে RAG বানানো বাড়তি কাজ। দিনে input-এর খরচ: " + costFull + "।";
+    else verdict = '<span class="verdict--good">✓ ধরে: window-এর ' + shareText + " ভরে।</span> কিন্তু প্রতি প্রশ্নে RAG-এর " + bn(ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)) + " গুণ token যায়। দিনে input-এর খরচ: পুরোটা পাঠালে " + costFull + ", RAG-এ " + costRag + "। পার্থক্যটা মানা গেলে পুরোটা পাঠানোই সহজ পথ।" + (share > 50 ? " তবে window-এর অর্ধেকের বেশি ভরে যাচ্ছে: কথোপকথন আর উত্তরের জায়গা কমছে, আর লম্বা context-এ মাঝের তথ্য হারানোর ঝোঁক বাড়ে (L10)।" : "");
+    byId("cx-verdict").innerHTML = verdict;
+  }
+  ["cx-pages", "cx-asks", "cx-per-page", "cx-window", "cx-price"].forEach(function (id) { byId(id).addEventListener("input", renderCalc); });
+  renderCalc();
+})();
+</script>
+</body>
+</html>
