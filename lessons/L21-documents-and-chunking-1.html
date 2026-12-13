@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L21: Document প্রস্তুতি ও chunking</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L21 only: the chunk map (one grid column per word, so no column gap), marks inside chunk text, and the metadata cards. */
+.ck-map { column-gap: 0; row-gap: 3px; }
+.ck-map .bar { min-height: 1.4rem; border-inline: 1px solid var(--panel); font-size: 0.8rem; }
+.ck-map .is-cut { background: var(--bad); color: var(--panel); }
+.ck mark { background: color-mix(in srgb, var(--next) 22%, var(--panel)); color: inherit; }
+.ck u { border-bottom: 3px solid var(--done); text-decoration: none; }
+.ck .path { color: var(--done); font-weight: 600; }
+.ck-list { font-size: 0.92rem; }
+.control > span { min-width: 6.4rem; }
+.control output { min-width: 4.4rem; }
+.picker-panel .sheet { font-size: 0.85rem; }
+.md .tokens { gap: 6px; }
+.md.is-none .tokens { display: none; }
+.md.is-cite [data-f="source"], .md.is-cite [data-f="page"], .md.is-filter [data-f="from"], .md.is-update [data-f="source"] { outline: 2px solid var(--next); }
+.md.is-filter .md-old { opacity: 0.5; }
+.md.is-filter .md-old .out-label::after { content: " · filter-এ বাদ"; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Document প্রস্তুতি ও chunking</h1>
+<p class="lesson-meta"><span>L21</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৬</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>RAG-এর প্রথম দুই ধাপ: document থেকে পরিষ্কার লেখা বের করা, আর সেই লেখা chunk-এ ভাঙা। শিখবেন PDF, HTML, Word আর Excel থেকে লেখা তোলার ফাঁদ (ছক, scan, পুরনো বাংলা font), chunk-এর আকার আর overlap কী বদলায়, কাটার তিন কৌশল (fixed, recursive, গঠন অনুযায়ী), আর প্রতিটা chunk-এর সাথে metadata রাখা।</dd>
+<dt>কেন দরকার</dt><dd>RAG-এ model শুধু সেই কয়েকটা chunk দেখে, যা খুঁজে আনা হয়। Chunk-এ উত্তর আধা থাকলে, ছক ভাঙা থাকলে বা scan করা পাতা থেকে কিছুই না এলে সেরা model-ও ঠিক বলতে পারে না। এই দুই ধাপের ভুল পরের কোনো ধাপ শোধরাতে পারে না, আর কোনো error-ও আসে না।</dd>
+<dt>কোথায় লাগে</dt><dd>কারখানায় SOP আর machine manual প্রায়ই scan, নয়তো ছকে ভরা PDF। দোকানে policy আর পণ্যের পাতা থাকে website-এ, HTML হয়ে। Workshop-এ দামের তালিকা থাকে Excel-এ বা ছাপা কাগজে। Bank, বীমা আর আইনের office-এ থাকে লম্বা চুক্তি আর circular-এর PDF।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual নাড়তে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>শূন্য। লেখা বের করা, chunk বানানো আর embedding, সবই চলবে নিজের মেশিনে। কোনো API call নেই, কোনো document বাইরে যায় না।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L20 থেকে: RAG-এর কাজ দুই সময়ে হয়। কোন ভাগ কখন চলে? আজকের দুটো কাজ, লেখা বের করা আর chunk বানানো, কোন ভাগে পড়ে?</summary>
+<p>ভাগ ১, indexing, চলে আগে, একবার: document জোগাড়, chunk, embed, index-এ জমা। ভাগ ২ চলে প্রতিটা প্রশ্নে: প্রশ্ন embed, retrieve, prompt, generate। আজকের দুটো কাজই ভাগ ১-এর প্রথম দুই ধাপ। L20-এর lab-এ এই ধাপ প্রায় ছিলই না: প্রতিটা ছোট ফাইল ছিল একটা chunk।</p></details>
+<details class="ask"><summary>L19 থেকে: ৩ পাতার একটা PDF সরাসরি model-কে পাঠালে তার কাছে কী পৌঁছায়?</summary>
+<p>প্রতিটা পাতার একটা ছবি, আর সাথে পাতার লেখা। তাই সেখানে ছক আর scan-ও model দেখতে পায়। কিন্তু RAG-এ হাজার পাতা প্রতি প্রশ্নে এভাবে পাঠানো যায় না। আজ লেখা বের করার কাজটা করবে আপনার code, আগে থেকে, একবার। তখন ছবির ভরসা থাকে না: লেখায় যা আসেনি, তা index-এ নেই।</p></details>
+<details class="ask"><summary>L08 থেকে: Embedding model-কে এক লাইনের লেখা দিলে একটা vector ফেরত আসে। দুই পাতার লেখা দিলে কয়টা আসে?</summary>
+<p>একটাই। লেখা যত লম্বাই হোক, পুরোটার জন্য একটা ঠিকানা। দুই পাতায় দশটা বিষয় থাকলে ওই এক ঠিকানা দশটার মাঝামাঝি কোথাও পড়ে, কোনোটারই খুব কাছে নয়। Chunk-এর আকার ঠিক করার সময় এই কথাটা আজ বারবার ফিরে আসবে।</p></details>
+</section>
+
+<section>
+<h2>ফাইল থেকে পরিষ্কার লেখা: parsing আর তার ফাঁদ</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা দোকানের দামের তালিকা PDF-এ, ছক আকারে: পণ্য, খুচরা দাম, পাইকারি দাম, warranty। আপনার code PDF থেকে লেখা তুলল, কোনো error এল না। তাহলে কি ধরে নেওয়া যায় ছকটা ঠিকঠাক এসেছে? কী হারাতে পারে, একটা লিখুন।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ধরে নেওয়া যায়? কী হারাতে পারে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>না। Error না আসা মানে শুধু এটুকু: কিছু একটা লেখা পাওয়া গেছে। ছকের দাগ PDF-এর লেখায় থাকে না, তাই সারি আর কলামের সম্পর্ক হারাতে পারে। তখন আসে "৩,৫০০ ৩,১০০ ১২": তিনটা সংখ্যা, কোনটা কিসের তা আর লেখা নেই। আর PDF-টা scan হলে লেখাই আসে না, তবুও error আসে না।</p></details></div>
+<p>ফাইল থেকে লেখা বের করার কাজের নাম <strong>parsing</strong>, আর যে code এটা করে তার নাম parser। কাজটা সহজ মনে হয়, কারণ আমরা ফাইল খুললেই লেখা দেখি। কিন্তু PDF বানানো হয়েছে ছাপার জন্য। তার ভেতরে লেখা থাকে এভাবে: এই অক্ষরগুলো পাতার এই জায়গায় বসাও। অনুচ্ছেদ, শিরোনাম বা ছক বলে সেখানে সাধারণত কিছু থাকে না, থাকে শুধু জায়গার হিসাব। Parser সেই হিসাব দেখে আন্দাজ করে কোন লেখার পরে কোনটা। HTML-এ সমস্যা উল্টো: গঠন আছে, কিন্তু মূল লেখার চারপাশে menu, footer আর বিজ্ঞাপনের ভিড়।</p>
+<p>লক্ষ্য একটাই: প্রতিটা ফাইল থেকে পরিষ্কার Markdown। শিরোনাম থাকবে শিরোনাম হয়ে, ছক ছক হয়ে, আর কোন লেখা কোন পাতা থেকে এল তা সাথে থাকবে। পরের সব ধাপ এই ফাইলটাই পড়ে। মূল PDF আর কেউ খোলে না।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ভাত রাঁধার আগে চাল বাছা আর ধোয়া। কাঁকর থেকে গেলে রান্না যত ভালোই হোক, দাঁতে লাগবে। আর হাঁড়িতে ওঠার পর কাঁকর বাছা যায় না। Parsing হলো চাল বাছা। Embedding model আর chat model যত ভালোই হোক, ভাঙা লেখা থেকে তারা ভালো উত্তর রাঁধতে পারে না।</p></div>
+<figure class="visual">
+<p class="visual-title">ছয় রকম ফাইল: পাতায় যা দেখেন, আর code যা পায়। একটা বেছে নিন।</p>
+<div class="picker">
+<input type="radio" name="l21-file" id="l21-file-pdf" checked><label for="l21-file-pdf">লেখা PDF</label>
+<div class="picker-panel"><p><strong>পাতায় দেখেন:</strong> "Return policy" শিরোনামের নিচে টানা একটা অনুচ্ছেদ, যা এক পাতা থেকে পরের পাতায় গেছে।</p><pre class="codeblock codeblock--wrap">Return policy&#10;পণ্য হাতে পাওয়ার ৭ দিনের মধ্যে ফেরত&#10;দেওয়া যাবে। পণ্য অব্যবহৃত আর মূল&#10;দোকানের নাম · পাতা ২/৫&#10;দোকানের নাম · Return ও delivery-র নিয়ম&#10;box-এ থাকতে হবে।</pre><p><strong>ফাঁদ:</strong> পাতার প্রতিটা লাইনের শেষে লেখা ভাঙে। আর পাতার footer ও পরের পাতার header ঢুকে পড়ে বাক্যের মাঝখানে। <strong>করণীয়:</strong> লাইন জুড়ে অনুচ্ছেদ বানান, প্রতি পাতায় ফিরে আসা header-footer ছাঁটুন, আর পাতার নম্বর লেখা থেকে সরিয়ে আলাদা করে রাখুন।</p></div>
+<input type="radio" name="l21-file" id="l21-file-table"><label for="l21-file-table">PDF-এর ছক</label>
+<div class="picker-panel"><div class="sheet-wrap"><table class="sheet"><thead><tr><th>পণ্য</th><th>খুচরা দাম</th><th>পাইকারি দাম</th><th>Warranty (মাস)</th></tr></thead><tbody><tr><td>Blender BL-৩০০</td><td>৩,৫০০</td><td>৩,১০০</td><td>১২</td></tr><tr><td>Rice cooker RC-১৮</td><td>৪,২০০</td><td>৩,৭৫০</td><td>২৪</td></tr></tbody></table></div><pre class="codeblock codeblock--wrap">পণ্য খুচরা দাম পাইকারি দাম Warranty (মাস)&#10;Blender BL-৩০০ ৩,৫০০ ৩,১০০ ১২&#10;Rice cooker RC-১৮ ৪,২০০ ৩,৭৫০ ২৪</pre><p><strong>ফাঁদ:</strong> দাগ নেই, শুধু ফাঁকা জায়গা। Chunk-এর কাটা প্রথম লাইনের পরে পড়লে পরের chunk-এ থাকে "Blender BL-৩০০ ৩,৫০০ ৩,১০০ ১২": কোন সংখ্যা কিসের, আর লেখা নেই। ঘরের লেখা দুই লাইনে ভাঙলে, বা parser কলাম ধরে পড়লে, সারিও আস্ত থাকে না। <strong>করণীয়:</strong> parser-এর ছক বের করার আলাদা উপায় নিন, আর প্রতিটা সারিকে কলামের নাম সহ এক লাইন বানান (নিচের উদাহরণ)।</p></div>
+<input type="radio" name="l21-file" id="l21-file-scan"><label for="l21-file-scan">Scan</label>
+<div class="picker-panel"><p><strong>পাতায় দেখেন:</strong> সই আর সিল সহ একটা SOP-র photocopy, scan করে PDF বানানো। চোখে পরিষ্কার পড়া যায়।</p><pre class="codeblock">""   ← ০ অক্ষর, কোনো error নেই</pre><p><strong>ফাঁদ:</strong> পাতাটা আসলে একটা ছবি, ভেতরে লেখা বলে কিছু নেই। SOP-টা চুপচাপ index থেকে বাদ পড়ে। <strong>চেনার উপায়:</strong> প্রতি পাতায় কত অক্ষর এল তা গুনুন। <strong>করণীয়:</strong> ছবি থেকে লেখা তোলার যন্ত্র, যার নাম OCR (L72), অথবা পাতাটা ছবি হিসেবে model-কে দিয়ে লেখা বানিয়ে নেওয়া (L19)। দুই পথেই ফলটা একজন মানুষ মূল কাগজের সাথে মিলিয়ে দেখবে।</p></div>
+<input type="radio" name="l21-file" id="l21-file-html"><label for="l21-file-html">HTML পাতা</label>
+<div class="picker-panel"><p><strong>পাতায় দেখেন:</strong> উপরে menu, মাঝখানে Blender BL-৩০০-র বর্ণনা, নিচে "আরও দেখুন" আর footer।</p><pre class="codeblock codeblock--wrap">Home Shop Cart (0) Login&#10;Blender BL-৩০০ ৫০০ watt motor, ১.৫ লিটার jar ...&#10;আরও দেখুন: Rice cooker RC-১৮, Iron IR-১২&#10;Cookie নীতি · যোগাযোগ · © ২০২৬</pre><p><strong>ফাঁদ:</strong> একই menu আর footer প্রতিটা পাতার সাথে index-এ ঢোকে। আর "আরও দেখুন"-এর জন্য blender-এর পাতা rice cooker-এর প্রশ্নেও উঠে আসে। <strong>করণীয়:</strong> শুধু মূল অংশটা নিন। সুবিধাও আছে: HTML-এ শিরোনাম আর ছক tag দিয়ে চিহ্নিত, তাই গঠন টিকিয়ে রাখা সহজ।</p></div>
+<input type="radio" name="l21-file" id="l21-file-bijoy"><label for="l21-file-bijoy">পুরনো বাংলা font</label>
+<div class="picker-panel"><p><strong>পাতায় দেখেন:</strong> আমার সোনার বাংলা</p><pre class="codeblock">Avgvi †mvbvi evsjv</pre><p><strong>ফাঁদ:</strong> অনেক পুরনো বাংলা ফাইল Bijoy ধরনের font-এ লেখা, যেমন SutonnyMJ। সেখানে ভেতরে জমা থাকে ইংরেজি অক্ষরের code, আর font সেগুলোকে বাংলার চেহারায় আঁকে (<a href="https://cdn.jsdelivr.net/npm/@kovapdf/bijoy-unicode@1.0.1/README.md">উদাহরণের সূত্র</a>)। <strong>চেনার উপায়:</strong> চোখে বাংলা, অথচ বের করা লেখায় বাংলা অক্ষর প্রায় নেই। <strong>করণীয়:</strong> Bijoy থেকে Unicode-এ বদলের converter, তারপর চোখে মেলানো। Unicode-এ লেখা PDF-এও কার আর যুক্তাক্ষর কখনো এলোমেলো আসে। তাই যুক্তাক্ষর আছে এমন একটা লাইন সব সময় মিলিয়ে নিন।</p></div>
+<input type="radio" name="l21-file" id="l21-file-office"><label for="l21-file-office">Word ও Excel</label>
+<div class="picker-panel"><p><strong>Word:</strong> লেখা সাধারণত পরিষ্কার আসে। শিরোনামে style দেওয়া থাকলে গঠনও পাওয়া যায়। ফাঁদ থাকে ছকে, text box-এ আর header-footer-এ।</p><p><strong>Excel:</strong> এটা লেখা নয়, ঘরের জাল। প্রতিটা সারিকে কলামের নাম সহ এক লাইন বানান। জোড়া লাগানো ঘর আর একাধিক sheet আলাদা করে দেখুন, আর formula-র জায়গায় তার ফল নিন।</p><p><strong>সীমা:</strong> sheet-টা যদি হাজার হাজার সারির হিসাব হয় (order, stock), সেটা RAG-এর জিনিস নয়, database-এর (L27)।</p></div>
+</div>
+<p class="sim-note">দোকানের নিয়ম, পণ্য, দাম আর parser-এর ফল বোঝানোর জন্য বানানো, কোনো আসল ফাইল থেকে নেওয়া নয়। শুধু "Avgvi †mvbvi evsjv" আসল উদাহরণ, সূত্র ওই panel-এ। নিজের ফাইলে parser কী করে তা দেখবেন lab-এ।</p>
+<figcaption>ছয়টাতেই একটা মিল: কোনো error আসে না। Code কিছু একটা পায় আর এগিয়ে যায়। তাই parsing-এর ফল চোখে না দেখে পরের ধাপে যাবেন না।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>উপরের ছকের একটা সারি, তিন চেহারায়:</p>
+<dl class="annotated">
+<dt>Blender BL-৩০০ | ৩,৫০০ | ৩,১০০ | ১২</dt><dd>ছকে। মানে বোঝা যায়, কারণ উপরে কলামের নাম আছে।</dd>
+<dt>Blender BL-৩০০ ৩,৫০০ ৩,১০০ ১২</dt><dd>Parser-এর সাধারণ ফল। কলামের নাম থেকে আলাদা হলেই তিনটা সংখ্যা অর্থহীন।</dd>
+<dt>Blender BL-৩০০: খুচরা দাম ৩,৫০০ টাকা, পাইকারি দাম ৩,১০০ টাকা, warranty ১২ মাস।</dt><dd>ভালো রূপ। সারিটা নিজেই পুরো কথা বলে। Chunk যেখানেই কাটা পড়ুক, সংখ্যার মানে হারায় না।</dd>
+</dl>
+<p>আর parsing-এর পরে প্রথম কাজ চোখে দেখা। মূল ফাইল আর বের করা লেখা পাশাপাশি রেখে তিনটা জায়গা মেলান: একটা সংখ্যা, ছকের একটা সারি, আর যুক্তাক্ষর আছে এমন একটা বাংলা লাইন।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code "PDF থেকে text নিলাম" বলে এগিয়ে যায়, আর test-এ শুধু দেখে লেখা ফাঁকা নয়। Brief-এ প্রতিটা ফাইলের জন্য একটা report চান: কয় পাতা, প্রতি পাতায় কত অক্ষর, তার কত ভাগ বাংলা অক্ষর, আর শুরুর কয়েক লাইন। যে পাতায় অক্ষর প্রায় শূন্য, সেটা scan। যে ফাইল চোখে বাংলা অথচ report-এ বাংলা অক্ষর নেই, সেটা পুরনো font। আর library বাছার আগে তাকে এখনকার docs দেখতে আর licence জানাতে বলুন: কিছু library-র licence client-এর কাজে শর্ত বসায়।</p></div>
+</section>
+
+<section>
+<h2>Chunk-এর আকার আর overlap</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা কারখানার SOP গুনে গুনে কাটা হলো: প্রতি chunk-এ ২০ শব্দ। Operator জিজ্ঞেস করল: "Mould খোলার আগে কতক্ষণ অপেক্ষা করতে হবে?" SOP-তে উত্তরটা পরপর দুই বাক্যে: "কমপক্ষে ২০ মিনিট অপেক্ষা করুন" আর "তাপমাত্রা ৬০°C-এর নিচে না নামা পর্যন্ত mould খুলবেন না"। কাটার দাগ পড়ল ঠিক এই দুই বাক্যের মাঝে। Operator কী উত্তর পাবে? Model কি কিছু বানিয়ে বলবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কী উত্তর পাবে? বানিয়ে বলবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>সম্ভবত পাবে: "২০ মিনিট"। প্রশ্নের সাথে সবচেয়ে মেলে প্রথম বাক্যের chunk, আর তাপমাত্রার শর্তটা রয়ে গেছে পাশের chunk-এ। Model কিছু বানায়নি: সামনে যা ছিল তা-ই বলেছে। উত্তরটা শুনতে পুরো, তাই কেউ টের পায় না। অথচ ২০ মিনিট পরেও mould গরম থাকতে পারে।</p></details></div>
+<p>L20-এ দেখেছেন, লম্বা লেখা ছোট টুকরোয় ভাঙা হয়, আর প্রতিটা টুকরো, মানে chunk, আলাদা করে embed হয়। টুকরো কত বড় হবে? টান আছে দুই দিক থেকে। <strong>Chunk খুব ছোট হলে</strong> উত্তর কাটা পড়ে, আর টুকরোটা একা পড়লে বোঝা যায় না কিসের কথা। <strong>Chunk খুব বড় হলে</strong> এক vector-এ অনেক বিষয় মিশে ঠিকানা ঝাপসা হয় (ফিরে দেখার তৃতীয় প্রশ্ন)। আর প্রতিটা প্রশ্নে উত্তরের সাথে অনেক অদরকারি লেখা model-এর কাছে যায়: বেশি token, আর মাঝের তথ্য হারানোর ঝুঁকি (L10)।</p>
+<p><strong>Overlap</strong> মানে পাশাপাশি দুই chunk-এর ভাগাভাগি করা অংশ: আগের chunk-এর শেষ কয়েকটা শব্দ পরের chunk-এর শুরুতে আবার থাকে। এতে কাটার দাগের উপরে পড়া বাক্য অন্তত একটা chunk-এ আস্ত থাকার সুযোগ পায়।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>টিনের চাল। দুই টিনের জোড়া দিয়ে পানি ঢোকে, তাই এক টিন আরেকটার উপর কয়েক ইঞ্চি চাপানো থাকে। ওই চাপানো অংশটাই overlap: জোড়ায় যা পড়ে, তা অন্তত একটা টিনের নিচে ঢাকা থাকে। টিন ছোট হলে জোড়া বেশি। চাপানো বেশি হলে একই চাল ঢাকতে টিন বেশি লাগে।</p></div>
+<figure class="visual ck">
+<p class="visual-title">একই SOP, গুনে কাটা। দুটো slider নাড়ুন, আর দেখুন তিনটা প্রশ্নের উত্তর আস্ত থাকে কি না।</p>
+<label class="control"><span>Chunk-এর মাপ</span><input type="range" id="sz-size" min="10" max="80" step="5" value="20"><output id="sz-size-out">২০ শব্দ</output></label>
+<label class="control"><span>Overlap</span><input type="range" id="sz-overlap" min="0" max="15" step="5" value="0"><output id="sz-overlap-out">০ শব্দ</output></label>
+<div class="btn-row" id="sz-asks"><button class="btn" type="button" data-ask="0" aria-pressed="true">কতক্ষণ অপেক্ষা?</button><button class="btn" type="button" data-ask="1" aria-pressed="false">Bolt কোন ক্রমে?</button><button class="btn" type="button" data-ask="2" aria-pressed="false">কত torque?</button></div>
+<p class="track-label" id="sz-ask">প্রশ্ন: Mould খোলার আগে কতক্ষণ অপেক্ষা করতে হবে?</p>
+<div class="track ck-map" id="sz-map" style="--cols: 120" role="img" aria-label="নকশা: উপরের দুই সারিতে chunk-গুলোর ঘর, নিচের সারিতে উত্তরের জায়গা। ফল নিচের লেখায়।"><span class="bar" style="--from: 1; --span: 20; grid-row: 1">১</span><span class="bar is-cut" style="--from: 21; --span: 20; grid-row: 2">২ ✗</span><span class="bar" style="--from: 41; --span: 20; grid-row: 1">৩</span><span class="bar" style="--from: 61; --span: 20; grid-row: 2">৪</span><span class="bar" style="--from: 81; --span: 20; grid-row: 1">৫</span><span class="bar" style="--from: 101; --span: 20; grid-row: 2">৬</span><span class="bar bar--accent" style="--from: 35; --span: 16; grid-row: 3"></span></div>
+<div class="out"><p class="out-label">প্রশ্নের সাথে সবচেয়ে মেলা chunk, যা model-এর কাছে যাবে</p><p id="sz-got">টেনে নিন। Mould বন্ধ অবস্থায় রেখে machine থামান। <strong>৩. ঠান্ডা করা</strong> Heater বন্ধ করুন। <mark>তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন।</mark></p></div>
+<p id="sz-verdict" aria-live="polite"><span class="verdict--bad">✗ উত্তর কাটা পড়েছে।</span> উত্তরের ১৬টা শব্দের মধ্যে chunk ২-এ আছে ৬টা। বাকিটা পাশের chunk-এ, আর সেটা আসবে কি না তার ভরসা নেই।</p>
+<p class="sim-note" id="sz-stats">১২০ শব্দের লেখা থেকে ৬টা chunk। জমা হবে মোট ১২০ শব্দ।</p>
+<details class="reveal"><summary>সব chunk পড়ুন</summary><ol class="ck-list" id="sz-list"><li><strong>১. প্রস্তুতি</strong> Shift supervisor-কে জানিয়ে production বন্ধ করুন। তাপরোধী gloves আর চোখে safety চশমা পরুন। <strong>২. Machine থামানো</strong> Screw পিছনে <small>(২০ শব্দ)</small></li><li>টেনে নিন। Mould বন্ধ অবস্থায় রেখে machine থামান। <strong>৩. ঠান্ডা করা</strong> Heater বন্ধ করুন। <mark>তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন।</mark> <small>(২০ শব্দ · এটাই যাবে)</small></li><li><mark>Mould-এর তাপমাত্রা ৬০°C-এর নিচে না নামা পর্যন্ত mould খুলবেন না।</mark> <strong>৪. পুরনো mould খোলা</strong> Main switch বন্ধ করে তালা লাগান। <small>(২০ শব্দ)</small></li><li>Crane-এর hook mould-এর eye bolt-এ লাগান। Clamp-এর bolt ঢিলা করুন: আগে নিচের দুটো, পরে উপরের দুটো। Mould নামিয়ে rack-এ রাখুন। <small>(২০ শব্দ)</small></li><li><strong>৫. নতুন mould বসানো</strong> নতুন mould বসিয়ে clamp-এর bolt ১২০ Nm torque-এ আঁটুন। Cooling water-এর pipe লাগিয়ে দেখুন কোথাও leak <small>(২০ শব্দ)</small></li><li>আছে কি না। <strong>৬. চালু করা</strong> প্রথম ১০টা piece QC-তে পাঠান। QC পাস না করা পর্যন্ত production শুরু করবেন না। <small>(২০ শব্দ)</small></li></ol></details>
+<p class="sim-note">SOP-টা বোঝানোর জন্য বানানো, কোনো আসল কারখানার নিয়ম নয়। মাপ এখানে শব্দে, যাতে চোখে গোনা যায়; আসল কাজে মাপ হয় token-এ। আর ধরে নেওয়া হয়েছে খোঁজার ধাপ নিখুঁত: যে chunk-এ উত্তরের শুরুটা সবচেয়ে বেশি আছে, ঠিক সেটাই আসে। আসল খোঁজা এর চেয়ে ভালো হয় না। নিজের document-এ আসল embedding-এর ফল দেখবেন lab-এ।</p>
+<figcaption>নকশার উপরের দুই সারি chunk, পালা করে বসানো, যাতে overlap-এ দুই ঘর উপর-নিচে পড়ে। সবচেয়ে নিচের দাগটা উত্তরের জায়গা। ✓ বা ✗ দেওয়া ঘরটাই model-এর কাছে যায়। লেখায় দাগ দেওয়া শব্দ হলো উত্তর, মোটা অক্ষর শিরোনাম, আর নিচে রেখা টানা শব্দগুলো আগের chunk-এও আছে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">Slider দিয়ে পাঁচটা পরীক্ষা</p>
+<ol>
+<li>শুরুর অবস্থা: মাপ ২০, overlap ০। Chunk ২ শেষ হয়েছে "২০ মিনিট অপেক্ষা করুন।"-এ, আর তাপমাত্রার শর্ত গেছে chunk ৩-এ। নিজের অনুমানের সাথে মেলান।</li>
+<li>Overlap ৫ করুন। এবার একটা chunk পাঁচ শব্দ আগে থেকে শুরু হয়, আর পুরো উত্তর তার ভেতরে পড়ে। দাম: ৬টা chunk হয়েছে ৮টা, জমা লেখা ২৯% বেড়েছে।</li>
+<li>Overlap ০-তে ফিরিয়ে মাপ ১০ করুন। তিন প্রশ্নেই উত্তর কাটা। এবার overlap ৫ দিন: chunk হয় ২৩টা, তবু তিনটাই কাটা। ১৬ শব্দের উত্তর ১০ শব্দের chunk-এ কখনো আঁটে না, overlap যতই দিন।</li>
+<li>মাপ ৩০, overlap ০। প্রথম দুই প্রশ্ন এখন ঠিক, কিন্তু তৃতীয়টা কাটা: "১২০" এক chunk-এ, "Nm" পরেরটায়। মাপ বাড়ালে কাটার দাগ সরে, যায় না।</li>
+<li>মাপ ৬০। মাত্র দুটো chunk, তিন উত্তরই আস্ত। কিন্তু শতাংশটা দেখুন: chunk-এর মাত্র ১৫ থেকে ২৭% প্রশ্নের উত্তর। বাকিটা model-কে অকারণে পড়তে হয়, আর এক vector-কে কয়েকটা অংশের ঠিকানা হতে হয়।</li>
+</ol></div>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>কাটার দাগ কয়েক শব্দ সরলে অর্থ কতটা বদলায়, একই দুই বাক্যে দেখুন:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Chunk যেখানে শেষ হলো</th><th>যা হারাল</th></tr></thead>
+<tbody>
+<tr><td>…কমপক্ষে ২০ মিনিট অপেক্ষা করুন।</td><td>সময় আছে, তাপমাত্রার শর্ত নেই। উত্তর শুনতে পুরো, আসলে আধা।</td></tr>
+<tr><td>…তাপমাত্রা ৬০°C-এর নিচে না</td><td>বাক্য অসম্পূর্ণ। "নিচে না" কী?</td></tr>
+<tr><td>…না নামা পর্যন্ত mould খুলবেন</td><td>শেষের "না" গেছে পরের chunk-এ। নিষেধ হয়ে গেল নির্দেশ।</td></tr>
+</tbody></table></div>
+<p>বাংলায় "না" বসে বাক্যের শেষে। তাই বাক্যের মাঝখানে কাটা বাংলা লেখায় বাড়তি বিপদ।</p>
+<p>আসল কাজে মাপ হয় token-এ, আর বাংলায় এক শব্দ মানে কয়েকটা token (L07)। শুরুর আন্দাজ: chunk কয়েকশ token, overlap তার ১০ থেকে ২০%। Anthropic-এর <a href="https://www.anthropic.com/news/contextual-retrieval">contextual retrieval নিয়ে লেখাতেও</a> chunk-এর মাপ বলা হয়েছে সাধারণত কয়েকশ token-এর বেশি নয়, আর বলা হয়েছে মাপ, কাটার জায়গা আর overlap, তিনটাই খোঁজার ফল বদলায়। এটা শুরুর জায়গা, শেষ উত্তর নয়। ঠিক মাপ বের হয় নিজের document আর নিজের প্রশ্নে মেপে।</p>
+<p>হিসাবটাও দেখুন। ৬০০ পাতার manual, মোট ৩,৬০,০০০ token। Chunk ৩০০ token, overlap ০: ১,২০০টা chunk। Overlap ৫০ দিলে প্রতিটা chunk এগোয় ২৫০ token করে: ১,৪৪০টা chunk, মানে ২০% বেশি embed আর জমা। প্রশ্নের সময় ৫টা chunk গেলে model পড়ে ১,৫০০ token। Chunk ১,০০০ token-এর হলে পড়ে ৫,০০০। আরেকটা ছাদ আছে: embedding model-এর সর্বোচ্চ input। Lab-এর <a href="https://huggingface.co/BAAI/bge-m3">bge-m3</a> নেয় ৮,১৯২ token পর্যন্ত, কিছু model-এ সীমা অনেক ছোট। সীমা পার হলে শেষটা চুপচাপ কাটা পড়ে।</p>
+<p class="sim-note">পাতায় ৬০০ token ধরে নেওয়া সংখ্যা, L20-এর calculator-এর মতো। বাকি সংখ্যাগুলো তা থেকে গুণ-ভাগ করা, কোনো আসল manual থেকে মাপা নয়।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর লেখা chunker-এ তিনটা জিনিস খুঁজুন। এক, মাপ কীসে: <code>chunk_size=1000</code> দেখলে জিজ্ঞেস করুন ১,০০০ কী, অক্ষর, শব্দ, নাকি token। বাংলায় তিনটা তিন রকম সংখ্যা, আর embedding model-এর সীমা token-এ। দুই, শেষ টুকরো: loop-এর ভুলে document-এর শেষ কয়েক লাইন বাদ পড়ে কি না। তিন, overlap মাপের সমান বা বড় হলে কী হয়: code কি আটকে যায়, নাকি থামিয়ে জানায়?</p></div>
+</section>
+
+<section>
+<h2>কোথায় কাটবেন: fixed, recursive, গঠন অনুযায়ী</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একই SOP, একই সীমা: এক chunk-এ সর্বোচ্চ ৩০ শব্দ। প্রথম নিয়মে code গুনে গুনে ৩০ শব্দ পরপর কাটে। দ্বিতীয় নিয়মে আগে দুই অংশের ফাঁকে কাটে, দরকার হলে বাক্যের শেষে। কোন নিয়মে chunk বেশি হবে? আর "১২০ Nm" কথাটা কোন নিয়মে দুই ভাগ হতে পারে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="Chunk বেশি: ? ভাগ হবে: ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>প্রথম নিয়মে ৪টা, দ্বিতীয়টায় ৫টা। প্রাকৃতিক ফাঁকে কাটলে সব chunk সীমা পর্যন্ত ভরে না, তাই সংখ্যা একটু বাড়ে। "১২০ Nm" ভাগ হয় শুধু প্রথম নিয়মে: ৯০তম শব্দটা "১২০", আর দাগ পড়েছে ঠিক তার পরে। সংখ্যা এক chunk-এ, একক আরেকটায়।</p></details></div>
+<p>উপরের widget-এ code কাটছিল গুনে গুনে, লেখার দিকে না তাকিয়ে। এটা প্রথম কৌশল। আরও দুটো আছে। তিনটার তফাত এক জায়গায়: কাটার দাগ কোথায় পড়বে, তা কে ঠিক করে।</p>
+<ul>
+<li><strong>Fixed (গুনে কাটা):</strong> প্রতি N token পরে কাটা, যেখানেই পড়ুক। Code সবচেয়ে সহজ, সব chunk সমান। কিন্তু দাগ পড়ে বাক্যের, ছকের আর সংখ্যা-এককের মাঝখানে।</li>
+<li><strong>Recursive (বড় ফাঁক থেকে ছোট ফাঁকে):</strong> আগে সবচেয়ে বড় প্রাকৃতিক ফাঁকে কাটার চেষ্টা: দুই অংশের মাঝের ফাঁকা লাইন। কোনো টুকরো তবুও সীমার চেয়ে বড় থাকলে তার ভেতরে পরের ছোট ফাঁকে: লাইনের শেষ, তারপর বাক্যের শেষ, একদম শেষে শব্দের ফাঁক। একই নিয়ম বারবার ভেতরের দিকে চলে বলে নাম recursive। শেষে পাশাপাশি ছোট টুকরোগুলো সীমা পর্যন্ত জোড়া লাগে।</li>
+<li><strong>গঠন অনুযায়ী (structure-aware):</strong> document-এর নিজের গঠন ধরে কাটা। প্রতিটা শিরোনামের নিচের অংশ একটা chunk, ছকের সারি আস্ত থাকে, আর প্রতিটা chunk-এর মাথায় বসে তার শিরোনামের পথ। কোনো অংশ সীমার চেয়ে বড় হলে তাকে recursive নিয়মে ভাঙা হয়, আর প্রতিটা টুকরোয় শিরোনাম আবার বসে। শর্ত একটাই: parsing-এর পর শিরোনাম টিকে থাকতে হবে। এই কারণেই প্রথম অংশের লক্ষ্য ছিল Markdown।</li>
+</ul>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>একটা মোটা ফাইলের কাগজ কয়েকটা folder-এ ভাগ করতে হবে, প্রতি folder-এ ৩০ পাতার বেশি ধরে না। এক জন গুনে গুনে ৩০ পাতা করে ভরে, চিঠির মাঝখানে পড়লেও। আরেক জন আগে অধ্যায় ধরে ভাগ করে; অধ্যায় বড় হলে চিঠি ধরে; ছোট দুটো অধ্যায় এক folder-এ ধরলে একসাথে রাখে। তৃতীয় জন প্রতিটা অধ্যায় আলাদা folder-এ রাখে, আর folder-এর গায়ে লিখে দেয় কোন ফাইলের কোন অধ্যায়। পরে কাগজ খুঁজতে হলে কার folder সবচেয়ে কাজে লাগবে?</p></div>
+<figure class="visual ck">
+<p class="visual-title">একই SOP, একই সীমা (৩০ শব্দ), তিন কৌশল। কৌশল আর প্রশ্ন বদলে দেখুন।</p>
+<div class="btn-row" id="st-kinds">
+<button class="btn" type="button" data-kind="fixed" aria-pressed="true" data-note="গুনে কাটা: ৪টা chunk। শিরোনাম “৩. ঠান্ডা করা” দুই ভাগ হয়েছে: “ঠান্ডা” chunk ১-এর শেষে, “করা” chunk ২-এর শুরুতে। আর “১২০” পড়েছে chunk ৩-এ, “Nm” chunk ৪-এ।">Fixed</button>
+<button class="btn" type="button" data-kind="recursive" aria-pressed="false" data-note="Recursive: ৫টা chunk, কোনো বাক্য কাটা পড়েনি। তবে chunk ১-এ দুটো অংশ জোড়া লেগেছে (প্রস্তুতি আর machine থামানো), কারণ দুটো মিলে সীমার ভেতরে ধরে। আর কোনো chunk জানে না সে কোন SOP-র অংশ।">Recursive</button>
+<button class="btn" type="button" data-kind="structure" aria-pressed="false" data-note="গঠন অনুযায়ী: ৬টা chunk, প্রতিটা ঠিক একটা অংশ। প্রতিটার মাথায় শিরোনামের পথ, তাই chunk একা পড়লেও বোঝা যায় এটা কোন SOP-র কোন ধাপ। ওই পথটুকুও chunk-এর সাথে embed হয়।">গঠন অনুযায়ী</button>
+</div>
+<p class="out" id="st-note" aria-live="polite">গুনে কাটা: ৪টা chunk। শিরোনাম “৩. ঠান্ডা করা” দুই ভাগ হয়েছে: “ঠান্ডা” chunk ১-এর শেষে, “করা” chunk ২-এর শুরুতে। আর “১২০” পড়েছে chunk ৩-এ, “Nm” chunk ৪-এ।</p>
+<div class="btn-row" id="st-asks"><button class="btn" type="button" data-ask="0" aria-pressed="false">কতক্ষণ অপেক্ষা?</button><button class="btn" type="button" data-ask="1" aria-pressed="false">Bolt কোন ক্রমে?</button><button class="btn" type="button" data-ask="2" aria-pressed="true">কত torque?</button></div>
+<p class="track-label" id="st-ask">প্রশ্ন: নতুন mould-এর bolt কত torque-এ আঁটব?</p>
+<div class="track ck-map" id="st-map" style="--cols: 120" role="img" aria-label="নকশা: উপরের দুই সারিতে chunk-গুলোর ঘর, নিচের সারিতে উত্তরের জায়গা। ফল নিচের লেখায়।"><span class="bar" style="--from: 1; --span: 30; grid-row: 1">১</span><span class="bar" style="--from: 31; --span: 30; grid-row: 2">২</span><span class="bar is-cut" style="--from: 61; --span: 30; grid-row: 1">৩ ✗</span><span class="bar" style="--from: 91; --span: 30; grid-row: 2">৪</span><span class="bar bar--accent" style="--from: 85; --span: 9; grid-row: 3"></span></div>
+<div class="out"><p class="out-label">প্রশ্নের সাথে সবচেয়ে মেলা chunk, যা model-এর কাছে যাবে</p><p id="st-got">Crane-এর hook mould-এর eye bolt-এ লাগান। Clamp-এর bolt ঢিলা করুন: আগে নিচের দুটো, পরে উপরের দুটো। Mould নামিয়ে rack-এ রাখুন। <strong>৫. নতুন mould বসানো</strong> <mark>নতুন mould বসিয়ে clamp-এর bolt ১২০</mark></p></div>
+<p id="st-verdict" aria-live="polite"><span class="verdict--bad">✗ উত্তর কাটা পড়েছে।</span> উত্তরের ৯টা শব্দের মধ্যে chunk ৩-এ আছে ৬টা। বাকিটা পাশের chunk-এ, আর সেটা আসবে কি না তার ভরসা নেই।</p>
+<p class="sim-note" id="st-stats">১২০ শব্দের লেখা থেকে ৪টা chunk। জমা হবে মোট ১২০ শব্দ।</p>
+<details class="reveal" open><summary>সব chunk পড়ুন</summary><ol class="ck-list" id="st-list"><li><strong>১. প্রস্তুতি</strong> Shift supervisor-কে জানিয়ে production বন্ধ করুন। তাপরোধী gloves আর চোখে safety চশমা পরুন। <strong>২. Machine থামানো</strong> Screw পিছনে টেনে নিন। Mould বন্ধ অবস্থায় রেখে machine থামান। <strong>৩. ঠান্ডা</strong> <small>(৩০ শব্দ)</small></li><li><strong>করা</strong> Heater বন্ধ করুন। তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন। Mould-এর তাপমাত্রা ৬০°C-এর নিচে না নামা পর্যন্ত mould খুলবেন না। <strong>৪. পুরনো mould খোলা</strong> Main switch বন্ধ করে তালা লাগান। <small>(৩০ শব্দ)</small></li><li>Crane-এর hook mould-এর eye bolt-এ লাগান। Clamp-এর bolt ঢিলা করুন: আগে নিচের দুটো, পরে উপরের দুটো। Mould নামিয়ে rack-এ রাখুন। <strong>৫. নতুন mould বসানো</strong> <mark>নতুন mould বসিয়ে clamp-এর bolt ১২০</mark> <small>(৩০ শব্দ · এটাই যাবে)</small></li><li><mark>Nm torque-এ আঁটুন।</mark> Cooling water-এর pipe লাগিয়ে দেখুন কোথাও leak আছে কি না। <strong>৬. চালু করা</strong> প্রথম ১০টা piece QC-তে পাঠান। QC পাস না করা পর্যন্ত production শুরু করবেন না। <small>(৩০ শব্দ)</small></li></ol></details>
+<p class="sim-note">একই বানানো SOP, একই অনুমান: মাপ শব্দে, আর খোঁজার ধাপ নিখুঁত। কাটার হিসাব তিন কৌশলের আসল নিয়মেই হচ্ছে।</p>
+<figcaption>তিন কৌশলেই জমা হয় একই ১২০ শব্দ। বদলায় শুধু দাগের জায়গা, আর তাতেই বদলায় কোন chunk একা পড়ে বোঝা যায়। প্রতিটা chunk পড়ে নিজেকে জিজ্ঞেস করুন: শুধু এটুকু হাতে পেলে আমি কি বুঝতাম এটা কিসের কথা?</figcaption>
+</figure>
+<p>বাছাইয়ের নিয়ম: document-এ শিরোনাম, ধাপ বা ছক থাকলে, আর parsing-এ তা টিকে থাকলে, গঠন অনুযায়ী কাটুন। গঠন না থাকলে বা তার উপর ভরসা না হলে recursive, বাংলার দাঁড়ি সহ। Fixed রাখুন সেই লেখার জন্য, যার কোনো গঠনই নেই, যেমন টানা কথার transcript; সেখানে overlap দিন। Semantic chunking নামে আরেকটা পথের কথা শুনবেন। সেটা এই course-এ নেই; আগে এই তিনটা নিজের প্রশ্নে মেপে দেখাই নিয়ম।</p>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>গঠন অনুযায়ী কাটতে গেলে প্রথম প্রশ্ন: এই document-এর প্রাকৃতিক একক কী?</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Document</th><th>প্রাকৃতিক একক</th><th>Chunk-এর মাথায় যা বসে</th></tr></thead>
+<tbody>
+<tr><th>কারখানার SOP</th><td>একটা অংশ বা একটা ধাপ</td><td>SOP-র নম্বর আর নাম, তারপর অংশের শিরোনাম</td></tr>
+<tr><th>দোকানের policy-র পাতা</th><td>একটা শিরোনামের নিচের লেখা</td><td>পাতার নাম, তারপর শিরোনাম: "Return policy › খোলা পণ্য"</td></tr>
+<tr><th>Workshop-এর দামের তালিকা</th><td>একটা সারি, বা একই শ্রেণীর কয়েকটা সারি</td><td>তালিকার নাম আর বছর, তারপর শ্রেণী। প্রতিটা সারিতে কলামের নাম।</td></tr>
+<tr><th>শত পাতার machine manual</th><td>একটা উপ-অধ্যায়; বড় হলে ভেতরে recursive</td><td>অধ্যায়, তারপর উপ-অধ্যায়</td></tr>
+</tbody></table></div></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code প্রায়ই একটা তৈরি splitter বসিয়ে দেয়। Diff-এ তার separator-এর তালিকাটা পড়ুন: তাতে দাঁড়ি (।) আছে? ইংরেজি লেখার কথা ভেবে বানানো তালিকায় সাধারণত থাকে না। তখন বাংলা বাক্যের শেষ খুঁজে না পেয়ে code শব্দের ফাঁকে কাটে, মানে বাক্যের মাঝখানে। তারপর দুটো প্রশ্ন করুন: শিরোনাম কি তার নিচের লেখার সাথে একই chunk-এ যাচ্ছে? আর ছকের সারি কি কোথাও মাঝখানে কাটা পড়ছে? উত্তর শুনে থামবেন না, দশটা chunk নিজে পড়ে দেখুন।</p></div>
+</section>
+
+<section>
+<h2>Metadata: প্রতিটা chunk-এর গায়ে label</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা workshop-এর দুই বছরের দামের তালিকা index-এ আছে: ২০২৫ আর ২০২৬। Customer জিজ্ঞেস করল engine oil বদলের মজুরি কত। খোঁজায় দুটো chunk এল। লেখা প্রায় হুবহু এক, শুধু দাম আলাদা: ১৫০ আর ২০০ টাকা। Model কোনটা বলবে? ঠিকটা বাছতে কী জানা দরকার ছিল?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোনটা বলবে? কী জানা দরকার ছিল?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>বলা যায় না: সে যেকোনোটা বলতে পারে, অথবা দুটোই। Chunk-এর লেখায় বছর নেই। বছর ছিল ফাইলের নামে আর প্রথম পাতার শিরোনামে, যা কাটার সময় পেছনে পড়ে গেছে। প্রতিটা chunk-এর সাথে "কোন ফাইল, কবে থেকে চালু" জমা থাকলে code পুরনোটা আগেই বাদ দিতে পারত।</p></details></div>
+<p><strong>Metadata</strong> মানে chunk-এর লেখার বাইরে তার সম্পর্কে রাখা তথ্য: কোন ফাইল, কোন পাতা, কোন শিরোনামের নিচে, কত তারিখের, কী ধরনের document। এগুলো রাখতে হয় chunk বানানোর সময়েই। কাটার পর একটা টুকরো আর জানে না সে কোথা থেকে এসেছে, আর পরে তা বের করার উপায় থাকে না।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>গুদামের প্রতিটা বস্তার গায়ে একটা tag: কোন চালানের মাল, কবে এসেছে, কোন তাকে থাকে। Tag ছিঁড়ে গেলে মাল ঠিকই থাকে। কিন্তু মাল কোথা থেকে এল, কত দিনের পুরনো, ফেরত দিতে হলে কোন চালানে, কিছুই আর বলা যায় না।</p></div>
+<figure class="visual">
+<p class="visual-title">একই প্রশ্নে দুটো chunk এল। বোতাম চেপে দেখুন metadata কোন কাজে লাগে।</p>
+<p class="track-label">প্রশ্ন: Engine oil বদলের মজুরি কত?</p>
+<div class="md is-cite" id="md-cards">
+<div class="out md-old"><p class="out-label">Chunk ক</p><p>Engine oil বদল: মজুরি ১৫০ টাকা। Oil-এর দাম আলাদা।</p><p class="tokens"><span class="tok" data-f="source">source: price-list-2025.pdf</span><span class="tok" data-f="page">পাতা: ২</span><span class="tok" data-f="section">অংশ: Servicing-এর মজুরি</span><span class="tok" data-f="from">চালু: ২০২৫-০১-০১ থেকে</span></p></div>
+<div class="out"><p class="out-label">Chunk খ</p><p>Engine oil বদল: মজুরি ২০০ টাকা। Oil-এর দাম আলাদা।</p><p class="tokens"><span class="tok" data-f="source">source: price-list-2026.pdf</span><span class="tok" data-f="page">পাতা: ২</span><span class="tok" data-f="section">অংশ: Servicing-এর মজুরি</span><span class="tok" data-f="from">চালু: ২০২৬-০১-০১ থেকে</span></p></div>
+</div>
+<div class="btn-row" id="md-uses">
+<button class="btn" type="button" data-use="none" aria-pressed="false" data-note="Label ছাড়া দুটো chunk প্রায় এক, আর প্রশ্নের সাথে দুটোর মিলও প্রায় সমান হবে। Model-এর হাতে বাছার কোনো উপায় নেই: সে ১৫০ বলতে পারে, ২০০ বলতে পারে, বা দুটোই।">Metadata ছাড়া</button>
+<button class="btn" type="button" data-use="cite" aria-pressed="true" data-note="সূত্র দেখানো: উত্তরের নিচে লেখা যায় “price-list-2026.pdf, পাতা ২”। Customer বা কর্মী মূল কাগজ খুলে মিলিয়ে নিতে পারে। উত্তরে সূত্র বসানোর নিয়ম L24-এ।">সূত্র দেখানো</button>
+<button class="btn" type="button" data-use="filter" aria-pressed="false" data-note="Filter: খোঁজার সময়েই code বলে দেয়, শুধু সেই তালিকা যা আজ চালু। পুরনো chunk প্রতিযোগিতায়ই থাকে না। Vector database-এ এটা কীভাবে হয় তা L22-এ।">Filter</button>
+<button class="btn" type="button" data-use="update" aria-pressed="false" data-note="ফাইল বদলালে: ২০২৬-এর তালিকায় একটা দাম ঠিক করে নতুন PDF এল। Code source ধরে ওই ফাইলের সব পুরনো chunk খুঁজে সরায়, তারপর নতুনগুলো বসায়। Source না থাকলে কোন chunk কোন ফাইলের, তা আর বের করা যায় না। পুরো নিয়ম L26-এ।">ফাইল বদলালে</button>
+</div>
+<p class="out" id="md-note" aria-live="polite">সূত্র দেখানো: উত্তরের নিচে লেখা যায় “price-list-2026.pdf, পাতা ২”। Customer বা কর্মী মূল কাগজ খুলে মিলিয়ে নিতে পারে। উত্তরে সূত্র বসানোর নিয়ম L24-এ।</p>
+<p class="sim-note">দুটো chunk, দাম আর ফাইলের নাম বোঝানোর জন্য বানানো, কোনো আসল workshop-এর তালিকা নয়।</p>
+<figcaption>ঘের দেওয়া label-গুলোই ওই কাজে ব্যবহার হয়। চারটা বোতামের তিনটা পরের ধাপগুলোর কাজ (L22, L24, L26)। কিন্তু source, পাতা আর শিরোনাম বসানোর সুযোগ একবারই আসে: আজ, chunk বানানোর সময়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>একটা chunk শুধু লেখা নয়, একটা record। SOP-র তৃতীয় অংশের chunk জমা থাকে এই চেহারায়:</p>
+<dl class="annotated">
+<dt>"text": "SOP-১২: Mould বদল › ৩. ঠান্ডা করা\nHeater বন্ধ করুন। তারপর কমপক্ষে ২০ মিনিট ..."</dt><dd>যে লেখা embed হয় আর model-এর কাছে যায়। শিরোনামের পথ এর ভেতরেই।</dd>
+<dt>"source": "sop-12-mould-change.pdf", "page": 2</dt><dd>সূত্র দেখাতে, মূল কাগজে গিয়ে মেলাতে, আর ফাইল বদলালে তার সব chunk খুঁজে পেতে।</dd>
+<dt>"section": "৩. ঠান্ডা করা", "position": 3</dt><dd>কোন অংশ, আর document-এ কত নম্বর chunk। দরকারে আগের আর পরের chunk-ও আনা যায়।</dd>
+<dt>"doc_type": "sop", "year": 2026</dt><dd>Filter-এর জন্য: শুধু SOP, অথবা শুধু এই সালের document। এ দুটো পুরো ফাইলের label; lab-এ এগুলো বসাবেন L22-এ, source ধরে।</dd>
+</dl>
+<p>কোন ঘর রাখবেন তা ঠিক করুন একটা প্রশ্ন দিয়ে: পরে কী দিয়ে বাছতে, দেখাতে বা সরাতে চাইব? কে কোন document দেখতে পারে, সেই ঘরটাও এখানেই বসে; তার ব্যবহার L26-এ।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-এর প্রথম chunker প্রায়ই শুধু লেখার একটা list ফেরত দেয়। Brief-এ বলে দিন: প্রতিটা chunk একটা record, তাতে লেখা আর metadata দুটোই থাকবে, আর কোন কোন ঘর চাই তার তালিকা। যাচাইটা সহজ: যেকোনো একটা chunk তুলুন, তার source আর পাতার নম্বর ধরে মূল ফাইল খুলুন, আর লেখাটা সেখানে খুঁজে বের করুন। না পেলে metadata ভুল, আর ভুল সূত্র কোনো সূত্র না থাকার চেয়েও খারাপ।</p></div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Diff পড়ার সময় আর প্রথম index বানানোর আগে এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>"Error আসেনি, মানে parsing ঠিক আছে।"</td><td>Scan থেকে ফাঁকা লেখা আসে, পুরনো font থেকে অক্ষরের জট। কোনোটাতেই error নেই।</td><td>প্রতি পাতার অক্ষর গুনুন, আর তিনটা জায়গা চোখে মেলান।</td></tr>
+<tr><td>বের করা লেখা না পড়েই embed করা।</td><td>ভাঙা ছক আর header-footer index-এ ঢোকে। পরে খারাপ উত্তরের কারণ খুঁজে পাওয়া কঠিন হয়।</td><td>Parsing-এর ফল ফাইলে রাখুন, খুলে পড়ুন।</td></tr>
+<tr><td>মাপ অক্ষরে দিয়ে token ভাবা।</td><td>বাংলায় অক্ষর, শব্দ আর token তিন রকম সংখ্যা। Chunk ভাবনার চেয়ে অনেক ছোট বা বড় হয়।</td><td>Embedding model-এর নিজের tokenizer দিয়ে মাপুন।</td></tr>
+<tr><td>Separator-এর তালিকায় দাঁড়ি নেই।</td><td>বাংলা বাক্য মাঝখানে কাটা পড়ে, "না" চলে যায় পরের chunk-এ।</td><td>তালিকায় দাঁড়ি যোগ করুন, আর দশটা chunk পড়ে দেখুন।</td></tr>
+<tr><td>"Overlap যত বেশি, তত ভালো।"</td><td>Index ফোলে। একই লেখা দুই chunk হয়ে ফলে আসে আর সেরা k-র জায়গা খায়।</td><td>১০ থেকে ২০% দিয়ে শুরু করুন। মেপে তবে বাড়ান।</td></tr>
+<tr><td>"বড় chunk মানে বেশি প্রসঙ্গ, তাই ভালো।"</td><td>এক vector-এ অনেক বিষয় মেশে, আর প্রতি প্রশ্নে অদরকারি token যায়।</td><td>ছোট থেকে শুরু করুন। প্রসঙ্গ দিন শিরোনামের পথ দিয়ে।</td></tr>
+<tr><td>ছককে সাধারণ লেখার মতো কাটা।</td><td>সারি কলামের নাম থেকে আলাদা হয়, সংখ্যা অর্থ হারায়।</td><td>প্রতিটা সারিকে কলামের নাম সহ এক লাইন বানান।</td></tr>
+<tr><td>Chunk শুধু লেখা, সাথে metadata নেই।</td><td>সূত্র দেখানো, filter আর ফাইল বদলালে update, কোনোটাই পরে করা যায় না।</td><td>প্রথম দিন থেকেই chunk একটা record।</td></tr>
+<tr><td>সব রকম document-এ একই মাপ আর একই কৌশল।</td><td>SOP-র একক একটা ধাপ, দামের তালিকার একক একটা সারি। এক নিয়মে দুটোই খারাপ কাটে।</td><td>Document-এর ধরন দেখে নিয়ম ঠিক করুন, নিজের প্রশ্নে মাপুন।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের একটা লম্বা document আর ছক আছে এমন একটা PDF থেকে লেখা বের করবেন, তিন রকম মাপে কাটবেন, আর পাঁচটা প্রশ্নে দেখবেন কোন কাটায় ঠিক chunk পাওয়া যায়।</p>
+<p><a href="L21-documents-and-chunking-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function press(buttons, chosen) { for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", String(buttons[i] === chosen)); }
+  /* The example SOP. Each section is a heading followed by its sentences; an answer is a run of sentences in one section. */
+  var TITLE = "SOP-১২: Mould বদল";
+  var SECTIONS = [
+    ["১. প্রস্তুতি", "Shift supervisor-কে জানিয়ে production বন্ধ করুন।", "তাপরোধী gloves আর চোখে safety চশমা পরুন।"],
+    ["২. Machine থামানো", "Screw পিছনে টেনে নিন।", "Mould বন্ধ অবস্থায় রেখে machine থামান।"],
+    ["৩. ঠান্ডা করা", "Heater বন্ধ করুন।", "তারপর কমপক্ষে ২০ মিনিট অপেক্ষা করুন।", "Mould-এর তাপমাত্রা ৬০°C-এর নিচে না নামা পর্যন্ত mould খুলবেন না।"],
+    ["৪. পুরনো mould খোলা", "Main switch বন্ধ করে তালা লাগান।", "Crane-এর hook mould-এর eye bolt-এ লাগান।", "Clamp-এর bolt ঢিলা করুন: আগে নিচের দুটো, পরে উপরের দুটো।", "Mould নামিয়ে rack-এ রাখুন।"],
+    ["৫. নতুন mould বসানো", "নতুন mould বসিয়ে clamp-এর bolt ১২০ Nm torque-এ আঁটুন।", "Cooling water-এর pipe লাগিয়ে দেখুন কোথাও leak আছে কি না।"],
+    ["৬. চালু করা", "প্রথম ১০টা piece QC-তে পাঠান।", "QC পাস না করা পর্যন্ত production শুরু করবেন না।"]
+  ];
+  var QUESTIONS = [
+    { text: "Mould খোলার আগে কতক্ষণ অপেক্ষা করতে হবে?", section: 2, first: 2, last: 3 },
+    { text: "Clamp-এর bolt কোন ক্রমে ঢিলা করব?", section: 3, first: 3, last: 3 },
+    { text: "নতুন mould-এর bolt কত torque-এ আঁটব?", section: 4, first: 1, last: 1 }
+  ];
+  var LIMIT = 30; // the size used by the strategy widget
+  var WORDS = []; // one entry per word: its text, its section, its sentence (0 is the heading)
+  SECTIONS.forEach(function (section, s) { section.forEach(function (sentence, n) { sentence.split(" ").forEach(function (text) { WORDS.push({ text: text, section: s, sentence: n }); }); }); });
+  function inRange(word, section, first, last) { return word.section === section && word.sentence >= first && word.sentence <= last; }
+  function rangeOf(section, first, last) { var from = -1, to = -1; WORDS.forEach(function (word, i) { if (inRange(word, section, first, last)) { if (from < 0) from = i; to = i + 1; } }); return { from: from, to: to }; }
+  /* The answer's words, and its first sentence: the part a search would match the question against. */
+  function spanOf(question) { var span = rangeOf(question.section, question.first, question.last); span.core = rangeOf(question.section, question.first, question.first); return span; }
+  function shared(chunk, range) { return Math.max(0, Math.min(chunk.to, range.to) - Math.max(chunk.from, range.from)); }
+  /* Fixed: count words and cut, wherever that falls. */
+  function fixed(size, overlap) {
+    var chunks = [];
+    for (var start = 0; ; start += size - overlap) {
+      chunks.push({ from: start, to: Math.min(start + size, WORDS.length), repeated: start ? overlap : 0 });
+      if (start + size >= WORDS.length) return chunks;
+    }
+  }
+  /* Levels of natural breaks: 0 between sections, 1 between sentences (a heading stays with its first sentence), 2 between words. */
+  function isBreak(i, level) {
+    var here = WORDS[i], before = WORDS[i - 1];
+    if (level === 2 || here.section !== before.section) return true;
+    return level === 1 && here.sentence !== before.sentence && before.sentence !== 0;
+  }
+  function split(from, to, level, size, pieces) {
+    var start = from;
+    for (var i = from + 1; i <= to; i++) {
+      if (i < to && !isBreak(i, level)) continue;
+      if (i - start <= size || level === 2) pieces.push({ from: start, to: i }); else split(start, i, level + 1, size, pieces);
+      start = i;
+    }
+    return pieces;
+  }
+  /* Recursive: split at the biggest break that fits, then join neighbours up to the limit. By structure: the same, but never join across sections, and carry the heading path. */
+  function natural(size, bySection) {
+    var chunks = [];
+    split(0, WORDS.length, 0, size, []).forEach(function (piece) {
+      var last = chunks[chunks.length - 1];
+      var joins = last && piece.to - last.from <= size && (!bySection || WORDS[piece.from].section === WORDS[last.from].section);
+      if (joins) last.to = piece.to; else chunks.push({ from: piece.from, to: piece.to, repeated: 0, path: bySection });
+    });
+    return chunks;
+  }
+  /* Which chunk a perfect search would bring, and whether the whole answer is inside it. */
+  function judge(chunks, span) {
+    var pick = 0, best = -1, holders = 0;
+    chunks.forEach(function (chunk, i) {
+      var score = shared(chunk, span.core) * 1000 + shared(chunk, span);
+      if (shared(chunk, span) === span.to - span.from) holders += 1;
+      if (score > best) { best = score; pick = i; }
+    });
+    return { pick: pick, holders: holders, inside: shared(chunks[pick], span) };
+  }
+  function chunkHtml(chunk, span) {
+    var html = chunk.path ? '<span class="path">' + TITLE + " › " + SECTIONS[WORDS[chunk.from].section][0] + ":</span> " : "", open = "", started = false;
+    for (var i = chunk.from; i < chunk.to; i++) {
+      var word = WORDS[i];
+      if (chunk.path && word.sentence === 0) continue;
+      var tag = i >= span.from && i < span.to ? "mark" : word.sentence === 0 ? "strong" : i < chunk.from + chunk.repeated ? "u" : "";
+      if (tag !== open) { html += (open ? "</" + open + ">" : "") + (started ? " " : "") + (tag ? "<" + tag + ">" : ""); open = tag; } else if (started) html += " ";
+      html += word.text;
+      started = true;
+    }
+    return html + (open ? "</" + open + ">" : "");
+  }
+  function mapHtml(chunks, span, result) {
+    var html = "";
+    chunks.forEach(function (chunk, i) {
+      var picked = i === result.pick, whole = result.holders > 0;
+      html += '<span class="bar' + (picked ? (whole ? " bar--done" : " is-cut") : "") + '" style="--from: ' + (chunk.from + 1) + "; --span: " + (chunk.to - chunk.from) + "; grid-row: " + (i % 2 + 1) + '">' + bn(i + 1) + (picked ? (whole ? " ✓" : " ✗") : "") + "</span>";
+    });
+    return html + '<span class="bar bar--accent" style="--from: ' + (span.from + 1) + "; --span: " + (span.to - span.from) + '; grid-row: 3"></span>';
+  }
+  function verdictHtml(chunks, span, result) {
+    var chunk = chunks[result.pick], answer = span.to - span.from;
+    if (!result.holders) return '<span class="verdict--bad">✗ উত্তর কাটা পড়েছে।</span> উত্তরের ' + bn(answer) + "টা শব্দের মধ্যে chunk " + bn(result.pick + 1) + "-এ আছে " + bn(result.inside) + "টা। বাকিটা পাশের chunk-এ, আর সেটা আসবে কি না তার ভরসা নেই।";
+    return '<span class="verdict--good">✓ পুরো উত্তর chunk ' + bn(result.pick + 1) + "-এ আছে।</span> এই chunk-এর " + bn(Math.round(answer / (chunk.to - chunk.from) * 100)) + "% এই প্রশ্নের উত্তর, বাকিটা অন্য কথা।" + (result.holders > 1 ? " Overlap-এর কারণে একই উত্তর " + bn(result.holders) + "টা chunk-এ আছে।" : "");
+  }
+  function statsText(chunks) {
+    var stored = chunks.reduce(function (sum, chunk) { return sum + chunk.to - chunk.from; }, 0);
+    return bn(WORDS.length) + " শব্দের লেখা থেকে " + bn(chunks.length) + "টা chunk। জমা হবে মোট " + bn(stored) + " শব্দ" + (stored > WORDS.length ? ", মূল লেখার চেয়ে " + bn(Math.round((stored / WORDS.length - 1) * 100)) + "% বেশি।" : "।");
+  }
+  /* One chunk viewer: question buttons, the map, the chunk that reaches the model, a verdict and the full list. Both widgets use it. */
+  function viewer(prefix, asked, makeChunks) {
+    var asks = document.querySelectorAll("#" + prefix + "-asks .btn");
+    function render() {
+      var chunks = makeChunks(), span = spanOf(QUESTIONS[asked]), result = judge(chunks, span);
+      byId(prefix + "-ask").textContent = "প্রশ্ন: " + QUESTIONS[asked].text;
+      byId(prefix + "-map").innerHTML = mapHtml(chunks, span, result);
+      byId(prefix + "-got").innerHTML = chunkHtml(chunks[result.pick], span);
+      byId(prefix + "-verdict").innerHTML = verdictHtml(chunks, span, result);
+      byId(prefix + "-stats").textContent = statsText(chunks);
+      byId(prefix + "-list").innerHTML = chunks.map(function (chunk, i) { return "<li>" + chunkHtml(chunk, span) + " <small>(" + bn(chunk.to - chunk.from) + " শব্দ" + (i === result.pick ? " · এটাই যাবে" : "") + ")</small></li>"; }).join("");
+    }
+    for (var i = 0; i < asks.length; i++) asks[i].addEventListener("click", function () { asked = Number(this.dataset.ask); press(asks, this); render(); });
+    return render;
+  }
+  /* Widget 1: size and overlap on fixed cuts. */
+  var size = byId("sz-size"), overlap = byId("sz-overlap");
+  var showSizes = viewer("sz", 0, function () {
+    overlap.max = Math.min(20, size.value - 5); // an overlap as large as the chunk would never move forward
+    byId("sz-size-out").textContent = bn(size.value) + " শব্দ";
+    byId("sz-overlap-out").textContent = bn(overlap.value) + " শব্দ";
+    return fixed(Number(size.value), Number(overlap.value));
+  });
+  [size, overlap].forEach(function (slider) { slider.addEventListener("input", showSizes); });
+  /* Widget 2: three strategies at one limit. */
+  var kinds = document.querySelectorAll("#st-kinds .btn"), kind = "fixed";
+  var showKinds = viewer("st", 2, function () { return kind === "fixed" ? fixed(LIMIT, 0) : natural(LIMIT, kind === "structure"); });
+  for (var k = 0; k < kinds.length; k++) kinds[k].addEventListener("click", function () { kind = this.dataset.kind; byId("st-note").textContent = this.dataset.note; press(kinds, this); showKinds(); });
+  /* Widget 3: what metadata is used for. */
+  var uses = document.querySelectorAll("#md-uses .btn");
+  for (var u = 0; u < uses.length; u++) uses[u].addEventListener("click", function () { byId("md-cards").className = "md is-" + this.dataset.use; byId("md-note").textContent = this.dataset.note; press(uses, this); });
+  showSizes(); showKinds();
+})();
+</script>
+</body>
+</html>
