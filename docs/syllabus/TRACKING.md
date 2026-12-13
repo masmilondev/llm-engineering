@@ -61,3 +61,11 @@ One line per event, newest last: `written <ID>`, `reviewed <group>`, `landed <gr
 - written L20
 - written P1 (G02 complete, review started)
 - reviewed G02
+- landed G02 (L18 L19 P1), pushed
+- written L21
+- 2026-12-13: the user asked to STOP after G09 (L43, the end of phase 7). Do not start G10 or later (L44–L92, P5–P11) until the user asks; they will be written in a later session.
+- written L22
+- written L23 (G03 complete, review started)
+- written L24
+- written L25
+- reviewed G03

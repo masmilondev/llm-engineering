@@ -71,7 +71,7 @@ Later steps use `lab/<ID>-<slug>/`.
 
 | Workspace | Steps | What it holds |
 |---|---|---|
-| `lab/rag/` | L20–L26, reused by P2 | `data/` (the reader's documents; L20 puts five short `.md` or `.txt` files there and `minimal.py` reads those), `notes/` (one file per step, such as `L20-with-without.md`), `minimal.py` (L20), `chunking.py` (L21), `index.py` (L22), `search.py` (L23), `answer.py` (L24), `evalset.jsonl` and `measure.py` (L25), `sync.py` (L26) |
+| `lab/rag/` | L20–L26, reused by P2 | see "The RAG workspace" below |
 | `lab/L29-agent-loop/` | L29, reused by L30, L32, L33, L35 | `agent.py`, the reader's own small agent loop, and `tools.py` |
 | `lab/finetune/` | L57–L59, reused by L60, L63, P6 | `data/` (train, validation, test), `train.py`, `adapters/`, `eval.py` |
 | `lab/local-box/` | L81–L82, reused by P10 | the office AI server: serving config, the chat UI, the local RAG and its user roles |
@@ -95,3 +95,17 @@ Later steps and projects reuse these, so their briefs name them exactly. Each la
 | L18 | `lab/L18-production/` | `rules.md`, `inputs.jsonl`, `client.py`, `measure.py`, `fake_api.py`, `retry_demo.py`, `view.py`, `runs/`, `report.md` |
 | L19 | `lab/L19-image-pdf/` | `inputs/` (the reader's own files, git-ignored), `file_blocks.py` (a path becomes an image or document block), `ask_file.py`, `results.md` |
 | P1 | `projects/P1-extractor/` | `SPEC.md`, `docs/PLAN.md`, `data/files/` (the reader's own inputs, git-ignored), `schemas/`, `classify.py`, `extract.py`, `client.py`, `file_blocks.py`, `check.py`, `cost.py`, `prices.json`, `records.jsonl`, `review.jsonl`, `runs/`, `report.md`, `case-study.md` |
+
+## The RAG workspace (`lab/rag/`), step by step
+
+Each lab adds to what the earlier ones left. A brief names these exactly and never recreates an earlier file.
+
+- **Conventions:** `source` is the original file name with its extension. A chunk's `id` is `source#position`. Notes the reader writes go in `notes/`: `L20-with-without.md`, `L21-chunking.md`, `L22-compare.md`, `L22-models.md`, `L23-compare.md`, `L23-search.md`, `L25-report.md`, `L25-measure.md`.
+- **L20:** `data/` holds five short `.md` or `.txt` files. `minimal.py` reads those, each file as one chunk.
+- **L21:** `data/raw/` holds the original files. `chunking.py` (commands `parse`, `chunk`) writes `parsed/<name>.md`, `parsed/report.md` and `chunks/chunks.jsonl` (id, text, source, page, section, position, tokens, strategy, size, overlap). `chunk_view.py` is the viewer. `chunk_questions.jsonl` has `question`, `answer_text`, `source`.
+- **L22:** `index.py` (commands `sources`, `build`, `ask`, `compare`) exposes `search(question, k, where, model)` and `DEFAULT_MODEL`. `store/` holds one Chroma collection per embedding model. `doc_meta.json` maps a source to `doc_type` and `year`. `index_questions.jsonl` has the fields of `chunk_questions.jsonl` plus `kind`.
+- **L23:** `search.py` (commands `tokens`, `ask`, `compare`) exposes `retrieve(question, k, candidates, where, rerank)`. It may add `all_records(model)` to `index.py`. `search_view.py` is the viewer. Six more lines go into `index_questions.jsonl`, with the kinds `exact` and `mixed`.
+- **L24:** `answer.py` has an importable `answer()`. Also `prompts/`, `followup_questions.jsonl`, `answer_questions.jsonl`, `test_answer_checks.py`, and `runs/answers.jsonl` (one line per question: the question, the queries sent to search, the chunks with their text, the answer, `found`, the citation checks).
+- **L25:** `evalset.draft.jsonl` becomes `evalset.jsonl`. `measure.py` imports `search.retrieve` and `answer.answer` and writes `runs/eval-<name>.jsonl`. Grader prompts are `prompts/grade_faithful.md` and `prompts/grade_relevant.md`.
+- **L26:** `sync.py`.
+- **Kept out of git:** `data/raw/`, `parsed/`, `chunks/`, `store/`, `runs/`.
