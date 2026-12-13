@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L17: Structured output</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* Only for this page: code in table cells that wraps instead of scrolling, boxes inside a picker panel, the source text and JSON lines of the fill stepper, and the log of the gate stepper. */
+.picker-panel .codeblock, .picker-panel .out, .picker-panel .annotated dt { background: var(--panel); }
+.src { padding: 0.05rem 0.15rem; border-radius: 3px; }
+.src.is-on { background: color-mix(in srgb, var(--next) 20%, var(--panel)); outline: 2px solid var(--next); }
+.fill > span { display: block; padding-left: 6ch; text-indent: -6ch; transition: opacity 0.25s; }  .fill > .is-wait { opacity: 0.22; }
+.gate-log { min-height: 9rem; }
+.btn-row > span { font-size: 0.9rem; font-weight: 600; }
+.sheet td code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Structured output</h1>
+<p class="lesson-meta"><span>L17</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Model-এর উত্তরকে code-এর পড়ার মতো ঘরে সাজানো data বানানো। এরই নাম structured output। শিখবেন code-এর জন্য JSON কেন লাগে, JSON schema দিয়ে API কীভাবে output বেঁধে দেয়, Pydantic দিয়ে নিজের code-এ কী যাচাই করবেন, আটকালে কীভাবে retry করবেন, আর schema-র নাম ও বর্ণনা কীভাবে লিখবেন।</dd>
+<dt>কেন দরকার</dt><dd>Chat-এ উত্তর পড়ে মানুষ। আপনি যা বানাবেন তার বেশির ভাগে উত্তর পড়বে code: database-এ বসাবে, হিসাব করবে, পরের ধাপে পাঠাবে। সেখানে একটা বাড়তি শব্দ বা ভুল type মানে থেমে যাওয়া job, নয়তো চুপচাপ ঢুকে পড়া ভুল data। এই সপ্তাহের শেষের project (P1) পুরোটাই এর উপর দাঁড়ানো।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এ হাজার review থেকে rating আর সমস্যার ধরন তুলে dashboard-এ বসানো। কারখানায় delivery চালানের লেখা থেকে পণ্য আর পরিমাণ তুলে stock-এর হিসাবে তোলা। Workshop-এ খাতার job note থেকে মোট, অগ্রিম আর বাকি বের করে bill বানানো।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual চালাতে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>ছোট Claude model-এ ১০০টার মতো ছোট API call। এক ডলারের নিচে থাকার কথা; আসল অঙ্কটা lab-এই নিজের token থেকে দেখবেন।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L16 থেকে: chain-এর ধাপ ২ আর ৩-এর মাঝে code-এর একটা যাচাই রেখেছিলেন। কেন?</summary><p>আগের ধাপের ভুল পরের ধাপে বয়ে যায়, আর মাঝের যাচাই সেটা থামায়: সমস্যার তালিকা ফাঁকা হলে ধাপ ৩ চলেইনি। আজ সেই যাচাইকে শক্ত করবেন। Code শুধু "ফাঁকা কি না" দেখবে না, প্রতিটা ঘর ধরে পরীক্ষা করবে।</p></details>
+<details class="ask"><summary>L11 থেকে: নির্ভরযোগ্য output-এর তিন স্তর কী ছিল?</summary><p>ভিন্নতা কমানো, format বেঁধে দেওয়া, আর code দিয়ে ফল যাচাই। সেখানে বলা ছিল, format বাঁধার আরও শক্ত উপায় আছে, যেখানে API নিজেই উত্তরকে ছাঁচ মানায়। আজ সেটা শিখবেন, সাথে তৃতীয় স্তরের পুরো রূপ।</p></details>
+<details class="ask"><summary>L03 থেকে: Python-এ <code>{ }</code> আর <code>[ ]</code> দেখলে কী বোঝেন?</summary><p><code>{ }</code> হলো dict: নাম ধরে মান রাখা। <code>[ ]</code> হলো list: ক্রম ধরে রাখা। আজকের JSON এই দুটোরই লেখা রূপ। JSON-এর object মানে dict, array মানে list।</p></details>
+</section>
+
+<section>
+<h2>কেন JSON: code লেখা পড়ে না, ঘর পড়ে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার code ১,০০০টা review পড়ে প্রতিটার rating database-এ বসাবে। Model-কে প্রতি বার জিজ্ঞেস করছেন: "এই review-এর rating কত?" ১,০০০টা উত্তর কি এক চেহারায় আসবে? Code-এর <code>int(answer)</code> লাইনটার কী হবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="এক চেহারায় আসবে? লাইনটা টিকবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>না। কখনো "৪", কখনো "Rating: 4/5", কখনো "চার তারা", কখনো পুরো একটা বাক্য। মানুষ চার রকমই বোঝে। <code>int(answer)</code> বোঝে শুধু প্রথমটা, আর বাকিগুলোয় ভেঙে পড়ে।</p></details>
+</div>
+<p>মানুষ লেখা পড়ে অর্থ বোঝে। Code তা পারে না; সে জানে শুধু কোন ঘরে কী থাকার কথা। তাই code-এর জন্য উত্তর চাই ঘরে সাজানো: প্রতিটা তথ্য নিজের নামের ঘরে, ঠিক type-এ। <strong>ঘর</strong> (field) মানে একটা নাম আর তার মান। এভাবে সাজানো উত্তরই <strong>structured output</strong>। সাজানোর সবচেয়ে চলতি নিয়ম <strong>JSON</strong>: নাম আর মান জোড়ায় জোড়ায়, যেমন <code>{"rating": 4}</code>। L02-এ API-র response এই চেহারাতেই পেয়েছিলেন। প্রায় সব ভাষার code এক লাইনে JSON পড়তে পারে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ব্যাংকে টাকা জমা দিতে গিয়ে মুখে বলা যায়: "আমার account-এ পাঁচ হাজার রাখুন।" কিন্তু ব্যাংক চায় ঘর কাটা slip: account নম্বর এক ঘরে, টাকার অঙ্ক আরেক ঘরে, তারিখ আরেক ঘরে। কারণ slip-টা শেষে পড়বে একটা system, আর সে শুধু ঘর চেনে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই review, তিন ভাবে চাওয়া উত্তর। Code-এর একই দুই লাইন তিনটায় কী করে, বেছে দেখুন।</p>
+<div class="out"><p class="out-label">Review</p><p>ভাই blender টা ভালোই, ৪ দিলাম। কিন্তু delivery ৬ দিন লেট!! box ও ছেঁড়া ছিল</p></div>
+<pre class="codeblock codeblock--wrap">data = json.loads(answer)&#10;save(rating=data["rating"], late_days=data["delivery_late_days"])</pre>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="wj-form" id="wj-1"><label for="wj-1">১. খোলা প্রশ্ন</label>
+<div class="picker-panel"><p><strong>Prompt:</strong> এই review থেকে rating আর delivery-র সমস্যা বলো।</p><div class="out"><p class="out-label">উত্তর</p><p>Customer blender-টা পছন্দ করেছেন আর ৪ তারা দিয়েছেন। তবে delivery ৬ দিন দেরিতে এসেছে, আর box ছেঁড়া ছিল।</p></div><p><span class="verdict--bad">✗ প্রথম লাইনেই থামে।</span> মানুষের জন্য উত্তরটা চমৎকার, কিন্তু এটা JSON নয়।</p></div>
+<input type="radio" name="wj-form" id="wj-2" checked><label for="wj-2">২. "JSON দাও"</label>
+<div class="picker-panel"><p><strong>Prompt:</strong> …উত্তর JSON-এ দাও।</p><div class="out"><p class="out-label">উত্তর</p><p>অবশ্যই! নিচে JSON দিলাম:&#10;```json&#10;{"rating": "৪/৫", "delivery": "৬ দিন দেরি", "box": "ছেঁড়া"}&#10;```</p></div><p><span class="verdict--bad">✗ তিন জায়গায় আটকাতে পারে।</span> আগে-পরে বাড়তি লেখা আর ``` চিহ্ন। rating সংখ্যা নয়, লেখা। ঘরের নাম <code>delivery</code>, অথচ code খুঁজছে <code>delivery_late_days</code>। কোনো দিন ঠিক আসে, কোনো দিন এ রকম।</p></div>
+<input type="radio" name="wj-form" id="wj-3"><label for="wj-3">৩. Schema বাঁধা</label>
+<div class="picker-panel"><p><strong>Prompt:</strong> একই review, সাথে ঘরের ছাঁচ (schema) API-তে পাঠানো।</p><div class="out"><p class="out-label">উত্তর</p><p>{"rating": 4, "delivery_late_days": 6, "box_damaged": true}</p></div><p><span class="verdict--good">✓ দুই লাইনই চলে।</span> প্রতি বার একই ঘর, একই নাম, একই type।</p></div>
+</div>
+<p class="sim-note">Review আর তিনটা উত্তরই বোঝানোর জন্য লেখা, কোনো model-এর output নয়। এখনকার model "JSON দাও" বললে বেশির ভাগ বার ঠিক JSON-ই দেয়। সমস্যা ওই "বেশির ভাগ" কথাটায়।</p>
+<figcaption>তিনটাতেই model তথ্যটা ঠিক বুঝেছে। ফারাক শুধু চেহারায়, আর code-এর কাছে চেহারাই সব। Schema ছাড়া JSON চাইলে কী কী ভুল হয়, Claude-এর docs তার তিনটা নাম দেয়: ভাঙা JSON, বাদ পড়া ঘর আর বদলে যাওয়া type।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন ১,০০০ উত্তরের ৯৯০টা ঠিক চেহারায় এল। বাকি ১০টায় রাতের job মাঝপথে থামে। অথবা আরও খারাপ: থামে না, ভুল ঘরে ভুল মান বসে যায়। তিন জায়গায় একই ছবি:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>কোথায়</th><th>অগোছালো লেখা</th><th>Code যে ঘর চায়</th><th>শেষে কে পড়ে</th></tr></thead>
+<tbody>
+<tr><th>Online দোকান</th><td>Customer-এর review</td><td>rating, সমস্যার ধরন, ফেরত চায় কি না</td><td>Dashboard, support-এর তালিকা</td></tr>
+<tr><th>কারখানা</th><td>Delivery চালানের লেখা, WhatsApp-এ টোকা</td><td>চালান নম্বর, তারিখ, পণ্য, পরিমাণ</td><td>Stock আর হিসাবের software</td></tr>
+<tr><th>Workshop</th><td>খাতায় বা phone-এ লেখা job note</td><td>Customer, কাজ, মোট, অগ্রিম, বাকি</td><td>Bill আর বাকির খাতা</td></tr>
+</tbody></table></div>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI feature-এর brief-এ প্রথমেই লিখুন output কে পড়বে: মানুষ, না code। Code পড়লে ঘরের তালিকা দিন: নাম, type, আর কোনটা ফাঁকা থাকতে পারে। Diff-এ খুঁজুন: model-এর উত্তর থেকে regex বা <code>split</code> দিয়ে তথ্য কাটা হচ্ছে কি? হলে জিজ্ঞেস করুন, structured output কেন নয়।</p>
+</div>
+</section>
+
+<section>
+<h2>JSON schema দিয়ে output বাঁধা</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>API-কে ছাঁচ দিলেন: <code>quantity</code> একটা পূর্ণ সংখ্যা, আর ঘরটা থাকতেই হবে। চালানে লেখা "৫০ বান্ডিল"। ছাঁচ মানা হলে নিচের কোনটা তবুও ঘটতে পারে? (ক) উত্তরে <code>quantity</code>-র ঘরই নেই। (খ) <code>quantity</code>-তে লেখা "পঞ্চাশ"। (গ) <code>quantity</code>-তে 500।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(গ)। ছাঁচ মানা হলে ঘর থাকবেই, আর তাতে সংখ্যাই থাকবে। কিন্তু সংখ্যাটা ঠিক কি না, ছাঁচ তা জানে না। Schema চেহারা বাঁধে, তথ্য নয়। এই ফাঁকটাই আজকের বাকি অংশের বিষয়।</p></details>
+</div>
+<p><strong>JSON schema</strong> হলো JSON-এর ছাঁচের বর্ণনা: কোন কোন ঘর থাকবে, প্রতিটার type কী (লেখা, সংখ্যা, হ্যাঁ/না, তালিকা), কোনটা থাকতেই হবে (required), আর কোন ঘরে শুধু বাঁধা কয়েকটা মানের একটা বসবে (এর নাম <strong>enum</strong>)। Claude API-তে schema যায় request-এর সাথে, <code>output_config.format</code> নামের ঘরে। তখন API model-এর লেখাকে ছাঁচে আটকে দেয়: L06-এ দেখেছেন model একটা একটা করে token বাছে, আর এখানে প্রতি ধাপে সে শুধু সেই token-ই বাছতে পারে, যা ছাঁচ ভাঙে না। এর নাম constrained decoding। ভেতরে কীভাবে হয় তা এই course-এ লাগবে না; ফলটা জানলেই চলে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>সেই জমার slip। ছাপানো ছকে তারিখের ঘরে তিনটা খোপ, টাকার ঘরে শুধু অঙ্ক বসে। ঘরের বাইরে লেখার জায়গাই নেই। Schema হলো এই ছাপানো ছক: কী লেখা হবে তা ঠিক করে না, কোথায় কী ধরনের জিনিস বসবে তা ঠিক করে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">অগোছালো লেখা থেকে পরিষ্কার JSON। "পরের ঘর" চেপে দেখুন কোন ঘর লেখার কোন অংশ থেকে ভরে।</p>
+<ol class="flow">
+<li>১. অগোছালো লেখা<span class="flow-who">চালান, WhatsApp থেকে টোকা</span></li>
+<li>২. Schema<span class="flow-who">ছাঁচ, request-এর সাথে যায়</span></li>
+<li>৩. Model<span class="flow-who">ছাঁচের বাইরে লিখতে পারে না</span></li>
+<li>৪. JSON<span class="flow-who">code সরাসরি পড়ে</span></li>
+</ol>
+<div class="out"><p class="out-label">লেখা</p><p id="fl-text"><span class="src" data-s="1">চালান নং ৪৪৭</span> <span class="src" data-s="2">তাং ১২/১১/২৬</span>, <span class="src" data-s="3">রহমান ট্রেডার্স</span> বগুড়া। <span class="src" data-s="4">রড ১০ মিলি ৫০ বান্ডিল + ১২ মিলি ৩০ বান্ডিল</span>। <span class="src" data-s="6">ড্রাইভার বলসে কাল সকালে পৌঁছাবে</span></p></div>
+<pre class="codeblock codeblock--wrap fill" id="fl-json"><span>{</span><span>  "challan_no": "447",</span><span>  "challan_date": "2026-11-12",</span><span>  "customer_name": "রহমান ট্রেডার্স",</span><span>  "items": [</span><span>    {"product": "রড ১০ মিলি", "quantity": 50, "unit": "bundle"},</span><span>    {"product": "রড ১২ মিলি", "quantity": 30, "unit": "bundle"}</span><span>  ],</span><span>  "vehicle_no": null</span><span>}</span></pre>
+<p id="fl-note" aria-live="polite">লেখার চারটা টুকরো চারটা ঘরে বসেছে। গাড়ির নম্বর লেখায় নেই, তাই ওই ঘরে null। শেষ বাক্যটার জন্য কোনো ঘর নেই, তাই সেটা JSON-এ ওঠেনি।</p>
+<div class="btn-row"><button class="btn" type="button" id="fl-next">পরের ঘর</button><button class="btn" type="button" id="fl-reset">শুরু থেকে</button><span id="fl-count">৬টার মধ্যে ধাপ ৬</span></div>
+<p class="sim-note">চালান, নাম আর JSON বোঝানোর জন্য বানানো, কোনো কারখানা বা model থেকে নেওয়া নয়। আসল model-এ নিজের লেখা চালাবেন lab-এ।</p>
+<figcaption>Model লেখা পড়ে অর্থ বোঝে, আর schema ঠিক করে সেই অর্থ কোন চেহারায় বেরোবে। null মানে "মান নেই" (Python-এ <code>None</code>)।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">Schema বাঁধলে কী নিশ্চিত, কী নয় (<a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Claude API-র docs</a>, ডিসেম্বর ২০২৬)</p>
+<div class="compare">
+<div><p class="compare-head compare-head--accent">API যা নিশ্চিত করে</p><ul>
+<li><span class="verdict--good">✓</span> উত্তরটা নিখুঁত JSON; পড়তে গিয়ে ভাঙে না</li>
+<li><span class="verdict--good">✓</span> প্রতিটা required ঘর আছে</li>
+<li><span class="verdict--good">✓</span> প্রতিটা ঘরে ঠিক type: সংখ্যার ঘরে সংখ্যা, তালিকার ঘরে তালিকা</li>
+<li><span class="verdict--good">✓</span> enum-এর ঘরে তালিকার বাইরের মান নেই</li>
+<li><span class="verdict--good">✓</span> ছাঁচের বাইরের বাড়তি ঘর নেই</li>
+</ul></div>
+<div><p class="compare-head">যা নিশ্চিত করে না</p><ul>
+<li><span class="verdict--bad">✗</span> উত্তর <code>max_tokens</code>-এ কাটা পড়লে JSON অসম্পূর্ণ থাকে</li>
+<li><span class="verdict--bad">✗</span> Model উত্তর দিতে অস্বীকার করলে (<code>refusal</code>) লেখা ছাঁচ না-ও মানতে পারে</li>
+<li><span class="verdict--bad">✗</span> সংখ্যার সীমা (১ থেকে ৫), লেখার দৈর্ঘ্য, দুই ঘরের মিল: এগুলো API-র schema ধরে না</li>
+<li><span class="verdict--bad">✗</span> enum-এর মানে বড়-ছোট হাতের অক্ষর বদলে আসতে পারে</li>
+<li><span class="verdict--bad">✗</span> মানটা সত্যি কি না: ৫০-এর জায়গায় 500 এলেও ছাঁচ খুশি</li>
+</ul></div>
+</div>
+<figcaption>ডান দিকের সবটাই আপনার code-এর দায়িত্ব। প্রথম দুটো ধরা পড়ে L14-এর <code>stop_reason</code> দেখে। মাঝের দুটো ধরে পরের অংশের যাচাই। শেষেরটা সবচেয়ে কঠিন: ওটা ধরতে উৎসের লেখার সাথে মিলিয়ে দেখতে হয়।</figcaption>
+</figure>
+<p>Docs থেকে আরও তিনটা কথা। নতুন schema-র প্রথম request একটু ধীর, কারণ API ছাঁচটা প্রস্তুত করে নেয়; তারপর শেষ ব্যবহার থেকে ২৪ ঘণ্টা সেটা জমা থাকে। শুধু বর্ণনা বদলালে নতুন করে প্রস্তুত করতে হয় না। আর API নিজে থেকে format বোঝানোর ছোট একটা নির্দেশ জুড়ে দেয়, তাই input token সামান্য বাড়ে। এই সুবিধা Claude-এর এখনকার সব model-এ আছে। অন্য provider আর নিজের মেশিনে model চালানোর tool-এও সাধারণত এ রকম ব্যবস্থা থাকে; নাম, সীমা আর নিশ্চয়তা আলাদা, তাই docs দেখে নিন।</p>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>উপরের চালানের schema-র কয়েকটা লাইন, JSON schema-র নিজের ভাষায়। Schema নিজেও একটা JSON। এটা হাতে লিখতে হয় না: পরের অংশে দেখবেন, Python-এর একটা class থেকে schema নিজেই তৈরি হয়।</p>
+<dl class="annotated">
+<dt>"quantity": {"type": "integer"}</dt><dd>পূর্ণ সংখ্যা। "পঞ্চাশ" বা "৫০টা" বসবে না।</dd>
+<dt>"unit": {"enum": ["bundle", "ton", "piece"]}</dt><dd>এই তিনটার একটা। "বান্ডিল", "bndl" বা "Bundles" নয়।</dd>
+<dt>"vehicle_no": {"type": ["string", "null"]}</dt><dd>লেখা, আর লেখায় না থাকলে null।</dd>
+<dt>"required": ["challan_no", "challan_date", …],&#10;"additionalProperties": false</dt><dd>এই ঘরগুলো থাকতেই হবে, আর তালিকার বাইরের কোনো ঘর চলবে না।</dd>
+</dl>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Diff-এ দেখুন schema সত্যিই API-তে যাচ্ছে কি না। AI-র লেখা code প্রায়ই schema-টা শুধু prompt-এর লেখায় বসিয়ে দেয়: "এই schema মেনে JSON দাও"। ওটা অনুরোধ, বাঁধন নয়। Brief-এ লিখুন: "Claude API-র structured outputs ব্যবহার করো; কোন parameter এখন চলে তা আগে official docs থেকে দেখে নাও।" পুরনো উদাহরণে অন্য নাম আর অন্য কৌশল ছড়িয়ে আছে; সেগুলো "সাধারণ ভুল" অংশে পাবেন।</p>
+</div>
+</section>
+
+<section>
+<h2>Pydantic দিয়ে যাচাই</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা workshop-এর গত সপ্তাহের job note থেকে model এই JSON দিল, আর এটা schema-র সব শর্ত মানে: <code>{"total_taka": 4500, "advance_taka": 6000, "due_taka": 1500, "delivery_date": "2024-01-05"}</code>। কোন দুটো জিনিস দেখে বুঝবেন কিছু একটা গোলমাল?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কোন দুটো জিনিস?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>এক, হিসাব মেলে না: অগ্রিম মোটের চেয়ে বেশি, আর ৪,৫০০ থেকে ৬,০০০ বাদ দিলে ১,৫০০ হয় না। দুই, delivery-র তারিখ কয়েক বছর আগের। চারটা ঘরেই ঠিক type-এর মান আছে, তাই schema-র চোখে সব ঠিক। এই ভুল ধরতে নিয়ম লাগে, আর নিয়ম থাকে আপনার code-এ।</p></details>
+</div>
+<p><strong>যাচাই</strong> (validation) মানে model-এর দেওয়া JSON ব্যবহারের আগে নিয়ম ধরে পরীক্ষা করা। Python-এ এই কাজের চলতি library হলো <strong>Pydantic</strong>। তাতে একটা class লিখতে হয় (L03): ঘরের নাম, type আর নিয়ম। Pydantic সেই class থেকে দুটো কাজ করে। এক, JSON schema বানায়, যা API-তে যায়। দুই, ফেরত আসা JSON-কে class-এর সাথে মেলায়; না মিললে error দেয়, যাতে লেখা থাকে কোন ঘরে কী সমস্যা।</p>
+<p>Claude-এর Python SDK-তে এই দুই কাজ জোড়া লাগানো একটা helper আছে: <code>client.messages.parse()</code>। Class দিলে সে schema পাঠায়, উত্তর যাচাই করে, আর response-এর সাথে class-এর একটা যাচাই করা object দেয়। সংখ্যার সীমার মতো যে নিয়ম API-র schema নেয় না, SDK সেগুলো পাঠানোর আগে schema থেকে সরিয়ে ঘরের বর্ণনায় লিখে দেয়, আর উত্তর এলে নিজে পরীক্ষা করে। মানে ওই নিয়ম model-এর কাছে অনুরোধ, আর পাহারা থাকে আপনার code-এ।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Slip-এর সব ঘর ভরা থাকলেই ব্যাংক টাকা নেয় না। Counter-এর কর্মী মিলিয়ে দেখেন: অঙ্কে লেখা টাকা আর কথায় লেখা টাকা এক কি না, account নম্বরটা আসল কি না। ছাপানো ছক ঘর ভরায়। ভুল ধরে মিলিয়ে দেখা।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা job note-এর class: কোন লাইন কে পাহারা দেয়। নিচে একটা ভুল বেছে দেখুন সেটা কোথায় ধরা পড়ে।</p>
+<dl class="annotated">
+<dt>class JobNote(BaseModel):</dt><dd>একটা job note-এর ছাঁচ। নিচের প্রতিটা লাইন একটা ঘর।</dd>
+<dt>    work_type: Literal["welding", "lathe", "repair", "other"]</dt><dd>enum: চারটার একটা। <strong>API বাঁধে।</strong></dd>
+<dt>    phone: str | None</dt><dd>লেখা, অথবা null। <strong>API বাঁধে।</strong></dd>
+<dt>    total_taka: int = Field(ge=0)&#10;    advance_taka: int = Field(ge=0)&#10;    due_taka: int</dt><dd>পূর্ণ সংখ্যা: <strong>API বাঁধে।</strong> <code>ge=0</code> মানে শূন্য বা তার বেশি: API বাঁধে না, <strong>Pydantic ধরে।</strong></dd>
+<dt>    @model_validator(mode="after")&#10;    def due_matches(self): …</dt><dd>আপনার লেখা নিয়ম: বাকি = মোট − অগ্রিম। <strong>শুধু আপনার code ধরে।</strong></dd>
+</dl>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="vd-defect" id="vd-1"><label for="vd-1">১. তালিকার বাইরের কাজ</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">"work_type": "painting"</pre><p><span class="verdict--good">✓ API-র ছাঁচ এটা লিখতেই দেয় না।</span> তালিকায় painting নেই, তাই model-কে <code>other</code> বাছতে হয়। এ ভুল আপনার code পর্যন্ত পৌঁছায় না।</p></div>
+<input type="radio" name="vd-defect" id="vd-2"><label for="vd-2">২. ঋণাত্মক টাকা</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">"total_taka": -4500</pre><p>API-র ছাঁচ: পার, কারণ এটা পূর্ণ সংখ্যাই। <span class="verdict--bad">✗ Pydantic আটকায়।</span> Error-এ লেখা থাকে ঘরের নাম (<code>total_taka</code>) আর কারণ: শূন্যের কম।</p></div>
+<input type="radio" name="vd-defect" id="vd-3" checked><label for="vd-3">৩. হিসাব মেলে না</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">"total_taka": 4500, "advance_taka": 1000, "due_taka": 1500</pre><p>API-র ছাঁচ: পার। Pydantic-এর type আর সীমা: পার। <span class="verdict--bad">✗ আপনার নিয়ম আটকায়:</span> ৪,৫০০ − ১,০০০ = ৩,৫০০, অথচ বাকি লেখা ১,৫০০। নিয়মটা না লিখলে এটা সোজা bill-এ যেত।</p></div>
+<input type="radio" name="vd-defect" id="vd-4"><label for="vd-4">৪. বানানো phone নম্বর</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">"phone": "01700-000000"</pre><p>Note-এ কোনো নম্বর ছিল না। API-র ছাঁচ: পার। Pydantic: পার। আপনার নিয়ম: পার। <span class="verdict--bad">✗ কেউ ধরে না,</span> যদি না code মিলিয়ে দেখে নম্বরটা note-এর লেখায় সত্যিই আছে কি না (L16-এর উদ্ধৃতি মেলানো), অথবা মানুষ নমুনা খুলে দেখে।</p></div>
+</div>
+<p class="sim-note">Class, সংখ্যা আর নম্বর বোঝানোর জন্য বানানো। Pydantic-এর আসল error-এর লেখা ইংরেজিতে আসে; lab-এ নিজে পড়বেন।</p>
+<figcaption>১ থেকে ৪-এ ভুল ক্রমশ গভীরে লুকায়। প্রথমটা API থামায়, দ্বিতীয়টা Pydantic, তৃতীয়টা আপনার লেখা নিয়ম। চতুর্থটা চেহারায় নিখুঁত; ওটা ধরতে উৎসের সাথে মেলাতে হয়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>API schema বাঁধার পরেও আপনার code-কে যা দেখতে হয়, উপর থেকে নিচে এই ক্রমে:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>কী দেখবে</th><th>উদাহরণ</th><th>কে ধরে</th></tr></thead>
+<tbody>
+<tr><th>উত্তর পুরো এসেছে?</th><td><code>stop_reason</code> <code>end_turn</code> না হলে JSON পড়বেন না</td><td>আপনার code</td></tr>
+<tr><th>সীমা</th><td>Rating ১ থেকে ৫; পরিমাণ শূন্যের বেশি</td><td>Pydantic</td></tr>
+<tr><th>ঘরে ঘরে মিল</th><td>পণ্যের যোগফল = মোট; বাকি = মোট − অগ্রিম</td><td>আপনার লেখা নিয়ম</td></tr>
+<tr><th>নিজের data-র সাথে মিল</th><td>চালান নম্বর আগে ঢোকেনি; পণ্যটা আপনার তালিকায় আছে</td><td>আপনার code, database দেখে</td></tr>
+<tr><th>উৎসের সাথে মিল</th><td>Phone নম্বর আর টাকার অঙ্ক লেখায় সত্যিই আছে</td><td>আপনার code, আর মানুষের নমুনা দেখা</td></tr>
+</tbody></table></div>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>নিয়মগুলো brief-এ আপনিই লিখে দিন, কারণ ব্যবসার নিয়ম Claude জানে না: কোন সংখ্যা ঋণাত্মক হয় না, কোন দুই ঘর মিলতে হবে। Diff-এ দুটো জিনিস খুঁজুন। এক, <code>json.loads</code>-এর পর সোজা <code>data["total"]</code>, মাঝে কোনো যাচাই নেই। দুই, <code>try/except</code> দিয়ে validation error গিলে ফেলে ফাঁকা বা default মান বসানো। দ্বিতীয়টা বেশি বিপজ্জনক: ভুলটা আর চোখেই পড়ে না।</p>
+</div>
+</section>
+
+<section>
+<h2>ভুল output এলে retry</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>যাচাইয়ে আটকাল: বাকি টাকার হিসাব মেলে না। আপনি হুবহু একই request আবার পাঠালেন। আপনার সহকর্মী পাঠালেন আগের উত্তর আর error-এর লেখা সহ: "বাকি মেলেনি, মোট থেকে অগ্রিম বাদ দিলে যা হয় তা-ই হওয়ার কথা।" কার দ্বিতীয় চেষ্টায় ঠিক উত্তরের সম্ভাবনা বেশি?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কার? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>সহকর্মীর। হুবহু একই request মানে আবার দান ফেলা (L11): ঠিক আসতেও পারে, একই ভুলও আসতে পারে। Error সহ পাঠালে model জানে কোন ঘরে কী ভুল ছিল। তবে দুই পথেই একটা সীমা লাগে। Note-এ তথ্যটাই না থাকলে দশ বার চাইলেও আসবে না।</p></details>
+</div>
+<p><strong>Retry</strong> মানে যাচাইয়ে আটকে যাওয়া output-এর জন্য model-কে আবার ডাকা। ভালো retry-তে তিনটা জিনিস থাকে। এক, কী ভুল হয়েছিল তা model-কে জানানো: আগের উত্তর আর error দুটোই পরের request-এ যায় (L14: history আপনার code-ই পাঠায়)। দুই, চেষ্টার একটা সীমা, সাধারণত এক বা দুই বার। তিন, সীমা পেরোলে একটা গন্তব্য: মানুষের দেখার তালিকা। প্রতিটা retry একটা নতুন call, তাই খরচ আর অপেক্ষা দুটোই বাড়ে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Counter-এর কর্মী ভুল slip ফেরত দেন, সাথে বলে দেন কোন ঘরটা ঠিক করতে হবে। শুধু "আবার লিখুন" বললে আপনি একই ভুল আবার করতেন। আর দুই বারেও না হলে তিনি আপনাকে manager-এর কাছে পাঠান; লাইন আটকে রাখেন না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">পাঁচটা চালান, চার ধাপের পথ। একটা বেছে "পরের ধাপ" চাপুন: কোনটা কোথায় আটকায়?</p>
+<div class="btn-row" id="gt-cases">
+<button class="btn" type="button" data-case="0" aria-pressed="false">ক. গোছানো</button>
+<button class="btn" type="button" data-case="1" aria-pressed="false">খ. খুব লম্বা</button>
+<button class="btn" type="button" data-case="2" aria-pressed="true">গ. যোগফল মেলে না</button>
+<button class="btn" type="button" data-case="3" aria-pressed="false">ঘ. নম্বরই নেই</button>
+<button class="btn" type="button" data-case="4" aria-pressed="false">ঙ. ৫০ হল ৫০০</button>
+</div>
+<ol class="flow" id="gt-flow">
+<li>১. API<span class="flow-who">ছাঁচ মেনে লেখা</span></li>
+<li>২. stop_reason<span class="flow-who">পুরো এসেছে?</span></li>
+<li>৩. Pydantic<span class="flow-who">type আর নিয়ম</span></li>
+<li class="flow-mine">৪. গন্তব্য<span class="flow-who">database, নয়তো মানুষ</span></li>
+</ol>
+<ol class="gate-log" id="gt-log">
+<li><span class="verdict--good">✓ API:</span> Model ছাঁচ মেনে JSON লিখল।</li>
+<li><span class="verdict--good">✓ stop_reason:</span> end_turn। পুরো উত্তর এসেছে।</li>
+<li><span class="verdict--bad">✗ Pydantic:</span> পণ্যে ৫০ আর ৩০, কিন্তু total_quantity 800। নিয়মে আটকাল।</li>
+<li><span class="verdict--good">✓ API:</span> আবার call, এবার আগের উত্তর আর error-এর লেখা সহ: "total_quantity পণ্যের যোগফলের সমান নয়।"</li>
+<li><span class="verdict--good">✓ Pydantic:</span> এবার total_quantity 80। মেলে।</li>
+<li><span class="verdict--good">✓ গন্তব্য:</span> Database-এ গেল, ২টা call-এ। Log-এ লেখা থাকল: ১ বার retry, কারণ যোগফল।</li>
+</ol>
+<div class="btn-row"><button class="btn" type="button" id="gt-next" disabled>পরের ধাপ</button><button class="btn" type="button" id="gt-reset">আবার শুরু</button></div>
+<p class="sim-note">পাঁচটা ঘটনাই বোঝানোর জন্য সাজানো, কোনো model-এর output নয়। নিজের ২০টা লেখায় কোনটা কত বার ঘটে, তা lab-এ গুনবেন।</p>
+<figcaption>(ক) প্রথম বারেই পার। (খ) আর (গ) retry-তে ঠিক হয়, তবে দুই রকম retry-তে। (ঘ) মানুষের কাছে যায়, আর সেটাই ঠিক ফল। (ঙ) সবচেয়ে বিপজ্জনক: সব পাহারা পেরিয়ে ভুল সংখ্যা database-এ ঢোকে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>কেন আটকাল, তার উপর নির্ভর করে কী করবেন:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>কেন আটকাল</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><th><code>stop_reason</code>: <code>max_tokens</code></th><td><code>max_tokens</code> বাড়িয়ে আবার। একই সীমায় আবার চাইলে একই জায়গায় কাটবে।</td></tr>
+<tr><th><code>stop_reason</code>: <code>refusal</code></th><td>Retry নয়। Log করুন, মানুষের তালিকায় পাঠান।</td></tr>
+<tr><th>Type, সীমা বা নিয়মে আটকাল</th><td>আগের উত্তর আর error সহ আবার, সর্বোচ্চ দুই বার।</td></tr>
+<tr><th>সীমা শেষ</th><td>মানুষের তালিকায়, কারণ সহ। ফাঁকা বা default মান বসিয়ে পার করাবেন না।</td></tr>
+<tr><th>API-র নিজের error (rate limit, server)</th><td>এটা আলাদা ধরনের retry। পরের ধাপ L18-এ।</td></tr>
+</tbody></table></div>
+<p>Retry-র হার log করুন। ধরুন দিনে ২,০০০ চালান আসে আর ৬% প্রথম বারে আটকায়: দিনে ১২০টা বাড়তি call। হারটা বাড়তে থাকলে retry দিয়ে ঢাকবেন না। Log দেখে বের করুন কোন ঘর বারবার আটকাচ্ছে, আর সেই ঘরের নাম বা বর্ণনা ঠিক করুন।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI-র লেখা retry-তে তিনটা জিনিস খুঁজুন: সীমা ছাড়া loop (<code>while True</code>); error না জানিয়ে হুবহু একই request আবার পাঠানো; আর শেষ চেষ্টাও ব্যর্থ হলে চুপচাপ <code>None</code> বা ফাঁকা dict ফেরত দেওয়া। Brief-এ চারটা কথা লিখুন: সীমা কত, error model-এর কাছে ফেরত যাবে, ব্যর্থ হলে কোথায় জমবে, আর প্রতিটা চেষ্টা log-এ থাকবে।</p>
+</div>
+</section>
+
+<section>
+<h2>Schema design: নাম আর বর্ণনাও prompt</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Review-এ লেখা: "অর্ডার দিসি ৩ তারিখ, পাইসি ৯ তারিখ।" এক schema-য় ঘরের নাম <code>dt</code>, কোনো বর্ণনা নেই। আরেকটায় নাম <code>delivery_date</code>, বর্ণনা: "পণ্য হাতে পাওয়ার তারিখ; মাস বা বছর লেখায় না থাকলে null"। দুই ঘরে কী কী আসতে পারে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="dt-তে: ? delivery_date-এ: ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p><code>dt</code>-তে model-কে আন্দাজ করতে হয়: অর্ডারের ৩, না পৌঁছানোর ৯? মাস আর বছরই বা কোনটা? দ্বিতীয় ঘরে আন্দাজের জায়গা নেই: তারিখটা পৌঁছানোর, আর মাস নেই বলে উত্তর null। Model ঘরের নাম আর বর্ণনা পড়ে, ঠিক যেভাবে prompt পড়ে।</p></details>
+</div>
+<p>Schema শুধু code-এর জন্য লেখা কাগজ নয়। পুরোটা model-এর কাছে যায়, আর সে প্রতিটা ঘরের নাম ও বর্ণনা (description) পড়ে ঠিক করে কোন ঘরে কী বসাবে। তাই L15-এর সব নিয়ম এখানেও খাটে: স্পষ্ট বলুন, কারণ দিন, গোলমেলে জায়গায় উদাহরণ দিন।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Slip-এর ঘরের উপরে ছোট অক্ষরে লেখা থাকে: "তারিখ (দিন/মাস/বছর)", "টাকার অঙ্ক কথায়"। ওই ছোট লেখা না থাকলে দশ জন দশ ভাবে ভরত। ঘরের নাম আর বর্ণনা model-এর জন্য সেই ছোট লেখা।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একই review, দুই schema। বেছে দেখুন কোন ঘরের মান বদলায়।</p>
+<div class="out"><p class="out-label">Review</p><p>অর্ডার দিসি ৩ তারিখ পাইসি ৯ তারিখ!! শাড়িটা সুন্দর কিন্তু রং ছবির মতো না। ১২৫০ টাকা দিয়ে এই জিনিস? ৩ স্টার। ফেরত নিবেন?</p></div>
+<div class="picker" style="--picker-cols: 2">
+<input type="radio" name="sd-version" id="sd-1"><label for="sd-1">v1: ছোট নাম, বর্ণনা নেই</label>
+<div class="picker-panel"><pre class="codeblock codeblock--wrap">dt: str&#10;amt: str&#10;rating: int&#10;issue: str&#10;refund: bool</pre><div class="out"><p class="out-label">Output</p><p>{"dt": "৩ তারিখ", "amt": "১২৫০ টাকা", "rating": 3, "issue": "রং ছবির মতো না, দেরিতে এসেছে", "refund": true}</p></div><ul>
+<li><span class="verdict--bad">✗ dt:</span> অর্ডারের তারিখ এল, পৌঁছানোরটা নয়। নাম দেখে বোঝার উপায় ছিল না।</li>
+<li><span class="verdict--bad">✗ amt:</span> লেখা, সংখ্যা নয়। যোগ বা তুলনা করা যাবে না।</li>
+<li><span class="verdict--bad">✗ issue:</span> এক ঘরে দুই সমস্যা। গুনতে গেলে আবার ভাঙতে হবে।</li>
+<li><span class="verdict--bad">✗ refund:</span> Customer শুধু জানতে চেয়েছেন। হ্যাঁ/না-র ঘরে সেটা বলার জায়গা নেই।</li>
+</ul></div>
+<input type="radio" name="sd-version" id="sd-2" checked><label for="sd-2">v2: পুরো নাম, বর্ণনা সহ</label>
+<div class="picker-panel"><dl class="annotated">
+<dt>delivery_date: date | None</dt><dd>"পণ্য হাতে পাওয়ার তারিখ। মাস বা বছর লেখায় না থাকলে null।"</dd>
+<dt>price_taka: int | None</dt><dd>"Customer যে দাম দিয়েছেন, টাকায়, শুধু সংখ্যা।"</dd>
+<dt>rating: int | None</dt><dd>"Customer-এর নিজের দেওয়া star, ১ থেকে ৫। না দিলে null; লেখার সুর দেখে আন্দাজ নয়।"</dd>
+<dt>issues: list[Literal["late_delivery", "color_mismatch", "damaged", "other"]]</dt><dd>"প্রতিটা আলাদা সমস্যা একটা করে।"</dd>
+<dt>refund_request: Literal["none", "asked", "demanded"]</dt><dd>"asked: ফেরত নেওয়া হয় কি না জানতে চেয়েছেন। demanded: ফেরত চেয়েছেন।"</dd>
+</dl><div class="out"><p class="out-label">Output</p><p>{"delivery_date": null, "price_taka": 1250, "rating": 3, "issues": ["late_delivery", "color_mismatch"], "refund_request": "asked"}</p></div><p><span class="verdict--good">✓ প্রতিটা ঘর গোনা আর তুলনা করার মতো।</span> <code>delivery_date</code> null, কারণ লেখায় শুধু "৯ তারিখ", মাস নেই। Model আন্দাজ করেনি; code এখন order-এর তথ্য থেকে মাসটা বসাতে পারে।</p></div>
+</div>
+<p class="sim-note">Review, দুই schema আর দুই output বোঝানোর জন্য লেখা, কোনো model-এর output নয়। নিজের data-য় বর্ণনা কতটা বদল আনে, তা lab-এ গুনবেন।</p>
+<figcaption>দুই schema-তেই output valid। ফারাক কাজের বেলায়: v1-এর ঘর থেকে কিছু গোনা যায় না, v2-এর প্রতিটা ঘর সরাসরি report-এ বসে।</figcaption>
+</figure>
+<p>ছয়টা নিয়ম, যা প্রায় সব schema-য় খাটে:</p>
+<ol>
+<li><strong>নাম পুরো শব্দে, একক সহ।</strong> <code>amt</code> নয়, <code>price_taka</code>। <code>qty</code> নয়, <code>quantity_bundles</code>।</li>
+<li><strong>বর্ণনায় তিনটা জিনিস:</strong> format, একক, আর লেখায় না থাকলে কী হবে। গোলমেলে জায়গায় একটা উদাহরণ।</li>
+<li><strong>"নেই" বলার পথ দিন।</strong> যে তথ্য লেখায় না-ও থাকতে পারে, তার ঘরে null চলবে। নইলে model কিছু একটা বসাতে বাধ্য, আর সেটাই L12-এর hallucination।</li>
+<li><strong>বাঁধা তালিকার জন্য enum,</strong> সাথে একটা <code>other</code>। মানগুলো ছোট হাতের অক্ষরে, ফাঁকা জায়গা ছাড়া: <code>late_delivery</code>।</li>
+<li><strong>এক ঘরে এক তথ্য।</strong> একই রকম অনেকগুলো হলে তালিকা (array)।</li>
+<li><strong>Schema ছোট রাখুন।</strong> null-হতে-পারা ঘর আর optional ঘরের (যা বাদ পড়লেও চলে) সংখ্যায় API-র সীমা আছে; সংখ্যাগুলো docs-এ। Form বড় হলে ভাগ করুন, L16-এর chain-এর মতো।</li>
+</ol>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>বর্ণনায় নিজের data-র গোলমালটা লিখে দিন। সেটা শুধু আপনিই জানেন:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ঘর</th><th>দুর্বল বর্ণনা</th><th>কাজের বর্ণনা</th></tr></thead>
+<tbody>
+<tr><th><code>challan_date</code></th><td>"তারিখ"</td><td>"চালানের তারিখ। লেখায় দিন/মাস/বছর ক্রমে থাকে: ১২/১১/২৬ মানে ১২ নভেম্বর ২০২৬। বছর না থাকলে null।"</td></tr>
+<tr><th><code>quantity_bundles</code></th><td>"পরিমাণ"</td><td>"বান্ডিলের সংখ্যা, পূর্ণ সংখ্যা। '৫০ বান্ডিল (২ টন)' থাকলে 50।"</td></tr>
+<tr><th><code>advance_taka</code></th><td>"অগ্রিম"</td><td>"অগ্রিম নেওয়া টাকা, শুধু সংখ্যা। '৮ হাজার, ২ দিসে' মানে অগ্রিম 2000।"</td></tr>
+</tbody></table></div>
+<p>Docs-এর দুটো তথ্য এখানে কাজে লাগে। শুধু বর্ণনা বদলালে API-কে ছাঁচ নতুন করে প্রস্তুত করতে হয় না, তাই বর্ণনা নিয়ে পরীক্ষা সস্তা। আর output-এ ঘর আসে schema-র ক্রমে: আগে required, পরে optional।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে schema লিখতে দিলে নাম সে ঠিকঠাকই দেয়। কিন্তু বর্ণনা প্রায়ই ফাঁকা থাকে, নয়তো নামটাই আবার লেখা: <code>date</code>-এর বর্ণনা "The date"। আপনার data-র গোলমাল সে জানে না, তাই বর্ণনা আপনি লিখবেন। আর schema-কে L16-এর prompt-এর মতোই রাখুন: আলাদা file-এ, git-এ, আর প্রতি বদলের পর একই পরীক্ষার set-এ আবার চালানো।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Diff পড়ার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>Prompt-এ "শুধু JSON দাও" লিখে <code>json.loads</code>; বাড়তি লেখা এলে regex দিয়ে কেটে নেওয়া।</td><td>বেশির ভাগ দিন চলে। তারপর এক দিন একটা ঘর বাদ পড়ে বা type বদলায়, আর job থামে।</td><td>Schema API-তে পাঠান। Regex মুছে দিন।</td></tr>
+<tr><td>JSON আদায় করতে একটা নকল tool বানিয়ে model-কে সেটা ডাকতে বাধ্য করা (<code>tool_choice</code>), অথবা উত্তরের শুরুতে <code>{</code> বসিয়ে দেওয়া। পুরনো উদাহরণে খুব চলত।</td><td>Claude-এর নতুন কয়েকটা model এই জোর করা নেয় না, আর শুরু বসানো তো নেয়ই না (L15): request <code>400</code> দিয়ে ফেরে।</td><td><code>output_config.format</code> ব্যবহার করুন।</td></tr>
+<tr><td>পুরনো beta-র code: request-এ সরাসরি <code>output_format</code>, সাথে beta header।</td><td>এখন beta header লাগে না। পুরনো parameter header ছাড়া পাঠালে <code>400</code>। (SDK-র <code>parse()</code>-এ ওই নামে Pydantic class দেওয়া ঠিক আছে; সে নিজেই ঠিক জায়গায় পাঠায়।)</td><td>Claude Code-কে এখনকার docs দেখে লিখতে বলুন।</td></tr>
+<tr><td><code>stop_reason</code> না দেখে JSON পড়া।</td><td>কাটা JSON-এ parse error আসে। আসল কারণ (<code>max_tokens</code>) চাপা পড়ে, আর লোকে ভাবে model ভাঙা JSON দিয়েছে।</td><td>আগে <code>stop_reason</code>, তারপর JSON।</td></tr>
+<tr><td>সব ঘর required, কোনোটাই null নিতে পারে না।</td><td>লেখায় তথ্য না থাকলে model কিছু একটা বসাতে বাধ্য হয়। বানানো মানটা সব পাহারা পার হয়ে যায়।</td><td>Null-এর পথ দিন। Null এলে code কী করবে, তা-ও ঠিক করে রাখুন।</td></tr>
+<tr><td>"Schema মেনেছে, মানে তথ্য ঠিক।"</td><td>চেহারা ঠিক, মান ভুল হতে পারে: ৫০ হয়ে যায় 500।</td><td>নিয়ম লিখুন, উৎসের সাথে মেলান, আর নিয়মিত কিছু নমুনা হাতে দেখুন।</td></tr>
+<tr><td>Validation error গিলে ফেলা (<code>except: pass</code>), বা default মান বসিয়ে এগিয়ে যাওয়া।</td><td>ভুল data চুপচাপ database-এ ঢোকে। কেউ টের পায় না।</td><td>আটকান, log করুন, মানুষের তালিকায় পাঠান।</td></tr>
+<tr><td>সীমা ছাড়া retry, বা error না জানিয়ে retry।</td><td>খরচ বাড়ে, আর যে তথ্য লেখায় নেই তার জন্য loop চলতেই থাকে।</td><td>সর্বোচ্চ দুই বার, error সহ। তারপর মানুষ।</td></tr>
+<tr><td>Class-এ <code>dict</code> ঘর, যার key আগে থেকে জানা নেই।</td><td>Docs অনুযায়ী model তখন শুধু ফাঁকা <code>{}</code> দিতে পারে।</td><td>Key আর value-র জোড়ার একটা তালিকা (array) নিন।</td></tr>
+<tr><td>Schema-তে "ধাপে ধাপে যুক্তি লেখো" নামের ঘর।</td><td>Docs বলছে, model-এর ভাবনা চাওয়া ঘর থেকে <code>refusal</code> আসতে পারে।</td><td>ছোট একটা কারণ বা লেখার হুবহু উদ্ধৃতি চান।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের ২০টা অগোছালো লেখা schema দিয়ে JSON বানাবেন। গুনবেন কয়টা প্রথম বারে সব পাহারা পার হয়, বর্ণনা লেখার পর কয়টা, আর retry-র পর কয়টা।</p>
+<p><a href="L17-structured-output-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  /* Widget 1: fill the JSON one field at a time. "lines" is how many JSON lines are written so far. */
+  var FILL = [
+    { src: "1", lines: 2, note: "challan_no: schema বলেছে এটা লেখা (string), সংখ্যা নয়। নম্বর দিয়ে যোগ-বিয়োগ হয় না, তাই মানটা উদ্ধৃতি চিহ্নের ভেতরে।" },
+    { src: "2", lines: 3, note: "challan_date: type তারিখ, তাই ১২/১১/২৬ এল এক মাপের চেহারায়: বছর-মাস-দিন। ১২ কি দিন, না মাস? এই প্রশ্নে শেষ অংশে ফিরবেন।" },
+    { src: "3", lines: 4, note: "customer_name: নামটা উঠল, \"বগুড়া\" উঠল না। ঠিকানার জন্য schema-তে কোনো ঘর নেই।" },
+    { src: "4", lines: 8, note: "items: একটা তালিকা (array)। প্রতিটা পণ্য একটা ছোট ছক: নাম, পরিমাণ, একক। quantity পূর্ণ সংখ্যা, তাই ৫০ হল 50। unit-এ শুধু bundle, ton বা piece চলে, তাই \"বান্ডিল\" হল bundle।" },
+    { src: "", lines: 10, note: "vehicle_no: লেখায় গাড়ির নম্বর নেই। Schema এই ঘরে null বসতে দেয়, তাই model আন্দাজ না করে null লিখল।" },
+    { src: "6", lines: 10, note: "শেষ বাক্যটা কোনো ঘরে যায়নি। Schema-তে যার ঘর নেই, তা JSON-এ ওঠে না। দরকার হলে ঘর যোগ করতে হবে।" }
+  ];
+  var fillLines = byId("fl-json").children;
+  var fillSources = byId("fl-text").querySelectorAll(".src"), fillStep = 0;
+  function renderFill() {
+    var step = FILL[fillStep];
+    for (var i = 0; i < fillLines.length; i++) fillLines[i].className = i < step.lines ? "" : "is-wait";
+    for (var j = 0; j < fillSources.length; j++) fillSources[j].className = fillSources[j].dataset.s === step.src ? "src is-on" : "src";
+    byId("fl-note").textContent = step.note;
+    byId("fl-count").textContent = "৬টার মধ্যে ধাপ " + bn(fillStep + 1);
+    byId("fl-next").disabled = fillStep === FILL.length - 1;
+  }
+  byId("fl-next").addEventListener("click", function () { if (fillStep < FILL.length - 1) { fillStep += 1; renderFill(); } });
+  byId("fl-reset").addEventListener("click", function () { fillStep = 0; renderFill(); });
+  renderFill();
+  /* Widget 2: five texts walk the four gates. Each step is [gate index, passed, text]. */
+  var GATES = ["API", "stop_reason", "Pydantic", "গন্তব্য"];
+  var CASES = [
+    [[0, 1, "Model ছাঁচ মেনে JSON লিখল।"], [1, 1, "end_turn। পুরো উত্তর এসেছে।"], [2, 1, "Type ঠিক, আর পণ্যের যোগফল মোটের সমান: ৫০ + ৩০ = ৮০।"], [3, 1, "Database-এ গেল। ১টা call, কোনো retry নয়।"]],
+    [[0, 1, "Model ছাঁচ মেনে লিখছিল। চালানে ৪০টা পণ্য।"], [1, 0, "max_tokens। ২৬ নম্বর পণ্যে সীমা শেষ, JSON-এর শেষ বন্ধনী নেই। এটা পড়ার চেষ্টা করবেন না।"], [0, 1, "আবার call, এবার বড় max_tokens দিয়ে। একই সীমায় চাইলে একই জায়গায় কাটত।"], [1, 1, "end_turn।"], [2, 1, "৪০টা পণ্যই আছে, যোগফল মেলে।"], [3, 1, "Database-এ গেল, ২টা call-এ।"]],
+    [[0, 1, "Model ছাঁচ মেনে JSON লিখল।"], [1, 1, "end_turn। পুরো উত্তর এসেছে।"], [2, 0, "পণ্যে ৫০ আর ৩০, কিন্তু total_quantity 800। নিয়মে আটকাল।"], [0, 1, "আবার call, এবার আগের উত্তর আর error-এর লেখা সহ: \"total_quantity পণ্যের যোগফলের সমান নয়।\""], [2, 1, "এবার total_quantity 80। মেলে।"], [3, 1, "Database-এ গেল, ২টা call-এ। Log-এ লেখা থাকল: ১ বার retry, কারণ যোগফল।"]],
+    [[0, 1, "Model JSON লিখল। challan_no-র ঘরে null, কারণ লেখায় নম্বর নেই।"], [1, 1, "end_turn।"], [2, 0, "নিয়ম: চালান নম্বর ছাড়া entry হবে না।"], [0, 1, "আবার call, error সহ।"], [2, 0, "আবারও null। লেখায় যা নেই, তা বারবার চাইলেও আসে না।"], [3, 0, "সীমা শেষ। মানুষের দেখার তালিকায় গেল, কারণ সহ। আরও চাপ দিলে model একটা নম্বর বানিয়েও দিতে পারে।"]],
+    [[0, 1, "Model ছাঁচ মেনে JSON লিখল।"], [1, 1, "end_turn।"], [2, 1, "quantity 500, total_quantity 500। যোগফল মেলে; নিয়মের চোখে নিখুঁত।"], [3, 0, "Database-এ ঢুকল ভুল সংখ্যা: লেখায় ছিল ৫০ বান্ডিল। কোনো পাহারা ধরেনি, কারণ কেউ লেখার সাথে মেলায়নি। এটা ধরে নমুনা হাতে মেলানো, আর পরে eval (সপ্তাহ ১৩)।"]]
+  ];
+  var caseButtons = Array.prototype.slice.call(byId("gt-cases").children);
+  var gateBoxes = byId("gt-flow").children;
+  var caseIndex = 2, gateStep = 0;
+  function renderGates() {
+    var steps = CASES[caseIndex];
+    var rows = "";
+    for (var i = 0; i <= gateStep; i++) rows += '<li><span class="verdict--' + (steps[i][1] ? 'good">✓ ' : 'bad">✗ ') + GATES[steps[i][0]] + ":</span> " + steps[i][2] + "</li>";
+    byId("gt-log").innerHTML = rows;
+    for (var j = 0; j < gateBoxes.length; j++) gateBoxes[j].className = j === steps[gateStep][0] ? "flow-mine" : "";
+    caseButtons.forEach(function (button, index) { button.setAttribute("aria-pressed", String(index === caseIndex)); });
+    byId("gt-next").disabled = gateStep === steps.length - 1;
+  }
+  caseButtons.forEach(function (button, index) { button.addEventListener("click", function () { caseIndex = index; gateStep = 0; renderGates(); }); });
+  byId("gt-next").addEventListener("click", function () { if (gateStep < CASES[caseIndex].length - 1) { gateStep += 1; renderGates(); } });
+  byId("gt-reset").addEventListener("click", function () { gateStep = 0; renderGates(); });
+  renderGates();
+})();
+</script>
+</body>
+</html>

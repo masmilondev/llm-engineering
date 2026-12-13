@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L17: Structured output: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* Only for this page: long code in a table cell may break, so the table fits a phone without sideways scrolling. */
+.sheet td code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L17-structured-output-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Structured output: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L17</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span>দুই ভাগের দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: ২০টা অগোছালো লেখা থেকে JSON</h2>
+<p>প্রথম ভাগের সব output ছিল বানানো উদাহরণ। এবার আসল model, আর আপনার নিজের ২০টা লেখা। Claude Code একটা ছোট extraction tool বানাবে। আপনি লেখা দেবেন, ঘরের বর্ণনা লিখবেন, চালাবেন, গুনবেন আর যাচাই করবেন।</p>
+<dl class="glance">
+<dt>কী তৈরি হবে</dt><dd><code>lab/L17-structured/</code>: দুটো schema file, <code>extract.py</code>, <code>run.py</code>, <code>test_rules.py</code>, <code>view.py</code>, আর প্রতিটা call-এর log।</dd>
+<dt>আগের যা লাগবে</dt><dd>L02-এর পরিবেশ: <code>uv</code>, আর <code>.env</code>-এ <code>ANTHROPIC_API_KEY</code>। Model-এর নাম আসবে <code>lab/playground/models.py</code> থেকে।</dd>
+<dt>সময়</dt><dd>৬০–৯০ মিনিট। এর ২০ মিনিটের মতো যাবে ২০টা লেখা গোছাতে।</dd>
+<dt>খরচ</dt><dd>ছোট Claude model-এ ১০০টার মতো ছোট call: চার দফায় ২০টা করে, সাথে retry আর যাচাইয়ের কয়েকটা। এক ডলারের নিচে থাকার কথা। আসল খরচ দেখার পাতায় হিসাব হবে, আপনার বসানো দাম আর log-এর token থেকে।</dd>
+<dt>Shell</dt><dd>PowerShell। WSL2 লাগবে না।</dd>
+</dl>
+<figure class="visual">
+<p class="visual-title">Lab-এর folder: কোন file-এ কী থাকবে</p>
+<dl class="annotated">
+<dt>data/texts.jsonl</dt><dd>আপনার ২০টা অগোছালো লেখা, প্রতি লাইনে একটা।</dd>
+<dt>schema_v1.py</dt><dd>Pydantic class: ঘর, type আর নিয়ম। কোনো ঘরের বর্ণনা নেই।</dd>
+<dt>schema_v2.py</dt><dd>v1-এর copy, সাথে আপনার নিজের লেখা বর্ণনা।</dd>
+<dt>extract.py</dt><dd>একটা লেখা নেয়, চার পাহারা পার করায়, দরকারে retry করে।</dd>
+<dt>run.py</dt><dd>২০টা লেখাই চালায় আর গোনে।</dd>
+<dt>test_rules.py</dt><dd>ভুল নমুনা দিয়ে নিয়মের পরীক্ষা। API লাগে না।</dd>
+<dt>view.py</dt><dd>দেখার পাতা: ছক, লেখা ধরে ফল, v1 বনাম v2।</dd>
+<dt>runs/</dt><dd>প্রতিটা call-এর log: পাঠানো request, output, কোন পাহারায় আটকাল, token, সময়।</dd>
+</dl>
+<figcaption>চার পাহারা: <code>stop_reason</code>, JSON পড়া, চেহারা (ঘর আর type), নিয়ম। পরের project P1 এই folder-এর schema, <code>extract.py</code> আর <code>run.py</code>-র উপর দাঁড়াবে, তাই নামগুলো বদলাবেন না।</figcaption>
+</figure>
+<ol class="steps">
+<li><strong>অনুমান লিখুন।</strong> চারটা সংখ্যা। (ক) Schema v1-এ (বর্ণনা ছাড়া) ২০টার কয়টা প্রথম চেষ্টায় চার পাহারাই পার হবে? (খ) বর্ণনা লেখার পর (v2) কয়টা? (গ) দুই বার retry দিলে শেষে কয়টা "মানুষ দেখবে" তালিকায় থাকবে? (ঘ) Schema API-তে না পাঠিয়ে শুধু prompt-এ JSON চাইলে কয়টা পার হবে?
+<input class="predict-input" type="text" aria-label="Lab-এর অনুমান" placeholder="(ক) ? (খ) ? (গ) ? (ঘ) ?"></li>
+<li><strong>নিজের ২০টা লেখা গোছান।</strong> একটা ধরন বাছুন, যেটার লেখা আপনার হাতের কাছে আছে: দোকানের review, কারখানার delivery চালানের লেখা (WhatsApp বা খাতা থেকে টোকা), অথবা workshop-এর job note। ২০টা ছোট লেখা নিন, প্রতিটা এক থেকে চার লাইন। যেমন আছে তেমনই রাখুন: বানান ভুল, বাংলা-ইংরেজি মেশানো, বাংলা অঙ্ক, অসম্পূর্ণ বাক্য। এই অগোছালো ভাবটাই পরীক্ষা। আসল নাম আর ঠিকানা বদলে দিন, আর phone নম্বরের জায়গায় একই চেহারার বানানো নম্বর বসান, কারণ লেখা API-তে যাবে। ২০টা আসল না পেলে বাকিগুলো নিজে লিখুন; সেগুলোকে file-এ "made-up" বলে চিহ্ন দেবেন। তালিকায় যেন এই পাঁচ রকম থাকে: অন্তত তিনটায় একটা তথ্য নেই (তারিখ বা মোট), দুটোয় বাংলা অঙ্ক, একটায় একাধিক পণ্য বা সমস্যা, একটায় হিসাব নিজেই মেলে না, আর একটা পুরো অন্য বিষয়ের (যেমন শুধু "ভাই কেমন আছেন")।</li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L17 lab করছি। বিষয়: structured output। অগোছালো লেখা থেকে schema ধরে JSON বের করব, code দিয়ে যাচাই করব, আর আটকালে retry করব। আগে docs/syllabus/LABS.md পড়ো। তারপর Claude API-র structured outputs-এর এখনকার official docs পড়ো, আর আমাকে চার লাইনে বলো: schema কোন parameter-এ যায়, Python SDK-র কোন helper Pydantic class নেয়, কোন ধরনের নিয়ম API-র schema নেয় না, আর কখন output schema না-ও মানতে পারে। তারপর ছোট একটা plan দেখাও। আমি হ্যাঁ বললে code লেখো।
+
+Folder: lab/L17-structured/ (নতুন)। File-এর নামগুলো বদলাবে না, কারণ পরের project এগুলোর উপর দাঁড়াবে:
+- data/texts.jsonl: আমার ২০টা লেখা, প্রতি লাইনে একটা JSON: id (t01 থেকে t20), source ("real" বা "made-up") আর text। তুমি শুধু ফাঁকা file বানাবে; লেখা আমি বসাব। বাংলা লেখা UTF-8-এ পড়া আর লেখা হবে।
+- schema_v1.py: Record নামের একটা Pydantic class। ঘর, type আর নিয়ম নিচে আছে। কোনো ঘরে বর্ণনা (description) থাকবে না।
+- schema_v2.py: schema_v1.py-র হুবহু copy। এতে শুধু বর্ণনা যোগ হবে, আর সেটা আমি নিজে লিখব। তুমি লিখবে না।
+- extract.py, run.py, test_rules.py, view.py, আর runs/ (log)।
+
+আমার লেখার ধরন নিচের তিনটার একটা। আগে জিজ্ঞেস করো কোনটা, তারপর শুধু সেটার ঘর বানাও:
+- review: product (লেখা বা null), rating (পূর্ণ সংখ্যা বা null), sentiment (positive, negative, mixed), issues (তালিকা; প্রতিটা late_delivery, damaged, wrong_item, quality, price, other-এর একটা), wants_refund (হ্যাঁ/না), price_taka (পূর্ণ সংখ্যা বা null)। নিয়ম: rating ১ থেকে ৫; price_taka শূন্যের বেশি; sentiment negative হলে issues-এ অন্তত একটা।
+- challan: challan_no (লেখা বা null), challan_date (তারিখ বা null), customer_name (লেখা বা null), items (তালিকা; প্রতিটায় product, quantity, আর unit: piece, carton, bag, bundle, kg, ton, other-এর একটা), total_quantity (পূর্ণ সংখ্যা বা null)। নিয়ম: প্রতিটা quantity শূন্যের বেশি; total_quantity থাকলে items-এর quantity-র যোগফলের সমান; challan_date আজকের পরে নয়।
+- job_note: customer_name (লেখা বা null), phone (লেখা বা null), work (লেখা), work_type (welding, lathe, repair, fabrication, other), total_taka, advance_taka আর due_taka (পূর্ণ সংখ্যা বা null), delivery_date (তারিখ বা null)। নিয়ম: টাকার ঘর শূন্য বা বেশি; advance_taka total_taka-র বেশি নয়; তিনটাই থাকলে due_taka = total_taka − advance_taka।
+তিন ধরনেই আরেকটা ঘর: is_relevant (হ্যাঁ/না)। লেখাটা আদৌ এই ধরনের না হলে false; তখন বাকি নিয়ম খাটবে না, আর বাকি ঘরে null বা ফাঁকা তালিকাই ঠিক উত্তর। এর জন্য যে ঘরের null নিতে পারা দরকার, সেটা তা-ই রাখো।
+
+extract.py: একটা function, extract(text, record_class, mode, max_retries)। একটা লেখাকে এই চার পাহারা এই ক্রমে পার করায়, আর ফলে লেখে কোনটায় আটকাল:
+১. stop_reason। end_turn না হলে JSON পড়বে না। max_tokens হলে ফল "কাটা", refusal হলে "অস্বীকার"।
+২. JSON পড়া যায় কি না।
+৩. চেহারা: সব ঘর আছে, আর type ঠিক।
+৪. নিয়ম: সীমা আর ঘরে ঘরে মিল।
+- ৩ আর ৪ আলাদা করে গোনা চাই। Pydantic-এর error থেকে কোনটা চেহারার আর কোনটা নিয়মের তা আলাদা করো, আর আমাকে বলো কীভাবে করলে।
+- mode দুই রকম। "schema": Record-এর schema যায় API-র structured outputs দিয়ে। "prompt": schema API-তে যায় না; prompt-এ শুধু ঘরের নাম আর type-এর তালিকা থাকে, সাথে "শুধু JSON দাও"। দুই mode-এ বাকি prompt হুবহু এক, আর লেখাটা বসে XML tag-এর ভেতরে।
+- Retry, max_retries শূন্যের বেশি হলে: ২, ৩ বা ৪-এ আটকালে আবার call, এবার আগের উত্তর আর error-এর লেখা সহ। "কাটা" হলে max_tokens দ্বিগুণ করে আবার। "অস্বীকার" হলে retry নয়। সীমা পেরোলে ফল "মানুষ দেখবে", কারণ সহ। Retry-র বার্তায় এটাও থাকবে: লেখায় যা নেই বা যা মেলে না, তা নিয়ম মেলানোর জন্য বানাবে বা বদলাবে না। কোনো অবস্থায় ফাঁকা বা default মান বসিয়ে পার করাবে না, আর validation error গিলে ফেলবে না।
+
+run.py: data/texts.jsonl-এর সব লেখা চালায়। Option: --schema (v1 বা v2), --mode (schema বা prompt), --retries (শুরুতে ০), --max-tokens, --only (একটা id), --force।
+- শুরুতে পরীক্ষা করে: v1 আর v2-র JSON schema থেকে বর্ণনা বাদ দিলে দুটো হুবহু এক। না হলে থেমে বলে কোথায় ফারাক।
+- সব দফায় একই model আর একই effort। Model ID নাও lab/playground/models.py-র ছোট Claude model থেকে। ওখানে না পেলে আমাকে জিজ্ঞেস করো, অনুমান কোরো না। Effort হবে এই model-এর কম মানটা; official docs দেখে বসাও।
+- প্রতিটা call-এর জন্য runs/-এর একটা JSONL file-এ এক লাইন: লেখার id, schema file, mode, কত নম্বর চেষ্টা, পাঠানো পুরো request (schema সহ), কাঁচা output, stop_reason, কোন পাহারায় আটকাল, error-এর লেখা, শেষ ফল, usage থেকে input আর output token, আর সেকেন্ডে সময়।
+- একই লেখা, schema file-এর একই content, একই mode আর একই retry-সীমার ফল log-এ থাকলে আবার call করে না, যদি না আমি --force দিই।
+- শেষে terminal-এ একটা ছক: কোন পাহারায় কয়টা আটকাল, প্রথম চেষ্টায় কয়টা পার, retry-র পর কয়টা পার, কয়টা "মানুষ দেখবে", আর মোট call।
+
+test_rules.py: API ছাড়া চলে। একটা ঠিক নমুনা আর প্রতিটা নিয়মের জন্য একটা করে ভুল নমুনা Record-এ দিয়ে দেখায় কোনটা আটকাল, আর error-এ কী লেখা। আমি পরে নিজের নমুনা যোগ করব।
+
+view.py (Streamlit, তিনটা tab):
+- "ছক": প্রতিটা দফা এক সারি: পাহারা ধরে গোনা, প্রথম চেষ্টায় পার, retry-র পর পার, "মানুষ দেখবে", call আর token। নিচে দফা ধরে "প্রথম চেষ্টায় পার" আর "retry-র পর পার"-এর bar chart। দামের দুটো ঘর (input আর output, প্রতি ১০ লাখ token), শুরুতে ফাঁকা; আমি pricing পাতা দেখে বসাব। খরচ হিসাব হবে log-এর আসল token থেকে।
+- "লেখা ধরে": একটা লেখা বাছলে বাঁয়ে লেখাটা, ডানে প্রতিটা দফার JSON, কোন পাহারায় আটকাল, error, আর প্রতিটা চেষ্টা।
+- "v1 বনাম v2": যে লেখাগুলোয় দুই schema-র ফল আলাদা, শুধু সেগুলো; কোন ঘর আলাদা তা চিহ্ন দিয়ে।
+
+যা তুমি বানিয়ে লিখবে না: আমার লেখা, v2-র বর্ণনা, গোনা, token, সময়, দাম। API key .env থেকে পড়বে, কোথাও print হবে না। সব চলবে PowerShell-এ uv run দিয়ে। নতুন package লাগলে uv add করে আমাকে বলো।
+
+শেষ মানে: ফাঁকা data file তৈরি, schema_v1.py আর তার copy schema_v2.py লেখা, test_rules.py চলে, আর আমি লেখা বসানোর পর run.py আর view.py চলে।
+
+শেষে আমাকে বলো: কোন command-এ কী চালাব, কোন model আর effort ব্যবহার করলে, docs-এ structured outputs নিয়ে কী পেলে, আর কোন তিনটা জিনিস আমি নিজে পরীক্ষা করে তোমার কাজ যাচাই করতে পারি।</pre></li>
+<li><strong>Schema পড়ুন, নিয়ম পরীক্ষা করুন।</strong> ২০টা লেখা <code>data/texts.jsonl</code>-এ বসান। তারপর <code>schema_v1.py</code> খুলে প্রথম ভাগের চিহ্নিত class-এর সাথে মেলান: কোন ঘর null নিতে পারে? কোন নিয়ম কোথায় লেখা? Claude Code যে command বলেছে তা দিয়ে <code>test_rules.py</code> চালান। প্রতিটা ভুল নমুনা কি আটকাল? Error-এর লেখাগুলো পড়ুন: ঘরের নাম আর কারণ খুঁজে পান কি না।</li>
+<li><strong>প্রথম গোনা: schema v1, retry ছাড়া।</strong> <code>run.py</code> চালান <code>--schema v1</code> দিয়ে, তারপর দেখার পাতা খুলুন। "ছক" tab-এ দেখুন কোন পাহারায় কয়টা আটকাল, আর (ক)-এর অনুমানের সাথে মেলান। তারপর "লেখা ধরে" tab-এ আটকে যাওয়া প্রতিটা লেখা খুলুন আর error পড়ুন। তিন রকম কারণ আলাদা করুন: model ভুল বসিয়েছে, লেখাটাই গোলমেলে, নাকি আপনার নিয়মটাই বেশি কড়া। ২০টার ২০টাই পার হলে সেটাও একটা ফল। তখন ধাপ ৯-এ বেশি মন দিন, কারণ পার হওয়া মানেই ঠিক নয়।</li>
+<li><strong>একটা জিনিস বদলান: বর্ণনা।</strong> <code>schema_v2.py</code> খুলে প্রতিটা ঘরের বর্ণনা নিজে লিখুন, প্রথম ভাগের নিয়ম ধরে: format, একক, আর লেখায় না থাকলে কী হবে। নিজের data-র গোলমালটাও লিখুন: তারিখ কোন ক্রমে লেখা হয়, "২ দিসে" মানে কত। নাম, type আর নিয়ম ছোঁবেন না, যাতে বদল একটাই থাকে। <code>--schema v2</code> দিয়ে আবার চালান, আর (খ)-এর অনুমান মেলান। "v1 বনাম v2" tab-এ প্রতিটা বদলে যাওয়া ঘর লেখার সাথে মিলিয়ে দেখুন: ভালো হল, নাকি আগে ঠিক থাকা কিছু ভাঙল (L16-এর regression)? দুটো schema file commit করুন; message-এ লিখুন কোন বর্ণনায় কী বদলাল।</li>
+<li><strong>Retry যোগ করুন।</strong> এবার <code>--schema v2 --retries 2</code>। "ছক"-এ দেখুন: কয়টা retry-তে ঠিক হল, কয়টা "মানুষ দেখবে" তালিকায় গেল, আর মোট call কত বাড়ল। (গ)-এর অনুমান মেলান। "মানুষ দেখবে"-র প্রতিটা লেখা খুলে নিজেকে জিজ্ঞেস করুন: তথ্যটা কি লেখায় আদৌ ছিল? না থাকলে তালিকায় যাওয়াটাই ঠিক ফল। আলাদা করে খুলুন সেই লেখাটা, যার হিসাব নিজেই মেলে না। Model কি লেখায় যা আছে তা-ই রেখেছে, নাকি নিয়ম মেলাতে একটা সংখ্যা বদলে দিয়েছে? বদলে দিলে retry নিজেই একটা ভুল বানিয়েছে, আর সেটা এখন সব পাহারা পার।</li>
+<li><strong>Schema সরিয়ে দেখুন।</strong> <code>--schema v2 --mode prompt</code> দিয়ে চালান: schema এবার API-তে যায় না, শুধু prompt-এ JSON চাওয়া হয়। (ঘ)-এর অনুমান মেলান। "JSON পড়া" বা "চেহারা"-র পাহারায় এবার কিছু আটকাল? সব পার হলেও মনে রাখুন, এটা ২০টা লেখার ফল; দশ হাজারটায় কী হবে তার প্রমাণ নয়।</li>
+<li><strong>পার হওয়া মানেই ঠিক নয়: পাঁচটা হাতে মেলান।</strong> সবচেয়ে ভালো দফার সবচেয়ে অগোছালো পাঁচটা লেখা "লেখা ধরে" tab-এ খুলুন। প্রতিটা ঘর লেখার সাথে মিলিয়ে দেখুন: সংখ্যা, তারিখ, নাম, একক। কয়টা ঘরে ভুল পেলেন? কোনো ঘরে কি এমন মান আছে, যা লেখায় নেই? সংখ্যাটা লিখে রাখুন। এই ভুলগুলো কোনো পাহারা ধরেনি।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong> নিচের ছয়টা পরীক্ষা নিজে করুন। Claude "সব ঠিক আছে" বললেও করুন।
+<figure class="visual">
+<p class="visual-title">যাচাইয়ের ছক: কী করবেন, কী হওয়ার কথা</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>পরীক্ষা</th><th>যা হওয়ার কথা</th><th>না হলে কী বোঝায়</th></tr></thead>
+<tbody>
+<tr><td>Log থেকে <code>schema</code> mode-এর একটা call আর <code>prompt</code> mode-এর একটা call-এর "পাঠানো পুরো request" খুলে পড়ুন।</td><td>প্রথমটায় schema আছে <code>output_config</code>-এর ভেতরে। দ্বিতীয়টায় ওই ঘরই নেই, ঘরের তালিকা শুধু prompt-এর লেখায়।</td><td>দুই mode আসলে একই কাজ করছে। ধাপ ৮-এর তুলনা অর্থহীন।</td></tr>
+<tr><td>"ছক"-এ <code>schema</code> mode-এর দফাগুলোয় "JSON পড়া" আর "চেহারা"-য় আটকানো সংখ্যা দেখুন।</td><td>দুটোই শূন্য। আটকানো সবই "নিয়ম"-এ, নয়তো "কাটা" বা "অস্বীকার"-এ।</td><td>Schema API-তে যাচ্ছে না, অথবা পাহারার গোনা ভুল। Error পড়ে দেখুন কোনটা।</td></tr>
+<tr><td><code>--only t01 --max-tokens 40 --force</code> দিয়ে একটা লেখা চালান।</td><td>ফল "কাটা"; JSON পড়ার চেষ্টা হয়নি। Retry চালু থাকলে দ্বিতীয় call যায় বড় সীমায়।</td><td><code>stop_reason</code> দেখা হচ্ছে না। কাটা উত্তরকে "ভাঙা JSON" বলা হচ্ছে।</td></tr>
+<tr><td><code>test_rules.py</code>-তে নিজের একটা ভুল নমুনা যোগ করুন, যেমন ঋণাত্মক পরিমাণ। আবার চালান।</td><td>নমুনাটা আটকায়, আর error-এ ঘরের নাম আছে।</td><td>নিয়ম আসলে চলছে না। তাহলে "পার"-এর গোনাটাও ফাঁপা।</td></tr>
+<tr><td>Retry হয়েছে এমন একটা লেখার দ্বিতীয় call-এর request পড়ুন।</td><td>আগের উত্তর আর error-এর লেখা দুটোই আছে। চেষ্টার সংখ্যা সীমার মধ্যে।</td><td>Retry মানে শুধু আবার দান ফেলা; model জানেই না কী ভুল ছিল।</td></tr>
+<tr><td>অন্য বিষয়ের লেখাটার ("ভাই কেমন আছেন") ফল খুলুন।</td><td><code>is_relevant</code> false; বাকি ঘরে null বা ফাঁকা তালিকা। কোনো বানানো মান নেই।</td><td>Model-কে "নেই" বলার পথ দেওয়া হয়নি, তাই সে ঘর ভরেছে।</td></tr>
+</tbody></table></div>
+<figcaption>দ্বিতীয় পরীক্ষাটা প্রথম ভাগের মূল দাবিটাই নিজের চোখে দেখা: schema বাঁধলে চেহারার ভুল আসে না, আর বাকি থাকে নিয়ম আর তথ্যের ভুল। শেষে "ছক"-এর একটা দফার পাহারার সংখ্যাগুলো হাতে যোগ করুন: ২০ হওয়ার কথা।</figcaption>
+</figure></li>
+<li><strong>সিদ্ধান্ত লিখুন।</strong> <code>lab/L17-structured/notes.md</code>-তে পাঁচ লাইন, নিজের সংখ্যা দিয়ে: চার দফার গোনা; কোন ঘরের বর্ণনা সবচেয়ে বেশি বদল আনল; retry রাখবেন কি না আর কত বার; হাতে মেলানো পাঁচটায় কয়টা ঘরে ভুল পেলেন; আর কোন অনুমানটা মেলেনি।</li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> ২০টা লেখার চার দফার গোনা "ছক" tab-এ আছে: v1, v2, v2 সাথে retry, আর শুধু prompt। v1 আর v2-র বদলগুলো লেখার সাথে মিলিয়ে দেখেছেন আর দুটো schema file commit করেছেন। পাঁচটা পার হওয়া লেখা হাতে মিলিয়েছেন। যাচাইয়ের ছয়টা পরীক্ষা মিলেছে। আর <code>notes.md</code>-তে পাঁচ লাইনের সিদ্ধান্ত লেখা।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Structured output" lesson শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। সংজ্ঞা বা code চেয়ো না, আমার নিজের কাজ থেকে উদাহরণ চাও। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. Model-এর উত্তর code পড়লে কেন খোলা লেখা চলে না, আর prompt-এ "JSON দাও" লেখা কেন যথেষ্ট নয়।
+২. JSON schema কী, API-তে পাঠালে কী নিশ্চিত হয়, আর কী কী তবুও নিশ্চিত হয় না।
+৩. Pydantic কোন দুটো কাজ করে, আর API schema বাঁধার পরেও আমার code-কে কী কী যাচাই করতে হয়।
+৪. যাচাইয়ে আটকালে retry কীভাবে করব, কখন করব না, আর সীমা পেরোলে কী হবে।
+৫. Schema-র নাম আর বর্ণনা কেন prompt-এর অংশ, আর ভালো schema-র নিয়মগুলো কী।
+
+যাচাইয়ের মূল কথা:
+- Code অর্থ বোঝে না, শুধু জানে কোন ঘরে কোন type থাকার কথা। Schema ছাড়া JSON চাইলে বেশির ভাগ বার ঠিক আসে, কিন্তু কখনো বাড়তি লেখা আসে, ঘর বাদ পড়ে বা type বদলায়; বড় পরিমাণে সেটাই job থামায় বা ভুল data ঢোকায়।
+- JSON schema ছাঁচের বর্ণনা: কোন ঘর, কোন type, কোনটা required, কোথায় enum। Claude API-তে schema request-এর সাথে গেলে API model-এর লেখাকে ছাঁচে আটকে দেয়। নিশ্চিত হয়: নিখুঁত JSON, সব required ঘর, ঠিক type, enum-এর বাইরে কিছু নয়, বাড়তি ঘর নয়। নিশ্চিত হয় না: max_tokens-এ কাটা পড়া, refusal, সংখ্যার সীমা আর দুই ঘরের মিল, enum-এর বড়-ছোট হাতের অক্ষর, আর মানটা সত্যি কি না।
+- Pydantic-এর class থেকে schema তৈরি হয়, আর ফেরত আসা JSON ওই class-এর সাথে মেলানো হয়; না মিললে error-এ ঘরের নাম আর কারণ থাকে। আমার code-এর যাচাই: আগে stop_reason, তারপর সীমা, ঘরে ঘরে মিল, নিজের data-র সাথে মিল, আর উৎসের লেখার সাথে মিল। Validation error গিলে ফেলা বা default বসানো চলবে না।
+- Retry: আগের উত্তর আর error-এর লেখা সহ আবার call, সর্বোচ্চ এক বা দুই বার। max_tokens হলে সীমা বাড়িয়ে আবার। refusal হলে retry নয়। সীমা পেরোলে মানুষের দেখার তালিকা, কারণ সহ। লেখায় যে তথ্য নেই তা retry-তে আসে না। Retry-র হার log করতে হয়; বাড়লে schema বা বর্ণনা ঠিক করতে হয়। Retry "valid কিন্তু ভুল" ধরে না।
+- Schema পুরোটা model-এর কাছে যায়, আর সে নাম ও বর্ণনা পড়ে ঠিক করে কোন ঘরে কী বসবে। নিয়ম: নাম পুরো শব্দে আর একক সহ; বর্ণনায় format, একক, আর না থাকলে কী হবে; null-এর পথ, নইলে model বানিয়ে বসায়; বাঁধা তালিকায় enum, সাথে other; এক ঘরে এক তথ্য; schema ছোট। Schema-কে prompt-এর মতোই version করে একই পরীক্ষার set-এ আবার চালাতে হয়।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>Schema API-তে পাঠানো call-এও <code>json.loads</code> ভেঙে পড়ল। সবচেয়ে সম্ভাব্য কারণ কী, আর কোন ঘর দেখে নিশ্চিত হবেন?</summary><p><code>stop_reason</code>। মান <code>max_tokens</code> হলে উত্তর মাঝপথে কাটা পড়েছে, তাই JSON অসম্পূর্ণ। <code>refusal</code> হলে লেখাটা ছাঁচ না-ও মানতে পারে। দুই ক্ষেত্রেই JSON পড়ার আগে এই ঘরটা দেখার কথা ছিল।</p></details></li>
+<li><details class="ask"><summary>Rating-এর ঘরে নিয়ম ১ থেকে ৫। এই সীমা কে মানায়: API, না আপনার code?</summary><p>আপনার code। API-র schema সংখ্যার সীমা নেয় না। SDK-র helper সীমাটা schema থেকে সরিয়ে ঘরের বর্ণনায় লিখে দেয়, তাই model-এর কাছে ওটা অনুরোধ। উত্তর এলে Pydantic পরীক্ষা করে; পাহারাটা সেখানেই।</p></details></li>
+<li><details class="ask"><summary>লেখায় delivery-র তারিখ নেই, অথচ schema-তে ঘরটা required আর null নিতে পারে না। কী ঘটবে, আর কীভাবে ঠিক করবেন?</summary><p>ছাঁচ model-কে একটা তারিখ বসাতে বাধ্য করে, তাই সে বানিয়ে বসায়। বানানো তারিখটা চেহারায় নিখুঁত, তাই কোনো পাহারায় ধরা পড়ে না। ঠিক করতে ঘরটাকে null নিতে দিন, বর্ণনায় লিখুন "লেখায় না থাকলে null", আর null এলে code কী করবে তা ঠিক করে রাখুন।</p></details></li>
+<li><details class="ask"><summary>যাচাইয়ে আটকানো উত্তরের জন্য হুবহু একই request আবার পাঠানো আর error সহ পাঠানোর পার্থক্য কী? সীমা কেন লাগে?</summary><p>হুবহু একই request মানে আবার দান ফেলা; একই ভুল আবার আসতে পারে। Error সহ পাঠালে model জানে কোন ঘরে কী ভুল ছিল। সীমা লাগে, কারণ লেখায় তথ্যটাই না থাকলে কোনো retry তা আনতে পারে না: শুধু খরচ বাড়ে, আর চাপে model বানিয়েও বসাতে পারে।</p></details></li>
+<li><details class="ask"><summary>২০টার ২০টাই চার পাহারা পার হয়েছে। তাহলে কি extraction নির্ভুল?</summary><p>না। পাহারা দেখে চেহারা আর নিয়ম। ৫০ বান্ডিলের জায়গায় 500 এলে, আর মোটও 500 হলে, সব নিয়ম মেলে অথচ তথ্য ভুল। এটা ধরে শুধু লেখার সাথে হাতে মেলানো নমুনা, আর পরে eval।</p></details></li>
+<li><details class="ask"><summary>Retry-র হার গত সপ্তাহে ছিল ৩%, এ সপ্তাহে ১৫%। কী করবেন?</summary><p>Retry বাড়িয়ে ঢাকবেন না। Log-এ দেখবেন কোন ঘর আর কোন নিয়মে আটকাচ্ছে, আর নতুন ধরনের লেখা আসছে কি না। তারপর সেই ঘরের নাম বা বর্ণনা, কিংবা নিয়মটাই ঠিক করবেন, আর একই পরীক্ষার set-এ আবার চালিয়ে মিলিয়ে নেবেন।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, দরকারে খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কী করব</th></tr></thead>
+<tbody>
+<tr><td>Model-এর উত্তর code পড়বে</td><td>Structured output। Schema API-তে পাঠান (<code>output_config.format</code>); শুধু prompt-এ "JSON দাও" নয়।</td></tr>
+<tr><td>Python-এ লিখছি</td><td>Pydantic class: ঘর, type আর নিয়ম এক জায়গায়। SDK-র helper schema পাঠায় আর উত্তর যাচাই করে।</td></tr>
+<tr><td>উত্তর হাতে এল</td><td>আগে <code>stop_reason</code>। <code>end_turn</code> না হলে JSON পড়বেন না।</td></tr>
+<tr><td>সংখ্যার সীমা, দুই ঘরের মিল, নিজের data-র সাথে মিল</td><td>API ধরে না। নিজের code-এ নিয়ম লিখুন, আর ভুল নমুনা দিয়ে নিয়মটাই পরীক্ষা করুন।</td></tr>
+<tr><td>Type, সীমা বা নিয়মে আটকাল</td><td>আগের উত্তর আর error সহ আবার, সর্বোচ্চ দুই বার। তারপর মানুষের তালিকা, কারণ সহ।</td></tr>
+<tr><td><code>max_tokens</code>-এ কাটা</td><td><code>max_tokens</code> বাড়িয়ে আবার।</td></tr>
+<tr><td><code>refusal</code></td><td>Retry নয়। Log করুন, মানুষের কাছে পাঠান।</td></tr>
+<tr><td>লেখায় তথ্য না-ও থাকতে পারে</td><td>ঘরে null চলবে; বর্ণনায় লিখুন "না থাকলে null"। Null এলে code কী করবে তা ঠিক করুন।</td></tr>
+<tr><td>একই ঘরে বারবার ভুল মান</td><td>নাম আর বর্ণনা ঠিক করুন: format, একক, উদাহরণ। একই পরীক্ষার set-এ আবার চালান।</td></tr>
+<tr><td>Retry-র হার বাড়ছে</td><td>Retry দিয়ে ঢাকবেন না। Log দেখে schema, বর্ণনা বা নিয়ম ঠিক করুন।</td></tr>
+<tr><td>সব পাহারা পার</td><td>তবুও নিয়মিত কিছু নমুনা লেখার সাথে হাতে মেলান। চেহারা ঠিক মানে তথ্য ঠিক নয়।</td></tr>
+<tr><td>API-র নিজের error: rate limit, server</td><td>আলাদা বিষয়: backoff সহ retry, L18-এ।</td></tr>
+<tr><td>Claude Code-এর diff-এ regex দিয়ে JSON কাটা, <code>tool_choice</code> দিয়ে JSON আদায়, বা <code>except: pass</code></td><td>জিজ্ঞেস করুন: এখনকার docs দেখেছ? Structured outputs কেন নয়? আটকানো উত্তর কোথায় যাচ্ছে?</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপের lab থেকে একটা post বানাতে পারেন:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> "ছক" tab-এর bar chart: চার দফায় ২০টার কয়টা পার হল। সাথে "v1 বনাম v2" থেকে একটা লেখা দিতে পারেন, যেখানে একটা বর্ণনা একটা ঘরের মান বদলে দিয়েছে। Screenshot-এ কারও নাম বা phone নম্বর যেন না থাকে।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> আপনার নিজের সংখ্যা। বর্ণনা লেখার পর কয়টা বাড়ল, retry কয়টা বাঁচাল, আর সব পাহারা পার হওয়া পাঁচটার মধ্যে হাতে মিলিয়ে কয়টা ঘরে ভুল পেলেন। শেষ সংখ্যাটাই সবচেয়ে কাজের: "valid" আর "ঠিক" এক নয়। কোন model-এ চালিয়েছেন তা লিখুন, আর এটাও যে ফলটা ২০টা লেখার, সব কাজের নয়।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "২০টা অগোছালো লেখা থেকে JSON বের করালাম। কয়টা প্রথম বারে আমার নিয়ম মানল, ঘরের বর্ণনা লেখার পর কয়টা, আর retry-র পর কয়টা, গুনে দেখলাম।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I pulled JSON out of 20 messy texts and counted how many passed my checks on the first try, after I wrote field descriptions, and after a retry."</li>
+</ul>
+<p>যা বানিয়েছেন আর নিজের ছকে দেখেছেন, শুধু তা-ই লিখুন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L18, Production-এ API: খরচ, গতি, ভরসা।</strong> এগোনোর আগে দেখে নিন: চার দফার গোনা আছে, পাঁচটা লেখা হাতে মিলিয়েছেন, যাচাইয়ের ছয়টা পরীক্ষা মিলেছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন।</p>
+<p><a href="L18-api-in-production-1.html">L18-এ যান</a></p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>
