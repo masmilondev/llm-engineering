@@ -95,6 +95,8 @@ Later steps and projects reuse these, so their briefs name them exactly. Each la
 | L18 | `lab/L18-production/` | `rules.md`, `inputs.jsonl`, `client.py`, `measure.py`, `fake_api.py`, `retry_demo.py`, `view.py`, `runs/`, `report.md` |
 | L19 | `lab/L19-image-pdf/` | `inputs/` (the reader's own files, git-ignored), `file_blocks.py` (a path becomes an image or document block), `ask_file.py`, `results.md` |
 | P1 | `projects/P1-extractor/` | `SPEC.md`, `docs/PLAN.md`, `data/files/` (the reader's own inputs, git-ignored), `schemas/`, `classify.py`, `extract.py`, `client.py`, `file_blocks.py`, `check.py`, `cost.py`, `prices.json`, `records.jsonl`, `review.jsonl`, `runs/`, `report.md`, `case-study.md` |
+| L27 | `lab/L27-text-to-sql/` | `build_db.py`, `data/company.db`, `data/csv/`, `data/handover.md`, `guard.py` (`open_readonly`, `check_sql`, `run_limited`), `test_guard.py`, `prompts/sql.md`, `prompts/answer.md`, `ask.py` (importable `ask(question, schema)`), `run.py`, `runs/` (git-ignored), `notes.md`; the full list is in `notes/L27.md` |
+| L28 | `lab/L28-tools/` | `make_data.py`, `data.db`, `tools.py` (with `run_tool`), `defs_clear.json`, `defs_vague.json`, `questions.json`, `ask.py`, `compare.py`, `results.md`, `notes.md` |
 
 ## The RAG workspace (`lab/rag/`), step by step
 
@@ -107,5 +109,5 @@ Each lab adds to what the earlier ones left. A brief names these exactly and nev
 - **L23:** `search.py` (commands `tokens`, `ask`, `compare`) exposes `retrieve(question, k, candidates, where, rerank)`. It may add `all_records(model)` to `index.py`. `search_view.py` is the viewer. Six more lines go into `index_questions.jsonl`, with the kinds `exact` and `mixed`.
 - **L24:** `answer.py` has an importable `answer()`. Also `prompts/`, `followup_questions.jsonl`, `answer_questions.jsonl`, `test_answer_checks.py`, and `runs/answers.jsonl` (one line per question: the question, the queries sent to search, the chunks with their text, the answer, `found`, the citation checks).
 - **L25:** `evalset.draft.jsonl` becomes `evalset.jsonl`. `measure.py` imports `search.retrieve` and `answer.answer` and writes `runs/eval-<name>.jsonl`. Grader prompts are `prompts/grade_faithful.md` and `prompts/grade_relevant.md`.
-- **L26:** `sync.py`.
-- **Kept out of git:** `data/raw/`, `parsed/`, `chunks/`, `store/`, `runs/`.
+- **L26:** `sync.py` (commands `plan`, `run --force`, `status`, `find`), `access.py`, `users.json`, `sync_state.db`, `archive/`, the `audience` field in `doc_meta.json`, and `answer(..., where=None)`. It makes three small changes to `index.py`, `chunking.py` and `answer.py`. Notes: `notes/L26-sync-log.md`.
+- **Kept out of git:** `data/raw/`, `parsed/`, `chunks/`, `store/`, `runs/`, `archive/`, `sync_state.db`.

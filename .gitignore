@@ -37,3 +37,8 @@ lab/rag/parsed/
 lab/rag/chunks/
 lab/rag/store/
 lab/rag/runs/
+lab/rag/archive/
+lab/rag/sync_state.db
+
+# Saved runs of the text-to-SQL lab
+lab/L27-text-to-sql/runs/

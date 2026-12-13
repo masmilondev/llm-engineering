@@ -2,6 +2,21 @@
 
 Started 2026-12-13. The user asked for every remaining step to be written: L14–L92 and P1–P11 (90 steps).
 
+## Where the job stands (stopped on 2026-12-13 at the user's request)
+
+The user asked to stop once the running writers finished, and to do the rest later. Nothing is running. Start again only when the user asks.
+
+- **Landed and pushed (24 steps):** L01–L23 and P1. Groups G01, G02 and G03 are done.
+- **Written, NOT reviewed, NOT committed (5 steps):** L24, L25, L26, L27, L28. Their pages are untracked files in `lessons/` and their notes are untracked files in `docs/syllabus/notes/`. They pass `check-lesson.mjs`. They are deliberately not in git: an unreviewed lesson must not reach the public site, and L23's next-step link already points at L24's page. Do not delete them.
+- **Not written (74 steps):** P2, L29–L92, P3–P11.
+
+To continue, in this order:
+
+1. Review G04 (L24 L25 L26 L27) with one reviewer agent, then land it. Things for that reviewer: L27's first recall question assumes L26 teaches the permission filter at retrieval; L26 makes small changes to `index.py`, `chunking.py` and `answer.py`, so walk the labs L20 to L26 in order as a reader; L24 part 1 has no room under 400 lines.
+2. Write P2 (it reuses `lab/rag/` as LABS.md describes it), L29 and L30. L28 is already written; its lab stops at two requests on purpose, and its notes say what L29's loop must finish. Then review G05 (P2 L28 L29 L30) and land it. L28's lab brief names `lab/L27-text-to-sql/guard.py`: check it after L27's review.
+3. When L28 lands, add a dated line to ROADMAP's "Roadmap-এর পরিবর্তন": the lab has three tools instead of two, and strict tool use, server tools and `pause_turn` are taught briefly. L26's notes may ask for one too.
+4. Go on from G06 as the table below says.
+
 ## How the job runs
 
 - One writer agent per step, in course order, following `WRITER-BRIEF.md`. At most three agents run at once (the user asked for a slow pace).
@@ -69,3 +84,8 @@ One line per event, newest last: `written <ID>`, `reviewed <group>`, `landed <gr
 - written L24
 - written L25
 - reviewed G03
+- landed G03 (L20 L21 L22 L23), pushed
+- 2026-12-13: the user asked to STOP as soon as the running writers (L26, L27, L28) finish. Start no new agent, writer or reviewer. This replaces the earlier stop point (L43).
+- written L26 (not reviewed)
+- written L27 (not reviewed; its first recall question assumes L26 teaches the permission filter at retrieval: check in review)
+- 2026-12-13: stopped at the user's request. Written and not reviewed: L24 L25 L26 L27 L28 (L28 logged here). See "Where the job stands".
