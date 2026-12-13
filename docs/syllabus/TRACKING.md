@@ -57,3 +57,7 @@ One line per event, newest last: `written <ID>`, `reviewed <group>`, `landed <gr
 - written L18
 - written L19
 - reviewed G01
+- landed G01 (L14 L15 L16 L17), pushed
+- written L20
+- written P1 (G02 complete, review started)
+- reviewed G02

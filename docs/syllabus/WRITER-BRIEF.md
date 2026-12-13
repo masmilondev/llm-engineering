@@ -25,7 +25,7 @@ The reader ships production software with Claude Code but is new to how LLMs wor
 - **গভীর step:** two pages.
   - Part 1 (`-1.html`): header as in the reference (back link to `../tracker.html`; h1; `lesson-meta` with the ID, `<span class="chip chip--deep">গভীর</span>`, the week, and "দুই ভাগের প্রথম ভাগ: ধারণা আর visual"). Sections 1 to 4: এক নজরে, ফিরে দেখা, one section per concept, সাধারণ ভুল. It ends with a `<div class="next-step">` linking to part 2.
   - Part 2 (`-2.html`): back link to part 1 with the text "প্রথম ভাগে ফিরুন: ধারণা আর visual", the same h1 followed by ": lab আর যাচাই", `lesson-meta` saying "দ্বিতীয় ভাগ". Sections 5 to 9: Lab, বোঝানোর পরীক্ষা, নিজেকে যাচাই, Card, দেখানো. It ends with a next-step box linking to the next step's first page.
-- **Project (ID starts with P):** one page, a guide, not a lesson. Its h2s start with "লক্ষ্য", "Architecture", "ধাপ", "শেষ হয়েছে বুঝবেন যখন", "শুরুর prompt" and "দেখানো" (a case-study outline and a two-minute demo script), with at least one visual. It says which earlier labs it reuses, by file name.
+- **Project (ID starts with P):** one page, a guide, not a lesson. Its h2s start with "লক্ষ্য", "Architecture", "ধাপ", "শেষ হয়েছে বুঝবেন যখন", "শুরুর prompt" and "দেখানো" (a case-study outline and a two-minute demo script), with at least one visual. It says which earlier labs it reuses, by file name. Its start prompt keeps the plan in `projects/<name>/docs/PLAN.md` (see LABS.md).
 - Every page uses `<main class="lesson">` and `<html lang="bn">`, and its `<title>` is "<ID>: <title>" (part 2 adds ": lab আর যাচাই").
 - Each concept section has, in order: a prediction (`block block--predict`), an analogy, the visual, a concrete example, and "Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে".
 

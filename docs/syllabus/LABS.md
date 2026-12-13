@@ -66,12 +66,12 @@ Later steps use `lab/<ID>-<slug>/`.
 ## Folders for later steps (L14 onward)
 
 - Default: a step's lab lives in `lab/<ID>-<short-name>/`. The lesson's brief names the folder and its main file.
-- Projects live in `projects/`: `P1-extractor/`, `P2-doc-chat/`, `P3-support-agent/`, `P5-proposal/`, `P6-finetune-serve/`, `P7-capstone/`, `P9-voice-photo-log/`, `P10-local-pilot/`, `P11-machine-monitor/`. P4 adds an `evals/` folder inside the P2 and P3 projects. P8 lives in `business/`. A project guide lists the earlier lab files it reuses.
+- Projects live in `projects/`: `P1-extractor/`, `P2-doc-chat/`, `P3-support-agent/`, `P5-proposal/`, `P6-finetune-serve/`, `P7-capstone/`, `P9-voice-photo-log/`, `P10-local-pilot/`, `P11-machine-monitor/`. P4 adds an `evals/` folder inside the P2 and P3 projects. P8 lives in `business/`. A project guide lists the earlier lab files it reuses. Each project keeps its plan in its own `docs/` folder, `projects/<name>/docs/PLAN.md`, so the project can later move to a repository of its own.
 - Workspaces that several steps extend, so their lessons must agree on names:
 
 | Workspace | Steps | What it holds |
 |---|---|---|
-| `lab/rag/` | L20–L26, reused by P2 | `data/` (the reader's documents), `minimal.py` (L20), `chunking.py` (L21), `index.py` (L22), `search.py` (L23), `answer.py` (L24), `evalset.jsonl` and `measure.py` (L25), `sync.py` (L26) |
+| `lab/rag/` | L20–L26, reused by P2 | `data/` (the reader's documents; L20 puts five short `.md` or `.txt` files there and `minimal.py` reads those), `notes/` (one file per step, such as `L20-with-without.md`), `minimal.py` (L20), `chunking.py` (L21), `index.py` (L22), `search.py` (L23), `answer.py` (L24), `evalset.jsonl` and `measure.py` (L25), `sync.py` (L26) |
 | `lab/L29-agent-loop/` | L29, reused by L30, L32, L33, L35 | `agent.py`, the reader's own small agent loop, and `tools.py` |
 | `lab/finetune/` | L57–L59, reused by L60, L63, P6 | `data/` (train, validation, test), `train.py`, `adapters/`, `eval.py` |
 | `lab/local-box/` | L81–L82, reused by P10 | the office AI server: serving config, the chat UI, the local RAG and its user roles |
@@ -91,6 +91,7 @@ Later steps and projects reuse these, so their briefs name them exactly. Each la
 | L14 | `lab/L14-chat/` | `chat.py` (terminal chat that keeps its own history and streams), `system.txt`, `last_session.md`, `notes.md` |
 | L15 | `lab/L15-prompt-steps/` | `prompts/v0.md` to `v5.md`, `inputs.json`, `criteria.json`, `run.py`, `view.py`, `results.json`, `scores.json`, `notes.md` |
 | L16 | `lab/L16-chains/` | `chain.py` (one prompt against a three-step chain), `effort_test.py`, `view.py` |
-| L17 | `lab/L17-structured/` | `texts.jsonl`, `schema_v1.py`, `schema_v2.py`, `extract.py`, `run.py`, `test_rules.py`, `view.py`, `notes.md` |
+| L17 | `lab/L17-structured/` | `data/texts.jsonl`, `schema_v1.py`, `schema_v2.py`, `extract.py`, `run.py`, `test_rules.py`, `view.py`, `notes.md` |
 | L18 | `lab/L18-production/` | `rules.md`, `inputs.jsonl`, `client.py`, `measure.py`, `fake_api.py`, `retry_demo.py`, `view.py`, `runs/`, `report.md` |
 | L19 | `lab/L19-image-pdf/` | `inputs/` (the reader's own files, git-ignored), `file_blocks.py` (a path becomes an image or document block), `ask_file.py`, `results.md` |
+| P1 | `projects/P1-extractor/` | `SPEC.md`, `docs/PLAN.md`, `data/files/` (the reader's own inputs, git-ignored), `schemas/`, `classify.py`, `extract.py`, `client.py`, `file_blocks.py`, `check.py`, `cost.py`, `prices.json`, `records.jsonl`, `review.jsonl`, `runs/`, `report.md`, `case-study.md` |
