@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L14: Messages API-র গঠন</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L14 only: message rows for the role stage and the history step-through, a checkbox label,
+   tokens cut off by the limit, the event list of the streaming animation, and the sorter rows. */
+.picker > .stage { grid-column: 1 / -1; order: 98; }
+.hist { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.stage > p, .hist > li { margin: 0.35rem 0 0; padding: 0.45rem 0.7rem; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.stage small, .hist small { display: block; color: var(--ink-soft); font-family: var(--font-code); font-size: 0.78rem; }
+.stage .is-user, .hist .is-user { margin-right: 12%; }
+.stage .is-asst, .hist .is-asst { margin-left: 12%; }
+.stage .is-next { border-style: dashed; color: var(--ink-soft); }
+#role-sys:checked ~ .stage .is-sys, #role-user:checked ~ .stage .is-user, #role-asst:checked ~ .stage .is-asst, .hist > .is-new { border-color: var(--next); background: color-mix(in srgb, var(--next) 10%, var(--panel)); }
+.hist > .is-unsent, .events > .is-wait { opacity: 0.4; } .tok.is-cut { opacity: 0.3; }
+.hist .no-hist, .is-forget .hist .with-hist { display: none; } .is-forget .hist .no-hist { display: inline; }
+.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; font-weight: 600; } .check input { width: 1.1rem; height: 1.1rem; accent-color: var(--next); }
+.events > li { padding: 0.1rem 0.4rem; border-radius: 4px; } .events > .is-now { background: color-mix(in srgb, var(--next) 14%, var(--panel)); }
+.sorter > li { padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); } .sorter .btn { padding: 0.2rem 0.7rem; font-size: 0.9rem; } .so-why:not([hidden]) { display: block; font-size: 0.93rem; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Messages API-র গঠন</h1>
+<p class="lesson-meta"><span>L14</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Claude-এর সাথে প্রতিটা কথা যায় Messages API দিয়ে। তার request-এ তিন role-এর লেখা থাকে: system, user আর assistant। শিখবেন কোন লেখা কোথায় বসে, কথোপকথনের history কে জমায়, <code>max_tokens</code> আর stop reason কী বলে, আর streaming-এ উত্তর কীভাবে টুকরো টুকরো আসে।</dd>
+<dt>কেন দরকার</dt><dd>Chatbot, support সহকারী, agent: সবই এই একটা request-এর উপর দাঁড়িয়ে। গঠনটা জানলে Claude Code-এর লেখা chat-এর code পড়ে বলতে পারবেন history ঠিক জমছে কি না, কাটা উত্তর ধরা পড়ছে কি না, আর নির্দেশ ঠিক জায়গায় বসেছে কি না।</dd>
+<dt>কোথায় লাগে</dt><dd>E-commerce-এর support chat-এ, যেখানে customer পরপর কয়েকটা প্রশ্ন করে। কারখানার shift সহকারীতে, যে আগের বলা সংখ্যা ধরে হিসাব চালায়। ছোট ব্যবসার order নেওয়ার সহকারীতে, যেখানে দোকানের নিয়ম থাকে এক জায়গায় আর customer-এর বার্তা আরেক জায়গায়।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual চালাতে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>২০–৩০টা ছোট API call। ছোট model-এ সব মিলিয়ে কয়েক cent-এর বেশি হওয়ার কথা নয়। আসল অঙ্ক lab-এর শেষে নিজের token-এর হিসাব থেকে বের করবেন।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L13 থেকে: নতুন feature-এর জন্য model বাছার নিয়মটা কী ছিল?</summary><p>ছোট model দিয়ে শুরু করুন। নিজের কাজের নমুনায় মেপে দেখুন সে পাস করে কি না। না পারলে তবেই বড় model। আজকের lab-ও তাই ছোট model-এ চলবে।</p></details>
+<details class="ask"><summary>L10 থেকে: system prompt-এর একদম শুরুতে এখনকার সময় বসানো আছে, সেকেন্ড সহ। Prompt caching-এর কী হবে?</summary><p>প্রতিটা call-এ শুরুর লেখা বদলায়, তাই cache একবারও মেলে না। কোনো error আসে না, শুধু খরচ বাড়ে। যা বদলায়, তা যায় শেষে। আজ system prompt-এ কী রাখবেন তা ঠিক করার সময় এই নিয়ম আবার লাগবে।</p></details>
+<details class="ask"><summary>L02 থেকে: প্রথম API call-এর request-এ কোন তিনটা অংশ ছিল?</summary><p><code>model</code> (কোন model উত্তর দেবে), <code>max_tokens</code> (উত্তর সর্বোচ্চ কত token লম্বা হবে) আর <code>messages</code> (আপনার প্রশ্ন)। আজ এই request-এ একটা নতুন ঘর যোগ হবে, আর <code>messages</code>-এ একটার জায়গায় অনেক লেখা থাকবে।</p></details>
+</section>
+
+<section>
+<h2>তিন role: কোন লেখা কার</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা দোকানের support chatbot-এর একটা request-এ তিন রকম লেখা থাকে: (ক) chatbot কেমন আচরণ করবে তার নিয়ম, (খ) customer-এর প্রশ্ন, (গ) chatbot-এর আগের উত্তর। API কি এগুলোকে আলাদা করে চেনে, নাকি সব মিলে একটা লম্বা লেখা যায়? আলাদা হলে কোনটা কে লেখে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আলাদা নাকি এক? কোনটা কে লেখে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>আলাদা। প্রতিটা লেখার সাথে একটা role থাকে, যা বলে লেখাটা কার। নিয়ম লেখেন আপনি (system)। প্রশ্ন আসে customer-এর কাছ থেকে (user)। আগের উত্তর model-এর লেখা (assistant), যা আপনার code জমিয়ে রেখে আবার পাঠায়।</p></details>
+</div>
+<p>L02-এর request-এ লেখা ছিল একটাই: আপনার প্রশ্ন, <code>"role": "user"</code> দিয়ে। আসল app-এ তিন রকম লেখা যায়, আর প্রতিটার একটা <strong>role</strong> থাকে। Role মানে লেখাটা কার বলা। <strong>System prompt</strong> হলো আপনার স্থায়ী নির্দেশ: model কোন ভূমিকায় আছে আর কী নিয়ম মানবে। <strong>User</strong>-এর message হলো যে মানুষ app ব্যবহার করছে তার বার্তা। <strong>Assistant</strong>-এর message হলো model-এর উত্তর।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>নাটকের script। সবার উপরে পরিচালকের নির্দেশনা: অভিনেতা কোন চরিত্র, কীভাবে কথা বলবে (system)। তারপর সংলাপ, দুই চরিত্রের পালা করে: customer (user) আর দোকানি (assistant)। Model প্রতি বার পুরো script প্রথম থেকে পড়ে, তারপর দোকানির পরের সংলাপটা লেখে। L06-এ দেখেছেন, তার কাজ পরের token লেখা। Role তাকে বলে দেয় এখন কার পালা।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা request-এ তিন role। একটা বেছে দেখুন কোন অংশ কার লেখা।</p>
+<div class="picker">
+<input type="radio" name="role" id="role-sys" checked><label for="role-sys">system</label><div class="picker-panel"><p><strong>কে লেখে:</strong> আপনি, app-এর নির্মাতা। <strong>কোথায় বসে:</strong> request-এর আলাদা <code>system</code> ঘরে, <code>messages</code>-এর বাইরে। <strong>কী থাকে:</strong> model-এর ভূমিকা, নিয়ম আর স্থায়ী তথ্য। App-এর user সাধারণত এটা দেখে না।</p></div>
+<input type="radio" name="role" id="role-user"><label for="role-user">user</label><div class="picker-panel"><p><strong>কে লেখে:</strong> app ব্যবহারকারী মানুষ, অথবা তার হয়ে আপনার code। <strong>কোথায় বসে:</strong> <code>messages</code> তালিকায়। <strong>কী থাকে:</strong> এই মুহূর্তের প্রশ্ন আর তার সাথের data।</p></div>
+<input type="radio" name="role" id="role-asst"><label for="role-asst">assistant</label><div class="picker-panel"><p><strong>কে লেখে:</strong> model। <strong>কোথায় বসে:</strong> প্রথমে response-এ আসে। পরের request-এ আপনার code সেটা <code>messages</code>-এ বসিয়ে ফেরত পাঠায়। <strong>কী থাকে:</strong> model-এর উত্তর, যেমন এসেছিল তেমন।</p></div>
+<div class="stage">
+<p class="is-sys"><small>system</small>তুমি একটা online বাসনের দোকানের support সহকারী। উত্তর বাংলায়, তিন লাইনের মধ্যে। ফেরতের নিয়ম: কেনার ৭ দিনের মধ্যে।</p>
+<p class="is-user"><small>messages[0] · user</small>গত সপ্তাহে কেনা rice cooker-এর ঢাকনার কব্জা ভেঙে গেছে। বদলে দেবেন?</p>
+<p class="is-asst"><small>messages[1] · assistant</small>দুঃখিত। কেনার ৭ দিনের মধ্যে হলে বদলে দেওয়া যায়। Order নম্বরটা দিন।</p>
+<p class="is-user"><small>messages[2] · user</small>Order ৫৫২১।</p>
+<p class="is-asst is-next"><small>response · assistant</small>Model এখানে পরের উত্তর লিখবে।</p>
+</div>
+</div>
+<figcaption>উপর থেকে নিচে পড়ুন, model-ও এভাবেই পড়ে। <code>messages[0]</code> মানে তালিকার প্রথম message। শেষের ভাঙা দাগের ঘরটা request-এ থাকে না। ওটা model-এর লেখার জায়গা, আর response-এ ফেরে <code>"role": "assistant"</code> নিয়ে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>উপরের ছবিটাই code-এ। L02-এর তিন অংশের (<code>model</code>, <code>max_tokens</code>, <code>messages</code>) সাথে নতুন এসেছে <code>system</code>।</p>
+<dl class="annotated">
+<dt>system="তুমি একটা online বাসনের দোকানের support সহকারী। উত্তর বাংলায়, তিন লাইনের মধ্যে। ফেরতের নিয়ম: কেনার ৭ দিনের মধ্যে।",</dt><dd>System prompt। <code>messages</code>-এর ভেতরে নয়, নিজের আলাদা ঘরে। না দিলেও request চলে।</dd>
+<dt>messages=[{"role": "user", "content": "গত সপ্তাহে কেনা rice cooker-এর ঢাকনার কব্জা ভেঙে গেছে। বদলে দেবেন?"},</dt><dd>কথোপকথন, পুরনো থেকে নতুন ক্রমে। তালিকা শুরু হয় user দিয়ে।</dd>
+<dt>  {"role": "assistant", "content": "দুঃখিত। কেনার ৭ দিনের মধ্যে হলে বদলে দেওয়া যায়। Order নম্বরটা দিন।"},</dt><dd>Model-এর আগের উত্তর। এটা এখন input, আর input token হিসেবে গোনা হয়।</dd>
+<dt>  {"role": "user", "content": "Order ৫৫২১।"}]</dt><dd>নতুন বার্তা। Model এরই উত্তর লিখবে।</dd>
+</dl>
+<p>গঠনের তিনটা নিয়ম। এক, user আর assistant পালা করে আসে; একই role পরপর দুই বার এলে API দুটোকে জুড়ে একটা ধরে। দুই, তালিকা শুরু হয় user-এর message দিয়ে। তিন, Claude-এর নতুন model-এ তালিকা assistant-এর message দিয়ে শেষ হলে API <code>400</code> error দেয়। শেষে থাকবে সেই বার্তা, যার উত্তর চান।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code chat-এর code লিখলে diff-এ দেখুন system prompt কোথায় বসেছে। অন্য API-র অভ্যাসে সে কখনো <code>{"role": "system", …}</code> লিখে <code>messages</code>-এর প্রথমে বসায়। Claude API-তে system prompt-এর জায়গা আলাদা <code>system</code> ঘর। আরও দেখুন কার লেখা কোন role-এ যাচ্ছে: customer-এর লেখা যেন কখনো system-এ না ঢোকে।</p>
+</div>
+</section>
+
+<section>
+<h2>Multi-turn: history জমায় আপনার code</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>L10-এ জেনেছেন, model দুই call-এর মাঝে কিছু মনে রাখে না, তাই প্রতি turn-এ পুরো কথোপকথন আবার যায়। তাহলে model-এর উত্তরটা পরের request-এ কে বসিয়ে দেয়: API, SDK, নাকি আপনার code? কেউ না বসালে কী হয়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কে বসায়? না বসালে কী হয়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>আপনার code। সাধারণ call-এ API বা SDK কিছু জমায় না। প্রতিটা উত্তর আপনার code-কেই তালিকায় যোগ করতে হয়। না করলে পরের turn-এ model জানেই না সে আগে কী বলেছিল।</p></details>
+</div>
+<p><strong>Multi-turn</strong> মানে কয়েক turn-এর কথোপকথন (এক turn: আপনার একটা বার্তা আর তার উত্তর)। API-র দিক থেকে multi-turn বলে আলাদা কিছু নেই। আছে শুধু একটা তালিকা, যা প্রতি turn-এ দুই ঘর লম্বা হয় আর প্রতি request-এ পুরোটা যায়। এই তালিকার নাম <strong>history</strong>। L10-এ দেখেছেন এতে token আর খরচ কীভাবে বাড়ে। আজ দেখবেন তালিকাটা কে বানায়, আর কোন ক্রমে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>দোকানের বাকির খাতা। খাতা থাকে দোকানির কাছে, হিসাবরক্ষকের কাছে নয়। হিসাবরক্ষক প্রতি বার এসে পুরো খাতা প্রথম পাতা থেকে পড়েন, এক লাইন লিখে চলে যান, আর কিছুই মনে রাখেন না। নতুন লেনদেন যোগ হয় শুধু শেষে। পুরনো লাইন কেউ ঘষে বদলায় না। এখানে দোকানি আপনার code, হিসাবরক্ষক model।</p>
+</div>
+<figure class="visual" id="turns">
+<p class="visual-title">তিন turn-এ request কীভাবে বড় হয়। "পরের ধাপ" চেপে এগোন।</p>
+<p class="track-label">System prompt: history-র বাইরে থাকে, প্রতি request-এ সাথে যায়</p><div class="out"><p>তুমি একটা প্লাস্টিক কারখানার shift সহকারী। হিসাব দেখিয়ে ছোট উত্তর দাও।</p></div>
+<p class="track-label">আপনার code-এর <code>history</code> তালিকা</p>
+<ol class="hist" id="tn-hist">
+<li class="is-user"><small>user · turn ১</small>Machine ৩-এ আজ ২০ লিটারের বালতি চলছে। লক্ষ্য ১,২০০ পিস, এ পর্যন্ত হয়েছে ৭৫০।</li>
+<li class="is-asst"><small>assistant · turn ১</small>টুকে রাখলাম। বাকি ১,২০০ − ৭৫০ = ৪৫০ পিস।</li>
+<li class="is-user"><small>user · turn ২</small>ঘণ্টায় ৯০ পিস হলে বাকিটা কতক্ষণে হবে?</li>
+<li class="is-asst"><small>assistant · turn ২</small><span class="with-hist">৪৫০ ÷ ৯০ = ৫ ঘণ্টা।</span><span class="no-hist">কোন কাজের বাকিটা? কত পিস বাকি তা জানালে হিসাব করে দেব।</span></li>
+<li class="is-user"><small>user · turn ৩</small>Shift শেষ হতে ৪ ঘণ্টা বাকি। ওটা কি shift-এর মধ্যে হবে?</li>
+<li class="is-asst"><small>assistant · turn ৩</small><span class="with-hist">না। ৪ ঘণ্টায় হবে ৩৬০ পিস, ৯০ পিস বাকি থাকবে।</span><span class="no-hist">কোন কাজটা? কাজের পরিমাণ আর গতি জানালে বলতে পারব।</span></li>
+</ol>
+<p id="tn-say" aria-live="polite">তিন turn শেষ। History-তে ৬টা message জমেছে। চতুর্থ turn-এর request-এ যাবে ৭টা।</p>
+<div id="tn-ctl" hidden><div class="btn-row"><button class="btn" type="button" id="tn-prev">আগের ধাপ</button><button class="btn" type="button" id="tn-next">পরের ধাপ</button><span id="tn-count">ধাপ ৬ / ৬</span><label class="check"><input type="checkbox" id="tn-forget"> History পাঠাব না</label></div></div>
+<p class="track-label">প্রতিটা request-এ কয়টা message গেল</p>
+<ul class="hbars" id="tn-bars">
+<li><span class="hbar-label">Request ১</span><span class="hbar-track"><span class="hbar-fill" style="--v: 20"></span></span><span class="hbar-value">১টা</span></li>
+<li><span class="hbar-label">Request ২</span><span class="hbar-track"><span class="hbar-fill" style="--v: 60"></span></span><span class="hbar-value">৩টা</span></li>
+<li><span class="hbar-label">Request ৩</span><span class="hbar-track"><span class="hbar-fill" style="--v: 100"></span></span><span class="hbar-value">৫টা</span></li>
+</ul>
+<p class="sim-note">কথোপকথনটা বোঝানোর জন্য লেখা, কোনো model-এর আসল output নয়। Message-এর সংখ্যা গুনে বসানো। নিজের chat-এ একই গোনা দেখবেন lab-এ।</p>
+<figcaption>গাঢ় দাগের লাইনটা এই ধাপে যোগ হয়েছে। "History পাঠাব না" চালু করে ধাপগুলো আবার চালান: turn ২ থেকে model-এর উত্তর বদলে যায়, কারণ ঝাপসা লাইনগুলো তার কাছে পৌঁছায়নি।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>প্রতি turn-এ আপনার code তিনটা কাজ করে, এই ক্রমে। তাই প্রতি turn-এ request দুটো message লম্বা হয়: প্রথম turn-এ ১টা, তৃতীয় turn-এ ৫টা, বিশতম turn-এ ৩৯টা।</p>
+<dl class="annotated">
+<dt>history.append({"role": "user", "content": question})</dt><dd>১. নতুন বার্তা তালিকার শেষে যোগ হয়।</dd>
+<dt>reply = client.messages.create(model=…, max_tokens=…, system=SYSTEM, messages=history)</dt><dd>২. পুরো তালিকা যায়, প্রতি বার। System prompt যায় আলাদা ঘরে।</dd>
+<dt>history.append({"role": "assistant", "content": reply.content})</dt><dd>৩. উত্তর জমা হয়। এই লাইন বাদ পড়াই chat-এর code-এর সবচেয়ে চেনা bug।</dd>
+</dl>
+<p>তৃতীয় লাইনে <code>reply.content</code> পুরোটা জমা হচ্ছে, শুধু লেখাটুকু নয়। L02-এ দেখেছেন <code>content</code> একটা block-এর list, আর তাতে <code>thinking</code> block-ও থাকতে পারে। নিয়ম হলো block-গুলো যেমন এসেছে তেমনই ফেরত পাঠানো। আর history-র পুরনো অংশ বা system prompt মাঝপথে বদলাবেন না: Claude-এর নতুন model-এ thinking block সহ বদলানো history পাঠালে API <code>400</code> error দিতে পারে। History-তে শুধু শেষে যোগ হয়।</p>
+<p>Claude API-তে একটা নতুন beta সুবিধা আছে, message thread। সেখানে API অল্প সময়ের জন্য কথোপকথনটা নিজের কাছে রাখে, আর আপনি শুধু নতুন message পাঠান। তাতেও দাম একই, আর API-র copy যেকোনো সময় হারাতে পারে। তাই নিজের history রাখার দায়িত্ব সেখানেও আপনার।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Chat-এর code review-তে তিনটা জিনিস খুঁজুন। এক, model-এর উত্তর history-তে যোগ হওয়ার লাইনটা আছে কি না। দুই, history কোথায় থাকে: পুরো program-এ একটাই list হলে web app-এ সব customer-এর কথা এক তালিকায় মিশে যায়, তাই প্রতিটা কথোপকথনের আলাদা history চাই। তিন, server বন্ধ হলে history টেকে কি না। Brief-এ লিখে দিন: "প্রতি turn-এ কয়টা message পাঠাচ্ছ তা log করো।" সংখ্যাটা ১, ৩, ৫ করে না বাড়লে কোথাও ভুল আছে।</p>
+</div>
+</section>
+
+<section>
+<h2><code>max_tokens</code> আর stop reason</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>Chat-এ <code>max_tokens</code> দেওয়া আছে ৪০। Customer এমন প্রশ্ন করল, যার উত্তর লম্বা হবে। কী ঘটবে? (ক) Model উত্তরটা ছোট করে ৪০ token-এর মধ্যে গুছিয়ে শেষ করবে। (খ) উত্তর ৪০ token-এ গিয়ে বাক্যের মাঝখানে কাটা পড়বে। (গ) API error দেবে।</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="ক, খ, নাকি গ? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(খ)। Model সীমাটা জানে না, তাই গুছিয়ে শেষ করার চেষ্টাও করে না। সীমায় পৌঁছালে লেখা সেখানেই থামিয়ে দেওয়া হয়। Error আসে না। শুধু <code>stop_reason</code>-এ লেখা থাকে <code>max_tokens</code>।</p></details>
+</div>
+<p><code>max_tokens</code> আর <code>stop_reason</code> L02-এ চিনেছেন। <strong>Stop reason</strong> হলো response-এর সেই ঘর, যা বলে model কেন থামল। Chat বানাতে গেলে আরও তিনটা কথা জানা লাগে। এক, <code>max_tokens</code> একটা বেড়া, লক্ষ্য নয়: ছোট উত্তর চাইলে তা prompt-এ বলতে হয়। দুই, model উত্তরের আগে ভাবলে (thinking, L12) সেই ভাবনার token-ও এই সীমা থেকেই কাটা যায়। তিন, <code>stop_reason</code>-এর মান দুটো নয়, আরও আছে, আর প্রতিটায় আপনার code-এর কাজ আলাদা।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>Prepaid ফোনের balance। কথার মাঝখানে balance ফুরালে লাইন কেটে যায়। ওপাশের মানুষ জানতেন না balance কত ছিল, তাই কথা গুছিয়ে আনেননি। পরে call-এর তালিকায় দেখা যায় call কেন শেষ হল: তিনি নিজে রেখেছেন, নাকি লাইন কেটেছে। <code>max_tokens</code> হলো balance, আর <code>stop_reason</code> হলো সেই কারণের ঘর।</p>
+</div>
+<figure class="visual" id="limit">
+<p class="visual-title">সীমা নাড়ুন: উত্তর কোথায় কাটা পড়ে, আর <code>stop_reason</code> কী হয়</p>
+<label class="control"><span><code>max_tokens</code></span><input type="range" id="lm-max" min="4" max="44" step="1" value="12"><output id="lm-max-out">১২</output></label>
+<div class="btn-row"><label class="check"><input type="checkbox" id="lm-think"> Model উত্তরের আগে ৮ token ভেবেছে</label></div>
+<p class="track-label">সীমার token কোথায় গেল</p>
+<div class="meter" id="lm-meter" role="img" aria-label="সীমার কত token ভাবনায়, কত লেখায় গেল আর কত খরচ হয়নি"><span class="meter-seg meter-seg--done" id="lm-seg-think" style="--v: 0"></span><span class="meter-seg meter-seg--accent" id="lm-seg-text" style="--v: 12">লেখা ১২</span><span class="meter-seg meter-seg--empty" id="lm-seg-free" style="--v: 0"></span></div>
+<p class="track-label">Model যে উত্তর লিখতে চেয়েছিল (২৮ token)</p>
+<p class="tokens" id="lm-toks"><span class="tok">Shift</span><span class="tok">-এর</span><span class="tok"> শেষে</span><span class="tok"> machine</span><span class="tok"> ৩</span><span class="tok">-এ</span><span class="tok"> ৯০</span><span class="tok"> পিস</span><span class="tok"> বাকি</span><span class="tok"> থাকবে</span><span class="tok">।</span><span class="tok tok--pick"> তিনটা</span><span class="tok is-cut"> উপায়</span><span class="tok is-cut">:</span><span class="tok is-cut"> এক</span><span class="tok is-cut"> ঘণ্টা</span><span class="tok is-cut"> overtime</span><span class="tok is-cut">,</span><span class="tok is-cut"> গতি</span><span class="tok is-cut"> বাড়ানো</span><span class="tok is-cut">,</span><span class="tok is-cut"> বা</span><span class="tok is-cut"> বাকিটা</span><span class="tok is-cut"> পরের</span><span class="tok is-cut"> shift</span><span class="tok is-cut">-কে</span><span class="tok is-cut"> দেওয়া</span><span class="tok is-cut">।</span></p>
+<div class="out"><p class="out-label">Response-এ যা এল</p><p id="lm-out" aria-live="polite"><code>stop_reason: "max_tokens"</code> <span class="verdict--bad">✗ কাটা উত্তর।</span> ১২ token লেখার পর সীমা শেষ। দাগ দেওয়া token-এ এসে লেখা থেমেছে।</p></div>
+<p class="sim-note">উত্তর আর token-এর ভাগ বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়। সহজ রাখতে প্রায় প্রতিটা শব্দকে একটা token ধরা হয়েছে (L07)। ভাবনার ৮ token-ও উদাহরণ। আসল model কোন প্রশ্নে কতটা ভাববে তা সে নিজে ঠিক করে।</p>
+<figcaption>ঝাপসা token-গুলো model লিখতে চেয়েছিল, কিন্তু সীমার জন্য লেখা হয়নি। সীমা ২৮-এ তুললে উত্তর পুরো হয়। টিক দিলে একই সীমায় লেখা ৮ token কম আসে। তখন সীমা ৮ বা তার কম হলে লেখা একটাও আসে না।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p><code>stop_reason</code>-এর সব মান, আর প্রতিটায় আপনার code কী করবে:</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>মান, আর কী ঘটেছে</th><th>Code কী করবে</th></tr></thead>
+<tbody>
+<tr><td><strong><code>end_turn</code></strong><br>Model নিজে শেষ করেছে।</td><td>উত্তর ব্যবহার করুন।</td></tr>
+<tr><td><strong><code>max_tokens</code></strong><br>আপনার দেওয়া সীমায় কাটা পড়েছে।</td><td>অসম্পূর্ণ বলে চিহ্ন দিন। সীমা বাড়িয়ে আবার চালান, অথবা নতুন user message-এ বলুন যেখানে থেমেছে সেখান থেকে চালিয়ে যেতে।</td></tr>
+<tr><td><strong><code>stop_sequence</code></strong><br>আপনি থামার একটা চিহ্ন ঠিক করে দিয়েছিলেন, আর model সেটা লিখেছে।</td><td>এটা আপনারই চাওয়া থামা। উত্তর নিন।</td></tr>
+<tr><td><strong><code>tool_use</code>, <code>pause_turn</code></strong><br>Model একটা tool ডাকতে চায়, অথবা server-এ চলা tool-এর কাজ মাঝপথে থেমেছে।</td><td>কথোপকথন শেষ হয়নি, tool-এর পালা চলছে। কী করতে হয় তা সপ্তাহ ১০-এ।</td></tr>
+<tr><td><strong><code>refusal</code></strong><br>Model নিরাপত্তার কারণে উত্তর দেয়নি।</td><td>উত্তর হিসেবে ব্যবহার করবেন না। User-কে ভদ্র একটা বার্তা দিন, আর ঘটনাটা log করুন।</td></tr>
+<tr><td><strong><code>model_context_<wbr>window_exceeded</code></strong><br>লিখতে লিখতে context window ভরে গেছে (L10)।</td><td>কাটা উত্তর হিসেবে ধরুন। History ছোট করুন।</td></tr>
+</tbody></table></div>
+<p>সবগুলোই আসে সফল response-এর ভেতরে, error হয়ে নয়। তাই code-এ নিয়ম একটাই: <code>end_turn</code> ছাড়া অন্য মান এলে উত্তরটা সাধারণ ভাবে ব্যবহার করবেন না, আগে কারণ অনুযায়ী ব্যবস্থা নেবেন। নতুন মানও যোগ হতে পারে, তাই অচেনা মান এলে code যেন থেমে জানায়। এখনকার পুরো তালিকা আছে <a href="https://platform.claude.com/docs/en/api/handling-stop-reasons">docs-এর stop reason পাতায়</a>।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>AI-র লেখা chat code-এ তিনটা জিনিস খুঁজুন। এক, <code>max_tokens</code>-এ পুরনো উদাহরণ থেকে তোলা ছোট একটা সংখ্যা, যা লম্বা উত্তর কেটে দেবে। দুই, <code>stop_reason</code> একবারও পড়া হয়নি। তিন, কাটা উত্তরটা চুপচাপ history-তে ঢুকছে, ফলে পরের turn-এ model একটা ভাঙা বাক্যকে নিজের আগের কথা ধরে এগোচ্ছে। Brief-এ লিখুন: "প্রতিটা উত্তরের stop_reason দেখো। end_turn না হলে user-কে জানাও আর log করো।"</p>
+</div>
+</section>
+
+<section>
+<h2>Streaming: উত্তর টুকরো টুকরো আসা</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একই প্রশ্ন একই model-কে দুই বার পাঠালেন: এক বার streaming বন্ধ, এক বার চালু। পুরো উত্তর আসতে মোট সময় কি streaming-এ অনেক কমবে? User-এর চোখে কী বদলাবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="মোট সময় কমবে? কী বদলাবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>মোট সময় প্রায় একই থাকে, কারণ model একই গতিতে token বানায়। বদলায় অপেক্ষার ধরন। Streaming ছাড়া পুরো উত্তর তৈরি না হওয়া পর্যন্ত পর্দা ফাঁকা। Streaming-এ প্রথম টুকরো দেখা যায় প্রায় শুরুতেই, আর user পড়তে পড়তে বাকিটা আসে।</p></details>
+</div>
+<p>L06-এ দেখেছেন, model উত্তর লেখে একটা একটা token করে। সাধারণ call-এ server সব token জমায়, তারপর পুরো response একবারে পাঠায়। <strong>Streaming</strong>-এ server জমায় না: যতটুকু তৈরি হয়, ততটুকু তখনই পাঠায়। Request-এ <code>stream</code> চালু করলে response আর একটা JSON হয়ে আসে না, আসে ছোট ছোট <strong>event</strong>-এর সারি হয়ে। Event মানে server-এর পাঠানো একটা ছোট বার্তা, যার একটা type আছে। পদ্ধতিটার নাম server-sent events (SSE): একটাই connection খোলা থাকে, আর server তাতে একের পর এক event পাঠায়।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>L02-এর restaurant। রান্নাঘর একই গতিতে রাঁধে। এক নিয়মে waiter সব পদ তৈরি হলে একসাথে আনে, আর আপনি ততক্ষণ খালি টেবিলে বসে থাকেন। আরেক নিয়মে যে পদ হয়ে যায়, সেটা তখনই আসে। রান্নার মোট সময় একই, কিন্তু আপনি প্রথম মিনিট থেকেই খাচ্ছেন। দুই নিয়মেই bill আসে সবার শেষে: stop reason আর usage।</p>
+</div>
+<figure class="visual" id="stream">
+<p class="visual-title">একই উত্তর, দুই ভাবে আসা। "চালান" চাপুন।</p>
+<div class="compare">
+<div><p class="compare-head">Stream ছাড়া</p><div class="out"><p class="out-label">User-এর পর্দা</p><p id="st-plain">না, shift-এর মধ্যে হবে না। ৪ ঘণ্টায় হবে ৩৬০ পিস, তাই ৯০ পিস বাকি থাকবে।</p></div></div>
+<div><p class="compare-head compare-head--accent">Stream সহ</p><div class="out"><p class="out-label">User-এর পর্দা</p><p id="st-live">না, shift-এর মধ্যে হবে না। ৪ ঘণ্টায় হবে ৩৬০ পিস, তাই ৯০ পিস বাকি থাকবে।</p></div></div>
+</div>
+<p id="st-clock" aria-live="polite">২.৬ সেকেন্ড: শেষ event এল। এবার দুই পর্দাতেই পুরো উত্তর, আর stop reason জানা।</p>
+<div class="btn-row"><button class="btn" type="button" id="st-play">চালান</button><button class="btn" type="button" id="st-step">এক ধাপ</button><button class="btn" type="button" id="st-reset">শুরুতে ফিরুন</button></div>
+<p class="track-label">Stream-এ event আসে এই ক্রমে</p>
+<ol class="events" id="st-events">
+<li><code>message_start</code>: message-এর খোলস। Role assistant, content ফাঁকা।</li>
+<li><code>content_block_start</code>: একটা text block খুলল।</li>
+<li><code>content_block_delta</code> × <span id="st-n">৬</span>: লেখার টুকরো, একটা একটা করে।</li>
+<li><code>content_block_stop</code>: block বন্ধ হল।</li>
+<li><code>message_delta</code>: থামার কারণ (<code>stop_reason</code>) আর usage।</li>
+<li><code>message_stop</code>: stream শেষ।</li>
+</ol>
+<p class="sim-note">সময়গুলো বোঝানোর জন্য বানানো, মাপা নয়। Event-এর নাম আর ক্রম <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Claude API-র streaming docs</a> থেকে নেওয়া। নিজের chat-এ আসল সময় আর আসল event দেখবেন lab-এ।</p>
+<figcaption>প্রতিটা <code>content_block_delta</code>-য় লেখার একটা টুকরো থাকে; এক টুকরোয় এক বা একাধিক token। <code>stop_reason</code> জানা যায় একদম শেষের দিকে, <code>message_delta</code>-য়। এর বাইরে মাঝে মাঝে <code>ping</code> নামের ফাঁকা event আসে, আর নতুন type-ও যোগ হতে পারে। তাই অচেনা event এলে code সেটা উপেক্ষা করবে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>তিনটা event-এর ভেতরটা। গঠন docs-এর উদাহরণ থেকে নেওয়া; লেখা আর token-এর সংখ্যা উদাহরণ।</p>
+<dl class="annotated">
+<dt>{"type": "message_start", "message": {"role": "assistant", "content": [], "stop_reason": null, …}}</dt><dd>শুরুতে message-এর খোলস। <code>content</code> ফাঁকা, আর থামার কারণ এখনো নেই।</dd>
+<dt>{"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": " ৩৬০ পিস,"}}</dt><dd>লেখার একটা টুকরো। <code>index</code> বলে এটা কত নম্বর block-এর।</dd>
+<dt>{"type": "message_delta", "delta": {"stop_reason": "end_turn", …}, "usage": {"output_tokens": 31}}</dt><dd>শেষের দিকে আসে থামার কারণ আর output token-এর মোট গোনা।</dd>
+</dl>
+<p>এগুলো আপনাকে হাতে জোড়া লাগাতে হয় না। SDK দুটো কাজ করে দেয়। লেখার টুকরোগুলো একটা একটা করে হাতে দেয়, যাতে তখনই দেখাতে পারেন। আর শেষে জোড়া লাগানো পূর্ণ message দেয়, যার গঠন সাধারণ response-এর মতোই। History-তে যায় ওই পূর্ণ message-এর content, আর <code>stop_reason</code> ও <code>usage</code> পড়া হয় সেখান থেকেই।</p>
+<p>দুটো জিনিস জেনে রাখুন। Model আগে ভাবলে প্রথম block হয় thinking-এর, লেখার block আসে তার পরে। তাই প্রথম লেখা দেখার আগে একটা বিরতি স্বাভাবিক। আর stream-এর মাঝখানে গোলমাল হলে error আসে একটা event হয়ে, যখন অর্ধেক উত্তর ইতিমধ্যে পর্দায়। SDK তখন exception তোলে, আর আধা উত্তরটা নিয়ে কী করবে তা আপনার code-কে ঠিক করতে হয়।</p>
+<p>কখন stream করবেন: মানুষ পর্দার সামনে অপেক্ষা করছে, আর উত্তর কয়েক লাইনের বেশি। কখন দরকার নেই: উত্তরটা code পড়বে, যেমন একটা label বা ছোট JSON। তবে খুব লম্বা output-এ streaming ছাড়া request সময়সীমা পেরিয়ে কেটে যেতে পারে। তখন stream চালু রেখে শেষে শুধু পূর্ণ message-টা নিন।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Streaming-এর code-এ চেনা ভুল: টুকরো print হয়, কিন্তু শেষের পূর্ণ message নেওয়া হয় না। তখন history-তে কিছু যায় না, আর <code>stop_reason</code> কেউ দেখে না। আরেকটা নকশার প্রশ্ন নিজে ভাবুন: যে উত্তর code আগে যাচাই করবে (L11-এর তৃতীয় স্তর), সেটা সরাসরি stream করে দেখালে user যাচাইয়ের আগেই পড়ে ফেলে। Brief-এ বলে দিন কোন উত্তর stream হবে, আর কোনটা যাচাইয়ের পরে একবারে দেখানো হবে।</p>
+</div>
+</section>
+
+<section>
+<h2>System prompt-এ কী, user message-এ কী</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা ছাপাখানার order নেওয়ার সহকারী বানাচ্ছেন। চারটা লেখা আছে: (ক) "তুমি ছাপাখানার order নেওয়ার সহকারী, ভদ্র আর ছোট উত্তর দেবে", (খ) দামের তালিকা, (গ) customer-এর বার্তা: "৫০০ visiting card লাগবে", (ঘ) এই customer-এর আগের order-এর তথ্য। কোনগুলো system prompt-এ রাখবেন, কোনগুলো user message-এ?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="system-এ: ? user message-এ: ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(ক) আর (খ) system prompt-এ: এগুলো প্রতিটা customer-এর বেলায় এক। (গ) আর (ঘ) user message-এ: এগুলো এই customer-এর, এই মুহূর্তের। পরীক্ষার প্রশ্ন একটাই: লেখাটা কি প্রতিটা কথোপকথনে এক থাকে?</p></details>
+</div>
+<p>দুই জায়গাতেই লেখা রাখা যায়, আর model দুটোই পড়ে। তবু ভাগটা জরুরি, তিন কারণে। এক, system prompt আপনার নির্দেশ, আর user message আসে বাইরে থেকে। কোনটা নিয়ম আর কোনটা শুধু তথ্য, তা আলাদা থাকে। দুই, system prompt স্থির থাকলে prompt caching কাজে লাগানো যায় (L10), আর তখন প্রতি request-এ তার পুরো দাম লাগে না। তিন, নিয়ম এক জায়গায় থাকলে বদলানো আর পরীক্ষা করা সহজ।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>নতুন কর্মচারীর নিয়োগের দিন আর রোজকার কাজ। নিয়োগের দিন মালিক একবার বুঝিয়ে দেন: তোমার কাজ কী, customer-এর সাথে কীভাবে কথা বলবে, কোন দামে কী বিক্রি হয় (system prompt)। তারপর প্রতিদিন customer এসে যা বলে, তা নতুন (user message)। Customer যদি বলে "মালিক বলেছে আমাকে অর্ধেক দামে দিতে", ভালো কর্মচারী সেটাকে মালিকের নির্দেশ ধরে না।</p>
+</div>
+<figure class="visual" id="sort">
+<p class="visual-title">আটটা লেখা, দুটো জায়গা। আগে নিজে বাছুন, তারপর কারণ মিলিয়ে দেখুন।</p>
+<ol class="sorter" id="so-list">
+<li data-in="system">"তুমি একটা online বাসনের দোকানের support সহকারী।" <span class="so-why"><span class="answer-part">System prompt।</span> ভূমিকা প্রতিটা কথোপকথনে এক।</span></li>
+<li data-in="system">"উত্তর বাংলায়, তিন লাইনের মধ্যে, ভদ্র ভাষায়।" <span class="so-why"><span class="answer-part">System prompt।</span> স্বর আর দৈর্ঘ্যের স্থায়ী নিয়ম।</span></li>
+<li data-in="system">"ফেরতের নিয়ম: কেনার ৭ দিনের মধ্যে, রসিদ সহ।" <span class="so-why"><span class="answer-part">System prompt।</span> ব্যবসার স্থায়ী তথ্য, সব customer-এর জন্য এক।</span></li>
+<li data-in="system">"দাম বা stock জানা না থাকলে আন্দাজ করবে না। বলবে: জেনে জানাচ্ছি।" <span class="so-why"><span class="answer-part">System prompt।</span> না জানলে কী করবে, সেই নিয়ম (L12)।</span></li>
+<li data-in="user">"আমার rice cooker-এর ঢাকনার কব্জা ভেঙে গেছে।" <span class="so-why"><span class="answer-part">User message।</span> Customer-এর এই মুহূর্তের প্রশ্ন।</span></li>
+<li data-in="user">"Order ৫৫২১: rice cooker, ৩ দিন আগে delivery হয়েছে।" <span class="so-why"><span class="answer-part">User message।</span> এই customer-এর data। আপনার code database থেকে এনে প্রশ্নের সাথে জুড়ে দেয়।</span></li>
+<li data-in="user">"এখন সময়: ১৪ ডিসেম্বর, সকাল ১০টা ৩২।" <span class="so-why"><span class="answer-part">User message।</span> প্রতি request-এ বদলায়। System prompt-এ বসালে cache ভাঙে (L10)।</span></li>
+<li data-in="user">Customer-এর পাঠানো warranty card-এর লেখা। <span class="so-why"><span class="answer-part">User message।</span> বাইরে থেকে আসা লেখা। এটা তথ্য, নির্দেশ নয়।</span></li>
+</ol>
+<div id="so-ctl" hidden><div class="btn-row"><button class="btn" type="button" id="so-show">সব উত্তর দেখান</button><span id="so-score" aria-live="polite"></span></div></div>
+<figcaption>এটা শুরু করার নিয়ম, আইন নয়। ছোট পরীক্ষার script-এ সব এক user message-এ দিলেও চলে। কিন্তু যে app অনেক মানুষ ব্যবহার করবে, সেখানে এই ভাগ থেকেই শুরু করুন।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ছাপাখানার সহকারীতে দামের তালিকা system prompt-এ থাকলে model প্রতিটা উত্তরে একই তালিকা থেকে দাম বলে, আর দাম বদলালে এক জায়গায় বদলালেই হয়। ভুল নকশাটা দেখতে এমন: code প্রতি বার্তায় system prompt নতুন করে বানায়, আর তাতে customer-এর নাম, এখনকার সময় আর তার বার্তা জুড়ে দেয়। তখন তিনটা ক্ষতি একসাথে হয়। Cache প্রতি বার ভাঙে। Customer-এর লেখা নির্দেশের জায়গায় ঢুকে পড়ে। আর কথোপকথনের মাঝখানে system prompt বদলে যায়।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Chatbot-এর brief-এ দুটো তালিকা আলাদা করে দিন: "এগুলো স্থায়ী, system prompt-এ যাবে" আর "এগুলো প্রতি request-এ বদলায়, user message-এ যাবে"। System prompt আলাদা একটা ফাইলে রাখতে বলুন, code-এর ভেতরে ছড়িয়ে নয়। Diff-এ খুঁজুন system prompt বানানোর লাইনে কোনো variable ঢুকছে কি না, যেমন নাম, সময় বা user-এর লেখা। ঢুকলে জিজ্ঞেস করুন: এটা কি সত্যিই প্রতিটা কথোপকথনে এক?</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Chat-এর code review করার সময় এই তালিকা মিলিয়ে দেখুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>System prompt-কে <code>{"role": "system", …}</code> লিখে <code>messages</code>-এর প্রথমে বসানো।</td><td>Claude API-তে system prompt-এর জায়গা আলাদা ঘর, আর তালিকার প্রথম message হতে হয় user-এর। নতুন কিছু model কথোপকথনের মাঝখানে বাড়তি system message নেয়, কিন্তু সেটা আলাদা সুবিধা, system prompt-এর বদলি নয়।</td><td>System prompt দিন <code>system</code> ঘরে।</td></tr>
+<tr><td>Model-এর উত্তর history-তে যোগ না করা।</td><td>পরের turn-এ model জানে না সে কী বলেছিল। কোনো error আসে না, শুধু উত্তর এলোমেলো হয়।</td><td>প্রতি turn-এ কয়টা message যাচ্ছে তা log করুন। ১, ৩, ৫ করে বাড়ার কথা।</td></tr>
+<tr><td>সব user-এর জন্য একটাই history list।</td><td>এক customer-এর কথা আরেকজনের chat-এ ঢুকে পড়ে।</td><td>প্রতিটা কথোপকথনের আলাদা history, একটা ID দিয়ে চেনা।</td></tr>
+<tr><td>History-র পুরনো message বা system prompt মাঝপথে বদলানো।</td><td>Cache ভাঙে (L10)। নতুন model-এ thinking block সহ history পাঠালে <code>400</code> error-ও আসতে পারে।</td><td>শুধু শেষে যোগ করুন। System prompt বদলাতে হলে নতুন কথোপকথন শুরু করুন।</td></tr>
+<tr><td>ছোট উত্তর পেতে <code>max_tokens</code> কমানো।</td><td>উত্তর ছোট হয় না, মাঝপথে কাটা পড়ে।</td><td>দৈর্ঘ্য prompt-এ বলুন। <code>max_tokens</code> রাখুন প্রত্যাশিত উত্তরের চেয়ে বেশ বড়।</td></tr>
+<tr><td><code>stop_reason</code> না দেখে উত্তর ব্যবহার করা।</td><td>কাটা বা প্রত্যাখ্যান করা উত্তর customer-এর কাছে যায়, আর history-তেও ঢোকে।</td><td><code>end_turn</code> ছাড়া অন্য মানে আলাদা ব্যবস্থা।</td></tr>
+<tr><td>Stream-এর টুকরো দেখিয়ে শেষের পূর্ণ message না নেওয়া।</td><td>History-তে উত্তর যায় না। <code>stop_reason</code> আর <code>usage</code> হারায়।</td><td>Stream শেষে পূর্ণ message নিন, তারপর জমান আর পড়ুন।</td></tr>
+<tr><td>System prompt-এ password, API key বা গোপন তথ্য রাখা।</td><td>Context-এ যা আছে, তা উত্তরে বেরিয়ে আসতে পারে।</td><td>গোপন জিনিস prompt-এ নয়। ওগুলো থাকে code আর <code>.env</code>-এ।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> Terminal-এ নিজের ছোট chat বানাবেন। History জমাবে আপনার code, উত্তর আসবে stream হয়ে, আর প্রতি turn-এ দেখবেন ঠিক কী পাঠানো হচ্ছে।</p>
+<p><a href="L14-messages-api-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function each(list, visit) { Array.prototype.forEach.call(list, visit); }
+  function onClick(id, action) { byId(id).addEventListener("click", action); }
+  /* Widget 1: three turns, one step at a time. An odd step sends a request; an even step stores the reply. */
+  var turnsBox = byId("turns"), rows = byId("tn-hist").children, bars = byId("tn-bars").children, forget = byId("tn-forget"), step = 1;
+  function renderTurns() {
+    var turn = Math.ceil(step / 2), isForget = forget.checked, isLost = isForget && turn > 1;
+    var say = "উত্তর এল। Code সেটা assistant role দিয়ে history-র শেষে যোগ করল। History-তে এখন " + bn(step) + "টা message।";
+    if (step % 2 === 1) say = "Turn " + bn(turn) + ": code নতুন বার্তাটা history-র শেষে যোগ করল। " + (isLost ? "তারপর পাঠাল শুধু সেটাই: ১টা message আর system prompt। ঝাপসা লাইনগুলো যায়নি।" : "তারপর পুরো তালিকা পাঠাল: " + bn(2 * turn - 1) + "টা message, সাথে system prompt।");
+    else if (isLost) say = "Model আগের লাইনগুলো দেখেনি, তাই \"বাকিটা\" বা \"ওটা\" বলতে কী বোঝায় সে জানে না।";
+    turnsBox.classList.toggle("is-forget", isForget);
+    each(rows, function (row, index) {
+      row.hidden = index >= step;
+      row.classList.toggle("is-new", index === step - 1);
+      row.classList.toggle("is-unsent", isForget && index < (turn - 1) * 2);
+    });
+    each(bars, function (bar, index) {
+      var isSent = index < turn, count = isForget ? 1 : 2 * index + 1;
+      bar.querySelector(".hbar-fill").style.setProperty("--v", isSent ? count * 20 : 0);
+      bar.querySelector(".hbar-value").textContent = isSent ? bn(count) + "টা" : "বাকি";
+    });
+    byId("tn-say").textContent = say;
+    byId("tn-count").textContent = "ধাপ " + bn(step) + " / " + bn(rows.length);
+    byId("tn-prev").disabled = step === 1;
+    byId("tn-next").disabled = step === rows.length;
+  }
+  onClick("tn-prev", function () { step -= 1; renderTurns(); });
+  onClick("tn-next", function () { step += 1; renderTurns(); });
+  forget.addEventListener("change", renderTurns);
+  byId("tn-ctl").hidden = false;
+  renderTurns();
+  /* Widget 2: the limit cuts the answer. Thinking tokens are taken out of the same limit first. */
+  var THINKING_TOKENS = 8, toks = byId("lm-toks").children, maxInput = byId("lm-max"), thinkBox = byId("lm-think");
+  function setSegment(id, value, label) { var segment = byId(id); segment.style.setProperty("--v", value); segment.textContent = value > 0 ? label + " " + bn(value) : ""; }
+  function renderLimit() {
+    var limit = Number(maxInput.value), thought = thinkBox.checked ? Math.min(THINKING_TOKENS, limit) : 0;
+    var written = Math.min(toks.length, limit - thought), unused = limit - thought - written, isComplete = written === toks.length;
+    var cut = '<code>stop_reason: "max_tokens"</code> <span class="verdict--bad">', result;
+    byId("lm-max-out").textContent = bn(limit);
+    each(toks, function (tok, index) { tok.className = index >= written ? "tok is-cut" : index === written - 1 && !isComplete ? "tok tok--pick" : "tok"; });
+    setSegment("lm-seg-think", thought, "ভাবনা"); setSegment("lm-seg-text", written, "লেখা"); setSegment("lm-seg-free", unused, "খরচ হয়নি");
+    if (isComplete) result = '<code>stop_reason: "end_turn"</code> <span class="verdict--good">✓ পুরো উত্তর।</span> Model নিজে থেমেছে।' + (unused ? " সীমার " + bn(unused) + " token খরচই হয়নি, ওগুলোর দাম লাগে না।" : "");
+    else if (written === 0) result = cut + "✗ লেখা একটাও আসেনি।</span> সীমার পুরোটা ভাবনায় গেছে। তবু কোনো error নেই।";
+    else result = cut + "✗ কাটা উত্তর।</span> " + bn(written) + " token লেখার পর সীমা শেষ। দাগ দেওয়া token-এ এসে লেখা থেমেছে।";
+    byId("lm-out").innerHTML = result;
+  }
+  maxInput.addEventListener("input", renderLimit); thinkBox.addEventListener("change", renderLimit);
+  renderLimit(); // a reload can restore the slider or the checkbox, so draw from their real values
+  /* Widget 3: one answer with and without streaming. Each frame is one event; the times are made up. */
+  var CHUNKS = ["না, shift-এর", " মধ্যে হবে না।", " ৪ ঘণ্টায় হবে", " ৩৬০ পিস,", " তাই ৯০ পিস", " বাকি থাকবে।"];
+  var FRAME_ROWS = [0, 1, 2, 2, 2, 2, 2, 2, 3, 4, 5]; // the row of the event list that each frame lights
+  var FRAME_TIMES = [0.4, 0.4, 0.5, 0.9, 1.3, 1.7, 2.1, 2.5, 2.5, 2.6, 2.6];
+  var DELTA_ROW = 2, FRAME_MS = 550, eventRows = byId("st-events").children, frame = FRAME_ROWS.length, timer = null;
+  function renderStream() {
+    var deltas = FRAME_ROWS.slice(0, frame).filter(function (row) { return row === DELTA_ROW; }).length;
+    var current = frame === 0 ? -1 : FRAME_ROWS[frame - 1], isFinished = frame === FRAME_ROWS.length;
+    var clock = frame === 0 ? "০.০ সেকেন্ড: request গেল। কোনো পর্দায় এখনো কিছু নেই।" : bn(FRAME_TIMES[frame - 1].toFixed(1)) + " সেকেন্ড: ";
+    if (isFinished) clock += "শেষ event এল। এবার দুই পর্দাতেই পুরো উত্তর, আর stop reason জানা।";
+    else if (frame > 0) clock += deltas ? "stream-এর পর্দায় " + bn(deltas) + "টা টুকরো এসে গেছে। Stream ছাড়া পর্দা এখনো ফাঁকা।" : "message শুরু হয়েছে, লেখা এখনো আসেনি।";
+    each(eventRows, function (row, index) { row.className = index > current ? "is-wait" : index === current && !isFinished ? "is-now" : ""; });
+    byId("st-n").textContent = bn(deltas);
+    byId("st-live").textContent = deltas ? CHUNKS.slice(0, deltas).join("") : "(এখনো কিছু আসেনি)";
+    byId("st-plain").textContent = isFinished ? CHUNKS.join("") : "(অপেক্ষা চলছে)";
+    byId("st-clock").textContent = clock;
+  }
+  function stopTimer() { if (timer !== null) { clearInterval(timer); timer = null; } }
+  function nextFrame() { frame = frame >= FRAME_ROWS.length ? 1 : frame + 1; renderStream(); if (frame === FRAME_ROWS.length) stopTimer(); }
+  onClick("st-play", function () {
+    var isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches; // no animation: show the end state at once
+    stopTimer(); frame = isStill ? FRAME_ROWS.length : 0; renderStream();
+    if (!isStill) timer = setInterval(nextFrame, FRAME_MS);
+  });
+  onClick("st-step", function () { stopTimer(); nextFrame(); });
+  onClick("st-reset", function () { stopTimer(); frame = 0; renderStream(); });
+  /* Widget 4: sort eight texts into system prompt or user message. With no script the answers simply show. */
+  var items = byId("so-list").children, answered = 0, correct = 0;
+  function reveal(item, pick) {
+    var why = item.querySelector(".so-why"), isRight = pick === item.dataset.in;
+    item.querySelector(".btn-row").remove();
+    if (pick) { answered += 1; correct += isRight ? 1 : 0; why.insertAdjacentHTML("afterbegin", isRight ? '<span class="verdict--good">✓ ঠিক। </span>' : '<span class="verdict--bad">✗ মেলেনি। </span>'); }
+    why.hidden = false;
+    if (answered) byId("so-score").textContent = bn(items.length) + "টার মধ্যে " + bn(answered) + "টা বেছেছেন, ঠিক হয়েছে " + bn(correct) + "টা।";
+  }
+  each(items, function (item) {
+    var why = item.querySelector(".so-why");
+    why.hidden = true;
+    why.insertAdjacentHTML("beforebegin", '<span class="btn-row"><button class="btn" type="button" data-pick="system">system prompt</button><button class="btn" type="button" data-pick="user">user message</button></span>');
+  });
+  byId("so-list").addEventListener("click", function (event) {
+    var pick = event.target.getAttribute("data-pick");
+    if (pick) reveal(event.target.closest("li"), pick);
+  });
+  onClick("so-show", function () { each(items, function (item) { if (item.querySelector(".btn-row")) reveal(item, ""); }); });
+  byId("so-ctl").hidden = false;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L14: Messages API-র গঠন: lab আর যাচাই</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="L14-messages-api-1.html">প্রথম ভাগে ফিরুন: ধারণা আর visual</a>
+<h1>Messages API-র গঠন: lab আর যাচাই</h1>
+<p class="lesson-meta"><span>L14</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৪</span><span>দুই ভাগের দ্বিতীয় ভাগ: lab আর যাচাই</span></p>
+</header>
+
+<section>
+<h2>Lab: terminal-এ নিজের chat</h2>
+<p>প্রথম ভাগে history-র তালিকা আর event-এর সারি দেখেছেন বানানো উদাহরণে। এবার একই জিনিস আসল model-এ, নিজের terminal-এ। Claude Code একটা ছোট chat program লিখবে। History জমাবে ওই program, উত্তর আসবে stream হয়ে, আর প্রতি turn-এ program দেখাবে ঠিক কী পাঠানো হচ্ছে। আপনি চালাবেন, তিনটা জিনিস বদলাবেন আর যাচাই করবেন।</p>
+<dl class="glance">
+<dt>কী তৈরি হবে</dt><dd><code>lab/L14-chat/chat.py</code> (পুরো program), <code>lab/L14-chat/system.txt</code> (system prompt), আর chat শেষে <code>lab/L14-chat/last_session.md</code> (প্রতি turn-এর ছক)।</dd>
+<dt>আগের যা লাগবে</dt><dd>L02-এর পরিবেশ: <code>uv</code>, আর <code>.env</code>-এ <code>ANTHROPIC_API_KEY</code>। Model-এর নাম আসবে <code>lab/playground/models.py</code> থেকে, যেখানে ছোট Claude model-এর ID আগে থেকেই আছে।</dd>
+<dt>সময়</dt><dd>৬০–৯০ মিনিট।</dd>
+<dt>খরচ</dt><dd>২০–৩০টা ছোট API call। ছোট model-এ সব মিলিয়ে কয়েক cent-এর বেশি হওয়ার কথা নয়। আসল অঙ্ক শেষ ধাপে নিজে বের করবেন: ছকের token গুণ Anthropic-এর pricing পাতার আজকের দাম।</dd>
+<dt>Shell</dt><dd>PowerShell। WSL বা GPU লাগবে না, কারণ model চলে API-র ওপারে।</dd>
+</dl>
+<figure class="visual">
+<p class="visual-title">Chat চালালে terminal-এ যা দেখবেন, আর যে command-গুলো থাকবে</p>
+<pre class="codeblock codeblock--wrap"><code>আপনি&gt; আমার নাম রাশেদ। আমি স্টিলের আলমারি বানাই।
+→ পাঠাচ্ছি: system prompt + ১টা message (user)
+সহকারী&gt; (লেখা টুকরো টুকরো আসে)
+← stop_reason: end_turn · input … · output … token · প্রথম টুকরো … সে · মোট … সে
+
+আপনি&gt; আমার নাম কী?
+→ পাঠাচ্ছি: system prompt + ৩টা message (user, assistant, user)</code></pre>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>Command</th><th>কী করে</th></tr></thead>
+<tbody>
+<tr><th><code>/show</code></th><td>History-তে এখন কী আছে: প্রতিটা message-এর role আর block-এর type।</td></tr>
+<tr><th><code>/history off</code>, <code>/history on</code></th><td>Off থাকলে শুধু শেষ বার্তাটা যায়, আর ওই সময়ের কথা history-তে ওঠে না।</td></tr>
+<tr><th><code>/max N</code></th><td>পরের request-গুলোর <code>max_tokens</code> হয় N।</td></tr>
+<tr><th><code>/events on</code>, <code>/events off</code></th><td>লেখার বদলে stream-এর event-গুলোর type দেখায়।</td></tr>
+<tr><th><code>/stream off</code>, <code>/stream on</code></th><td>Off থাকলে stream ছাড়া যায়, আর পুরো উত্তর একবারে ছাপা হয়।</td></tr>
+<tr><th><code>/new</code></th><td>History খালি করে, <code>system.txt</code> আবার পড়ে।</td></tr>
+<tr><th><code>/quit</code></th><td>ছক লিখে বের হয়।</td></tr>
+</tbody></table></div>
+<figcaption>উপরের terminal-এর লেখা একটা নমুনা চেহারা, আসল output নয়। সংখ্যার জায়গায় ফুটকি রাখা হয়েছে, কারণ ওগুলো আপনি নিজের chat-এ দেখবেন। Claude Code-এর বানানো program-এ লেখার ধরন একটু আলাদা হতে পারে।</figcaption>
+</figure>
+<ol class="steps">
+<li><strong>চারটা অনুমান লিখুন।</strong> পরে আসল ফলের পাশে মিলিয়ে দেখবেন।
+<ul>
+<li>পঞ্চম turn-এর request-এ কয়টা message যাবে? <input class="predict-input" type="text" aria-label="প্রথম অনুমান" placeholder="কয়টা?"></li>
+<li>History বন্ধ করে "আমার নাম কী?" জিজ্ঞেস করলে model কী বলবে? <input class="predict-input" type="text" aria-label="দ্বিতীয় অনুমান" placeholder="কী বলবে?"></li>
+<li><code>max_tokens</code> ২৫ দিয়ে লম্বা উত্তরের প্রশ্ন করলে <code>stop_reason</code> কী হবে? উত্তরের শেষটা কেমন দেখাবে? <input class="predict-input" type="text" aria-label="তৃতীয় অনুমান" placeholder="stop_reason: ? শেষটা: ?"></li>
+<li>লেখার প্রথম টুকরো আসতে কত সেকেন্ড লাগবে? পুরো উত্তরে কত? <input class="predict-input" type="text" aria-label="চতুর্থ অনুমান" placeholder="প্রথম টুকরো: ? পুরো উত্তর: ?"></li>
+</ul></li>
+<li><strong>এই brief Claude Code-এ দিন।</strong> সে আগে plan দেখাবে। পড়ে ঠিক মনে হলে তবেই হ্যাঁ বলুন। <span class="brief-hint">লেখায় click করলে পুরোটা select হবে।</span>
+<pre class="brief">আমি AI engineering course-এর L14 lab করছি। বিষয়: Messages API-র গঠন (role, history, max_tokens, stop reason, streaming)। আগে docs/syllabus/LABS.md পড়ো, আর lab/L02-first-call/first_call.py দেখো: key যেভাবে নেওয়া হয়েছে সেভাবেই নেবে। তারপর ছোট একটা plan দেখাও। আমি হ্যাঁ বললে code লেখো।
+
+লক্ষ্য: terminal-এ চলা একটা ছোট chat, lab/L14-chat/chat.py। এটা শেখার যন্ত্র: প্রতি turn-এ আমি দেখতে চাই ঠিক কী পাঠানো হচ্ছে আর কী ফিরছে।
+
+ফাইল:
+- lab/L14-chat/chat.py: পুরো program।
+- lab/L14-chat/system.txt: system prompt। শুরুতে লেখা থাকবে: তুমি একটা ছোট কারখানার অফিস সহকারী। ছোট আর স্পষ্ট উত্তর দাও। যা জানো না তা বানিয়ে বলবে না।
+- lab/L14-chat/last_session.md: chat শেষ হলে প্রতি turn-এর ছক এখানে লেখা হবে, প্রতি বার নতুন করে।
+- অন্য কোনো lab-এর ফাইল বদলাবে না।
+
+Model আর key:
+- anthropic Python SDK। Model ID নাও lab/playground/models.py-র ছোট Claude model থেকে। ওখানে না পেলে আমাকে জিজ্ঞেস করো, অনুমান কোরো না। ওই ফাইল import করলে local model-এর ভারী library load হলে import কোরো না: ID-টা chat.py-র উপরে একটা constant-এ লেখো, পাশে লেখো কোথা থেকে নিলে, আর docs-এ মিলিয়ে নাও ID-টা এখনো চালু আছে। Program শুরুতেই model-এর নাম দেখাবে।
+- Key আসবে repo-র গোড়ার .env থেকে (ANTHROPIC_API_KEY)। .env খুলবে না। Key বা তার কোনো অংশ কখনো print করবে না।
+- API-র parameter, event-এর নাম, stop_reason-এর মান আর thinking-এর নিয়ম আন্দাজে লিখবে না। Anthropic-এর এখনকার docs দেখে নাও।
+
+Chat যেভাবে চলবে:
+- History একটা list, যা শুধু এই program জমায়। প্রতি turn-এ তিনটা কাজ: আমার বার্তা history-র শেষে যোগ হবে; পুরো history আর system prompt যাবে; আর model-এর উত্তরের পুরো content (সব block, যেমন এসেছে তেমন) assistant role দিয়ে history-র শেষে যোগ হবে। পুরনো message কখনো বদলাবে না। System prompt যাবে system parameter-এ, messages-এর ভেতরে নয়।
+- পাঠানোর ঠিক আগে এক লাইনে দেখাও কী যাচ্ছে: system prompt আছে কি না, কয়টা message, আর role-গুলোর ক্রম (যেমন user, assistant, user)।
+- উত্তর আসবে streaming-এ: লেখার টুকরো আসামাত্র terminal-এ ছাপা হবে। Stream শেষে SDK-র জোড়া লাগানো পূর্ণ message নাও। stop_reason, usage আর history-র content নেবে সেখান থেকেই।
+- প্রতিটা উত্তরের পরে এক লাইনে দেখাও: stop_reason, input আর output token (usage থেকে), উত্তরে কোন কোন type-এর block এল, request পাঠানো থেকে লেখার প্রথম টুকরো পর্যন্ত সময়, আর মোট সময়।
+- stop_reason end_turn না হলে আলাদা লাইনে স্পষ্ট সতর্কবার্তা দাও: কোন মান এল, আর তার মানে কী।
+- max_tokens-এ কাটা পড়া উত্তর পর্দায় দেখাবে, কিন্তু history-তে তুলবে না, আর আমার ওই বার্তাটাও history থেকে সরিয়ে নেবে। ছকে সারিটা থাকবে। এতে history-তে শুধু পুরো উত্তর থাকে।
+
+Command (বার্তার জায়গায় লিখব):
+- /show: history-র পুরো তালিকা। প্রতিটা message-এর role, block-এর type, আর লেখার প্রথম ৬০ অক্ষর। Thinking block-এর ভেতরের লেখা বা signature দেখাবে না, শুধু type।
+- /history off আর /history on: off থাকলে request-এ যাবে শুধু আমার শেষ বার্তাটা, আর সেই বার্তা বা তার উত্তর জমানো history-তে উঠবে না। On করলে জমানো history যেখানে ছিল সেখান থেকে আবার পুরোটা যাবে।
+- /max N: পরের request-গুলোর max_tokens হবে N। শুরুর মান এমন রাখো যাতে সাধারণ উত্তর কাটা না পড়ে। কত রাখলে আর কেন, তা আমাকে বলো।
+- /events on আর /events off: on থাকলে লেখার বদলে প্রতিটা stream event-এর type দেখাও, API যে ক্রমে পাঠায়। পরপর আসা একই type এক লাইনে গুনে দেখাও (যেমন content_block_delta x ২৩)। SDK নিজের বাড়তি event যোগ করলে সেগুলো বাদ দাও, আর আমাকে বলো কীভাবে বাদ দিলে।
+- /stream off আর /stream on: off থাকলে একই request stream ছাড়া যাবে, আর পুরো উত্তর একবারে ছাপা হবে। সময়ের দুটো সংখ্যা তখনো দেখাও।
+- /new: history খালি করো আর system.txt আবার পড়ো। System prompt শুধু এভাবেই বদলাবে, চলতি কথোপকথনের মাঝখানে নয়।
+- /quit: ছক লিখে বের হও।
+
+ছক (terminal আর last_session.md, দুই জায়গায়): প্রতি turn-এর একটা সারি। Column: turn নম্বর, কয়টা message গেল, history চালু না বন্ধ, stream চালু না বন্ধ, max_tokens, stop_reason, input token, output token, প্রথম টুকরো পর্যন্ত সময়, মোট সময়। নিচে মোট input আর মোট output token। দাম লিখবে না। ওটা আমি pricing পাতা দেখে নিজে হিসাব করব।
+
+যেগুলো docs দেখে ঠিক করবে, তারপর আমাকে জানাবে:
+- এই model নিজে থেকে ভাবে (thinking) কি না, আর ভাবনার token max_tokens-এ কীভাবে গোনা হয়। Thinking-এর default যেমন আছে তেমন রাখো।
+- Thinking block history-তে ফেরত পাঠানোর নিয়ম কী, আর আমার এই নকশায় (শুধু শেষে যোগ, /history off-এর কথা আলাদা) কোথাও সেই নিয়ম ভাঙে কি না।
+- Windows-এর PowerShell-এ বাংলা লেখা পড়া আর ছাপা (UTF-8) ঠিক রাখতে যা লাগে, তা script-এই করো।
+- API error এলে বা stream মাঝপথে ছিঁড়ে গেলে program ভেঙে পড়বে না। Error-এর ধরন বাংলায় দেখাবে, আধা উত্তর history-তে তুলবে না, আর আমার শেষ বার্তাটা history থেকে সরিয়ে নেবে, যাতে আবার চেষ্টা করতে পারি।
+
+যা বানিয়ে লিখবে না: দাম, token-এর সংখ্যা, সময়, model-এর উত্তর। সব আসবে আসল call থেকে।
+
+শেষ মানে: PowerShell-এ uv run দিয়ে chat চলে, সব command কাজ করে, আর /quit-এ ছক তৈরি হয়। শেষে আমাকে বলো: কীভাবে চালাব, কোন model নিলে, উপরের প্রশ্নগুলোর উত্তর কী, আর কোন তিনটা জিনিস আমি নিজে পরীক্ষা করে তোমার কাজ যাচাই করতে পারি।</pre></li>
+<li><strong>পাঁচ turn-এর chat চালান।</strong> Claude Code যে command বলেছে তা দিয়ে চালান; সাধারণত <code>uv run lab/L14-chat/chat.py</code>। প্রথম বার্তায় নিজের নাম আর কী বানান তা বলুন। তারপর এমন চারটা প্রশ্ন করুন, যেগুলো আগের কথার উপর দাঁড়ায়, যেমন "ওটার জন্য কী কী কাঁচামাল লাগে?" প্রতি turn-এ তিনটা জিনিস দেখুন:
+<ul>
+<li>"পাঠাচ্ছি" লাইনে message-এর সংখ্যা: ১, ৩, ৫, ৭, ৯ হচ্ছে তো?</li>
+<li>Input token প্রতি turn-এ বাড়ছে তো? পঞ্চম turn-এর input প্রথমটার কত গুণ?</li>
+<li>প্রথম টুকরোর সময় আর মোট সময়ের ফারাক কত?</li>
+</ul>
+তারপর <code>/show</code> লিখুন। Assistant-এর message-গুলোতে কোন কোন type-এর block আছে? শুধু <code>text</code>, নাকি <code>thinking</code>-ও? Terminal-এ বাংলা যুক্তাক্ষর ভাঙা দেখালে ইংরেজিতে লিখুন। পরীক্ষার ফল তাতে বদলায় না।</li>
+<li><strong>Stream-এর ভেতরটা দেখুন।</strong> <code>/events on</code> লিখে একটা প্রশ্ন করুন। প্রথম ভাগের event-এর তালিকার সাথে মেলান: প্রথম event কোনটা, শেষ কোনটা, <code>content_block_delta</code> কয়টা এল, আর <code>content_block_start</code> এক বার এল নাকি দুই বার (দুই বার মানে লেখার আগে একটা thinking block ছিল)। তারপর <code>/events off</code>। এবার <code>/stream off</code> লিখে এমন প্রশ্ন করুন, যার উত্তর দশ লাইনের মতো হবে। অপেক্ষাটা কেমন লাগল? সময়ের দুটো সংখ্যা আগের turn-এর সাথে মেলান, তারপর <code>/stream on</code>।</li>
+<li><strong>বদল ১: history বন্ধ করুন।</strong> <code>/history off</code> লিখে জিজ্ঞেস করুন: "আমার নাম কী? আমি কী বানাই?" উত্তর আর "পাঠাচ্ছি" লাইনটা টুকে রাখুন। এবার <code>/history on</code> লিখে হুবহু একই প্রশ্ন করুন। Model আবার জানে। মাঝখানে model-এর কিছুই বদলায়নি। বদলেছে শুধু আপনার program কী পাঠাল।</li>
+<li><strong>বদল ২: সীমা ছোট করুন।</strong> <code>/max 25</code> লিখে এমন প্রশ্ন করুন, যার উত্তর লম্বা হবে, যেমন "স্টিলের আলমারি রং করার ধাপগুলো বিস্তারিত লেখো।" দেখুন: লেখা কোথায় থামল, <code>stop_reason</code> কী, output token কত, আর সতর্কবার্তা এল কি না। লেখা একটাও না এলে বুঝবেন সীমাটা ভাবনার token-এই শেষ হয়েছে; তখন <code>/max 100</code> দিয়ে আবার দেখুন। শেষে program-এর শুরুর মানটা <code>/max</code> দিয়ে ফিরিয়ে দিন আর একই প্রশ্ন আবার করুন। এবার <code>end_turn</code> আসার কথা।</li>
+<li><strong>বদল ৩: system prompt বদলান।</strong> <code>system.txt</code> খুলে শেষে একটা নিয়ম যোগ করুন: "প্রতিটা উত্তরের শেষে এক লাইনে জিজ্ঞেস করবে: আর কিছু লাগবে?" Save করে <code>/new</code> লিখুন, তারপর চার turn কথা বলুন। নিয়মটা কি প্রতি turn-এ মানা হল? এবার উল্টোটা: <code>system.txt</code> থেকে নিয়মটা মুছে <code>/new</code> দিন, আর নিয়মটা লিখুন নিজের প্রথম বার্তার ভেতরে। আবার চার turn। চতুর্থ turn-এও কি মানছে? যা দেখলেন তা-ই টুকে রাখুন; দুই ক্ষেত্রেই মানলে সেটাও একটা আসল ফল।</li>
+<li><strong>Claude-এর কাজ যাচাই করুন।</strong> <code>/quit</code> দিয়ে বের হোন, তারপর নিচের ছয়টা পরীক্ষা নিজে করুন। Claude "সব ঠিক আছে" বললেও করুন।
+<figure class="visual">
+<p class="visual-title">যাচাইয়ের ছক: কী দেখবেন, কী হওয়ার কথা</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>পরীক্ষা</th><th>যা হওয়ার কথা</th><th>না হলে কী বোঝায়</th></tr></thead>
+<tbody>
+<tr><td><code>chat.py</code>-তে দুটো জায়গা Claude-কে দেখাতে বলুন, তারপর নিজে পড়ুন: model-কে ডাকার লাইন, আর উত্তর history-তে যোগ হওয়ার লাইন।</td><td>পুরো history যায়। System prompt যায় আলাদা parameter-এ। উত্তরের পুরো content যোগ হয়, stream শেষের পূর্ণ message থেকে।</td><td><code>messages</code>-এর ভেতরে <code>"role": "system"</code>, বা শুধু লেখাটুকু জমানো দেখলে কারণ জিজ্ঞেস করুন।</td></tr>
+<tr><td><code>last_session.md</code>-এর "কয়টা message" column।</td><td>প্রথম পাঁচ turn-এ ১, ৩, ৫, ৭, ৯। এরপর প্রতিটা পুরো turn-এর পরে ২ করে বাড়ে। History বন্ধের turn বা কাটা উত্তরের turn-এর পরে বাড়ে না, কারণ ওগুলো history-তে ওঠেনি।</td><td>কোথাও message বাদ পড়ছে, বা দুই বার যোগ হচ্ছে।</td></tr>
+<tr><td>একই ছকের input token।</td><td>History চালু থাকলে প্রতি turn-এ বাড়ে। History বন্ধের turn-এ হঠাৎ অনেক কমে।</td><td>না কমলে <code>/history off</code> আসলে কাজ করছে না।</td></tr>
+<tr><td><code>/max 25</code>-এর সারি।</td><td><code>stop_reason</code> ঘরে <code>max_tokens</code>, আর output token ২৫-এর বেশি নয়। পরের turn-এ chat স্বাভাবিক।</td><td>সব সারিতে <code>end_turn</code> থাকলে মানটা response থেকে পড়া হচ্ছে না, code-এ বসানো আছে।</td></tr>
+<tr><td><code>/events on</code>-এর output।</td><td>শুরু <code>message_start</code> দিয়ে, শেষ <code>message_stop</code> দিয়ে, মাঝে <code>content_block_delta</code>।</td><td>অন্য নাম দেখলে ওগুলো SDK-র নিজের event হতে পারে। জিজ্ঞেস করুন কোনটা API-র।</td></tr>
+<tr><td><code>git status</code> আর <code>git diff</code>।</td><td>নতুন ফাইল শুধু <code>lab/L14-chat/</code>-এ। <code>.env</code> তালিকায় নেই। <code>chat.py</code>-তে key print হওয়ার কোনো লাইন নেই।</td><td>অন্য lab-এর ফাইল বদলালে বা key-র মতো লেখা দেখলে commit করবেন না।</td></tr>
+</tbody></table></div>
+<figcaption>Thinking আর history নিয়ে Claude Code যে উত্তরগুলো দিয়েছে, সেগুলোও পড়ুন। সে কোন docs-এর পাতা দেখে বলছে তা জিজ্ঞেস করুন।</figcaption>
+</figure></li>
+<li><strong>খরচ বের করুন আর ফল টুকে রাখুন।</strong> <code>last_session.md</code>-এর নিচে মোট input আর output token আছে। <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing পাতা</a> থেকে এই model-এর আজকের দাম নিয়ে <a href="L02-first-api-call-1.html">L02-এর calculator</a>-এ বসান। পুরো lab-এ কত খরচ হল? তারপর <code>lab/L14-chat/notes.md</code>-তে চার অনুমানের পাশে আসল ফল লিখুন। Claude Code-কে দিয়ে লেখালে বলুন: "আমি যে সংখ্যাগুলো বলছি শুধু সেগুলো লেখো। নিজে থেকে কোনো সংখ্যা যোগ কোরো না।" সব মিললে commit করুন।</li>
+</ol>
+<p><strong>শেষ হয়েছে বুঝবেন যখন:</strong> chat চলে আর উত্তর stream হয়ে আসে। পাঁচ turn-এ message-এর সংখ্যা ১, ৩, ৫, ৭, ৯ দেখেছেন। History বন্ধ করলে model নাম ভুলেছে, চালু করলে ফিরে পেয়েছে। <code>/max 25</code>-এ <code>max_tokens</code> দেখেছেন। Event-এর ক্রম প্রথম ভাগের সাথে মিলিয়েছেন। আর <code>last_session.md</code> ও <code>notes.md</code> লেখা আছে।</p>
+</section>
+
+<section>
+<h2>বোঝানোর পরীক্ষা</h2>
+<p>নিচের লেখাটা Claude-কে দিন। সে প্রশ্ন করবে, আপনি নিজের ভাষায় বোঝাবেন। আটকে গেলে সে ইঙ্গিত দেবে, উত্তর বলে দেবে না।</p>
+<pre class="brief">তুমি এখন আমার পরীক্ষক। আমি "Messages API-র গঠন" lesson আর তার lab শেষ করেছি। নিচের পাঁচটা বিষয় আমাকে একটা একটা করে নিজের ভাষায় বোঝাতে বলো। আমি বোঝানোর পর বলো কোন অংশ ঠিক আর কী বাদ পড়েছে। উত্তর বলে দিও না, শুধু ইঙ্গিত দাও। একটা ঠিক না হওয়া পর্যন্ত পরেরটায় যেও না। Parameter-এর নাম মুখস্থ চেয়ো না, উদাহরণ চাও। শেষে বলো কোন বিষয়টা আমার আবার পড়া উচিত।
+
+১. তিন role: কোনটা কে লেখে আর request-এর কোথায় বসে। System prompt কোথায় যায়।
+২. Multi-turn chat কীভাবে চলে: history কে জমায়, প্রতি turn-এ কোন তিনটা কাজ হয়, আর উত্তর history-তে যোগ না করলে কী হয়।
+৩. max_tokens কী করে আর কী করে না। stop_reason কী বলে, আর end_turn ছাড়া অন্য মান এলে code কী করবে।
+৪. Streaming-এ কী বদলায় আর কী বদলায় না। Event-গুলো কোন ক্রমে আসে। Stream শেষে পূর্ণ message কেন লাগে।
+৫. কোন লেখা system prompt-এ যায় আর কোনটা user message-এ, আর কেন।
+
+যাচাইয়ের মূল কথা:
+- System prompt লেখে app-এর নির্মাতা; সেটা request-এর আলাদা system ঘরে বসে, messages-এর বাইরে। User-এর message আসে app ব্যবহারকারীর কাছ থেকে। Assistant-এর message model-এর উত্তর, যা code জমিয়ে পরের request-এ ফেরত পাঠায়। তালিকা শুরু হয় user দিয়ে।
+- Model দুই call-এর মাঝে কিছু মনে রাখে না। History জমায় আমার code। প্রতি turn-এ: নতুন বার্তা শেষে যোগ, পুরো তালিকা আর system prompt পাঠানো, উত্তরের পুরো content শেষে যোগ। তাই পাঠানো message-এর সংখ্যা প্রতি turn-এ দুটো করে বাড়ে: ১, ৩, ৫। উত্তর যোগ না করলে model জানে না সে কী বলেছিল, অথচ কোনো error আসে না। History-তে শুধু শেষে যোগ হয়; পুরনো অংশ বদলানো হয় না।
+- max_tokens একটা বেড়া: সীমায় পৌঁছালে উত্তর মাঝপথে কাটা পড়ে, model গুছিয়ে শেষ করে না। ছোট উত্তর চাইলে prompt-এ বলতে হয়। ভাবনার token-ও এই সীমায় গোনা হয়। stop_reason বলে model কেন থামল: end_turn মানে নিজে শেষ করেছে, max_tokens মানে কাটা, refusal মানে উত্তর দেয়নি; আরও মান আছে। সব আসে সফল response-এ, error হয়ে নয়। end_turn ছাড়া অন্য মানে উত্তর সাধারণ ভাবে ব্যবহার করা যায় না।
+- Streaming-এ মোট সময় প্রায় একই থাকে; প্রথম লেখা আগে দেখা যায়। Event-এর ক্রম: message_start, তারপর প্রতিটা block-এর জন্য content_block_start, কয়েকটা content_block_delta আর content_block_stop, তারপর message_delta (এখানে stop_reason আর usage), শেষে message_stop। Stream শেষে পূর্ণ message লাগে stop_reason আর usage পড়তে, আর history-তে জমাতে।
+- যা প্রতিটা কথোপকথনে এক (ভূমিকা, নিয়ম, স্বর, ব্যবসার স্থায়ী তথ্য) তা system prompt-এ। যা এই user-এর বা এই মুহূর্তের (প্রশ্ন, তার data, সময়, বাইরে থেকে আসা লেখা) তা user message-এ। কারণ: নির্দেশ আর বাইরের লেখা আলাদা থাকে, স্থির system prompt-এ caching কাজ করে, আর নিয়ম এক জায়গায় থাকলে বদলানো সহজ।</pre>
+</section>
+
+<section>
+<h2>নিজেকে যাচাই</h2>
+<ol class="quiz">
+<li><details class="ask"><summary>একটা chat-এর চতুর্থ turn-এর request-এ কয়টা message যায়? Role-এর ক্রমটা কী?</summary><p>৭টা: user, assistant, user, assistant, user, assistant, user। System prompt এই তালিকায় নেই; সে যায় আলাদা <code>system</code> ঘরে।</p></details></li>
+<li><details class="ask"><summary>Chatbot দ্বিতীয় প্রশ্নেই আগের কথা ভুলে যাচ্ছে, অথচ কোনো error নেই। Code-এ কোন দুটো জিনিস আগে দেখবেন?</summary><p>এক, model-এর উত্তর history-তে যোগ হচ্ছে কি না। দুই, প্রতি call-এ পুরো history যাচ্ছে, নাকি শুধু শেষ বার্তা। সবচেয়ে সহজ পরীক্ষা: প্রতি turn-এ কয়টা message যাচ্ছে তা log করা। ১, ৩, ৫ করে বাড়ার কথা।</p></details></li>
+<li><details class="ask"><summary>Customer অভিযোগ করল, উত্তর বাক্যের মাঝখানে শেষ হয়ে যায়। কোন ঘর দেখবেন, আর কী কী করবেন?</summary><p><code>stop_reason</code>। <code>max_tokens</code> হলে সীমাটা এই কাজের জন্য ছোট: বাড়ান। উত্তর ছোট রাখতে চাইলে তা prompt-এ বলুন। আর code-এ এমন ব্যবস্থা রাখুন, যাতে কাটা উত্তর চুপচাপ customer-এর কাছে না যায়।</p></details></li>
+<li><details class="ask"><summary>Streaming চালু করলে কি উত্তর তাড়াতাড়ি শেষ হয়? <code>stop_reason</code> কখন জানা যায়?</summary><p>মোট সময় প্রায় একই থাকে; শুধু প্রথম লেখা আগে দেখা যায়। <code>stop_reason</code> আসে শেষের দিকে, <code>message_delta</code> event-এ। তাই stream শেষে পূর্ণ message নিয়ে তবে সেটা পড়তে হয়।</p></details></li>
+<li><details class="ask"><summary>Support chatbot-এ এই তিনটা কোথায় রাখবেন: ফেরতের নিয়ম, customer-এর order নম্বর, এখনকার তারিখ?</summary><p>ফেরতের নিয়ম system prompt-এ, কারণ সব customer-এর জন্য এক। Order নম্বর আর তারিখ user message-এ, কারণ এগুলো প্রতি request-এ বদলায়। তারিখ system prompt-এ বসালে cache-ও প্রতি বার ভাঙে।</p></details></li>
+<li><details class="ask"><summary><code>max_tokens</code> ৩০। Response-এ লেখা একদম ফাঁকা, আর <code>stop_reason</code> হলো <code>max_tokens</code>। কী ঘটে থাকতে পারে?</summary><p>Model উত্তরের আগে ভেবেছে, আর ভাবনার token-ও এই সীমা থেকেই কাটা যায়। সীমার পুরোটা ভাবনায় শেষ, তাই লেখার জন্য কিছু বাকি ছিল না। সীমা বাড়ান।</p></details></li>
+</ol>
+</section>
+
+<section>
+<h2>Card: কখন কী করব</h2>
+<p>এটা মনে রাখার জন্য নয়, chat-এর code লেখানোর বা review করার সময় খুলে দেখার জন্য।</p>
+<div class="sheet-wrap"><table class="sheet sheet--card">
+<thead><tr><th>পরিস্থিতি</th><th>কী করব</th></tr></thead>
+<tbody>
+<tr><td>নতুন chat feature বানাচ্ছি</td><td>প্রতি turn-এ তিন কাজ: বার্তা যোগ, পুরো history আর system prompt পাঠানো, উত্তরের পুরো content যোগ। প্রতিটা কথোপকথনের আলাদা history।</td></tr>
+<tr><td>Model আগের কথা ভুলে যাচ্ছে</td><td>প্রতি turn-এ কয়টা message যাচ্ছে তা log করুন। ১, ৩, ৫ করে বাড়ার কথা।</td></tr>
+<tr><td>ভূমিকা, নিয়ম, স্থায়ী তথ্য</td><td>System prompt-এ: আলাদা <code>system</code> ঘর, আলাদা ফাইল।</td></tr>
+<tr><td>এই user-এর প্রশ্ন, data, সময়, বাইরের লেখা</td><td>User message-এ।</td></tr>
+<tr><td>System prompt বদলাতে হবে</td><td>নতুন কথোপকথন শুরু করুন। চলতি history-র মাঝখানে বদলাবেন না।</td></tr>
+<tr><td>উত্তর ছোট চাই</td><td>দৈর্ঘ্য prompt-এ বলুন। <code>max_tokens</code> কমাবেন না।</td></tr>
+<tr><td><code>stop_reason</code> এল <code>max_tokens</code></td><td>অসম্পূর্ণ বলে চিহ্ন দিন, সীমা বাড়িয়ে আবার চালান। লেখা ফাঁকা হলে ভাবনার token-এর কথা ভাবুন।</td></tr>
+<tr><td><code>stop_reason</code> এল <code>refusal</code>, বা অচেনা কোনো মান</td><td>উত্তর হিসেবে ব্যবহার করবেন না। User-কে ভদ্র বার্তা দিন, log করুন, docs দেখুন।</td></tr>
+<tr><td>মানুষ পর্দায় অপেক্ষা করছে, উত্তর লম্বা</td><td>Stream করুন। শেষে পূর্ণ message থেকে <code>stop_reason</code>, <code>usage</code> আর history-র content নিন।</td></tr>
+<tr><td>উত্তরটা code পড়বে, বা দেখানোর আগে যাচাই হবে</td><td>User-কে সরাসরি stream করে দেখাবেন না। পুরোটা নিয়ে যাচাই করুন, তারপর দেখান।</td></tr>
+<tr><td>Claude Code-এর diff-এ <code>messages</code>-এর ভেতরে <code>"role": "system"</code></td><td>জিজ্ঞেস করুন: system prompt কেন <code>system</code> ঘরে নয়? Docs দেখে নিয়েছ?</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>দেখানো</h2>
+<p>এই ধাপের lab থেকে একটা post বানাতে পারেন:</p>
+<ul>
+<li><strong>কোন ছবি দেবেন:</strong> terminal-এর একটা screenshot, যেখানে একই প্রশ্ন ("আমার নাম কী?") দুই বার আছে: history বন্ধ আর চালু। দুটোতেই "পাঠাচ্ছি" লাইনটা যেন দেখা যায়। চাইলে পাশে <code>last_session.md</code>-এর ছক।</li>
+<li><strong>কোন কথাটা বলার মতো:</strong> chatbot-এর "স্মৃতি" model-এর ভেতরে নেই, আছে আপনার নিজের code-এর একটা list-এ। সাথে নিজের সংখ্যা: পঞ্চম turn-এ কয়টা message গেল, input token প্রথম turn-এর কত গুণ হল, আর প্রথম টুকরো আর পুরো উত্তরের সময়ের ফারাক। কোন model-এ চালিয়েছেন তাও লিখুন।</li>
+<li><strong>প্রথম লাইন, বাংলায়:</strong> "Terminal-এ নিজের ছোট chat বানিয়ে একটা জিনিস নিজের চোখে দেখলাম: chatbot আগের কথা মনে রাখে না। প্রতি বার পুরো কথোপকথন আবার পাঠায় আমার code।"</li>
+<li><strong>প্রথম লাইন, ইংরেজিতে:</strong> "I built a tiny terminal chat to see it for myself: the model remembers nothing between calls. My own code resends the whole conversation every turn."</li>
+</ul>
+<p>নিজের terminal-এ যা দেখেছেন, শুধু তা-ই লিখুন। Screenshot-এ নিজের বা অন্যের গোপন তথ্য থাকলে ঢেকে দিন। Post-টার কথা <code>content/log.md</code>-তে টুকে রাখুন।</p>
+<div class="next-step">
+<p><strong>পরের ধাপ: L15, Prompt লেখা ১: স্পষ্ট নির্দেশ ও উদাহরণ।</strong> এগোনোর আগে দেখে নিন: chat চলছে, যাচাইয়ের ছয়টা পরীক্ষা মিলেছে, আর বোঝানোর পরীক্ষায় পাঁচটা বিষয়ই পাস করেছেন। আজ দেখলেন লেখা কোথায় বসে। পরের ধাপে শিখবেন সেখানে কী লিখলে model ভালো কাজ করে।</p>
+<p><a href="L15-prompting-clear-instructions-1.html">L15-এ যান</a></p>
+<p><a href="../tracker.html">সব ধাপের তালিকায় ফিরুন</a></p>
+</div>
+</section>
+
+</main>
+</body>
+</html>
