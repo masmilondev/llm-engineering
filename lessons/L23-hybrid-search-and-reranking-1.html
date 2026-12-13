@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L23: ভালো retrieval: hybrid search ও reranking</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L23 only: the code map, matched words in the keyword table, the four ranked lists, the funnel bars, and small fixes for controls. */
+.vmap { max-width: 30rem; margin-inline: auto; }
+.vmap .small { font-size: 13px; }
+.vmap .pt { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.vmap .pt.is-near { fill: var(--next); stroke: var(--next); }  .vmap .pt.is-right { stroke: var(--done); stroke-width: 5; }
+.vmap .ask { transition: transform 0.4s; }  .vmap .ask rect { fill: var(--ink); stroke: var(--panel); stroke-width: 2; }
+.near-list { margin: 0.6rem 0 0; padding-left: 1.6rem; }
+.near-list small, .rk small, .tok small { color: var(--ink-soft); }
+.kw-opt { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.8rem; font-size: 0.95rem; font-weight: 600; }  .kw-opt input { width: 1.1rem; height: 1.1rem; accent-color: var(--next); }
+.kw-hit { padding: 0 0.15rem; border-radius: 3px; background: color-mix(in srgb, var(--next) 20%, var(--panel)); font-weight: 600; }
+.is-zero { color: var(--ink-soft); }
+.lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem 0.7rem; margin-top: 0.8rem; }
+.lists ol { margin: 0.4rem 0 0; padding: 0; list-style: none; }  .lists li { margin: 0 0 0.3rem; }
+.lists li.is-cut { padding-top: 0.3rem; border-top: 2px dashed var(--bad); }
+.lists .list-note { margin: 0; font-size: 0.85rem; }
+.rk { display: block; width: 100%; padding: 0.25rem 0.4rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.85rem; line-height: 1.35; text-align: left; cursor: pointer; }
+.rk.is-right { border-color: var(--done); background: color-mix(in srgb, var(--done) 14%, var(--panel)); font-weight: 600; }
+.rk.is-picked { outline: 3px solid var(--next); outline-offset: 1px; }
+.funnel { margin-top: 0.8rem; text-align: center; }  .funnel p { margin: 0; font-size: 0.92rem; }
+.funnel-bar { display: block; width: calc(var(--w) * 1%); height: 1.1rem; margin: 0.7rem auto 0.1rem; border-radius: 3px; background: var(--ink); transition: width 0.25s; }
+.funnel-bar--mid { background: var(--next); }  .funnel-bar--end { background: var(--done); }
+.control > span { min-width: 10.5rem; }  #rf-bars .hbar-label { min-width: 7rem; }
+.control input[type="number"] { width: 6rem; justify-self: end; }
+@media (max-width: 34rem) { .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>ভালো retrieval: hybrid search ও reranking</h1>
+<p class="lesson-meta"><span>L23</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৭</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>Retrieval মানে RAG-এর খোঁজার ধাপ: প্রশ্নের জন্য ঠিক chunk বের করে আনা। শুধু vector search কোন প্রশ্নে ঠিক chunk হারায় (নাম, code, সংখ্যা)। Keyword search কী ধরে আর কী ধরে না। দুই খোঁজার ফল এক করা, যার নাম hybrid search। Reranker কী করে আর কেন সে শেষ ধাপে বসে। আর দুটো k কত রাখবেন।</dd>
+<dt>কেন দরকার</dt><dd>L22-এর index অর্থ ধরে খোঁজে। কিন্তু মানুষ প্রশ্ন করে পণ্যের code, part number, machine-এর নম্বর আর নাম দিয়ে। ঠিক chunk সেরা k-তে না এলে model সেটা দেখেই না। তখন prompt যত ভালোই হোক, উত্তর হয় ভুল, নয়তো "জানি না"। খোঁজায় যা হারায়, লেখার ধাপ তা ফেরাতে পারে না।</dd>
+<dt>কোথায় লাগে</dt><dd>দোকানে customer লেখে "BL-350-এর warranty কত?"। কারখানায় operator লেখে machine-এর alarm code। Workshop-এ মিস্ত্রি খোঁজে part number দিয়ে। তিন জায়গাতেই প্রশ্নের একটা শব্দ হুবহু মিলতে হয়, বাকিটা অর্থে।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর visual চালাতে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>শূন্য। দুই খোঁজা আর reranker, সবই চলবে নিজের GPU-তে। কোনো API call নেই।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L22 থেকে: আগে কাছের k-টা chunk এনে পরে নিজের code-এ metadata দিয়ে ছাঁটলে কী সমস্যা হয়?</summary><p>ছাঁটার পর হাতে থাকে k-র চেয়ে কম chunk, কখনো শূন্য। তাই filter দিতে হয় database-এর query-তেই, যাতে সে ছাঁটা chunk-এর মধ্য থেকে k-টা আনে। আজ খোঁজার পথে আরও ধাপ বসবে, আর একই প্রশ্ন ফিরে আসবে: কোন ধাপে কতগুলো রাখবেন।</p></details>
+<details class="ask"><summary>L18 থেকে: Customer প্রশ্ন করে বসে আছে। Model লেখা শুরু করার আগে আপনার code যত কাজ করে, তা কোন সময়টা বাড়ায়?</summary><p>প্রথম লেখা দেখা পর্যন্ত সময়, যেটা user সরাসরি টের পায়। খোঁজা হয় model-কে ডাকার আগে, তাই খোঁজার প্রতিটা ধাপ এই সময়ে যোগ হয়। আজ খোঁজায় একটা ধীর ধাপ যোগ করবেন, তাই lab-এ প্রতিটা ধাপের সময় আলাদা করে মাপবেন।</p></details>
+<details class="ask"><summary>L07 থেকে: Tokenizer-এর তালিকায় চলতি শব্দের আস্ত টুকরো থাকে। আপনার দোকানের পণ্যের code-এর মতো অচেনা শব্দ পেলে সে কী করে?</summary><p>ছোট ছোট টুকরো জুড়ে লেখে, সাইনবোর্ডের দোকানের ছোট ব্লকের মতো। Model তখন code-টাকে একটা চেনা শব্দ হিসেবে পায় না, পায় কয়েকটা টুকরোর সারি, যাদের নিজের কোনো অর্থ নেই। আজ এর ফল দেখবেন: অর্থ ধরে খোঁজায় code প্রায় কোনো ছাপ ফেলে না।</p></details>
+</section>
+
+<section>
+<h2>শুধু vector search কোথায় হারে: নাম, code, সংখ্যা</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p><p>একটা online দোকানে তিনটা blender: BL-300, BL-350 আর BL-500। প্রতিটার warranty-র শর্ত আলাদা chunk-এ। তিনটার লেখা প্রায় একই; আলাদা শুধু code আর মাসের সংখ্যা। Customer লিখল: "BL-350-এর warranty কত মাস?" Vector search কি সেরা ২-এ ঠিক chunk-টা আনবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আনবে? নাকি আনবে না? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>আনতেও পারে, না-ও পারে। ভরসা করা যায় না। তিনটা chunk-এর অর্থ প্রায় এক: "একটা blender-এর warranty"। তাই তাদের ঠিকানাও প্রায় এক জায়গায়। প্রশ্নে code বদলালে প্রশ্নের ঠিকানা সামান্যই নড়ে, আর তিনটার কোনটা উপরে আসবে তা প্রায় কপালের ব্যাপার। নিজের chunk-এ আসলে কী হয়, lab-এ মাপবেন।</p></details></div>
+<p>L08 থেকে জানেন, embedding হলো অর্থের ঠিকানা। L22-এ সেই ঠিকানা দিয়ে index বানিয়েছেন, আর প্রশ্নের কাছের k-টা chunk এনেছেন। এই খোঁজার চলতি নাম <strong>vector search</strong>। এর জোর অর্থে: "টাকা ফেরত কবে পাব" লিখলে সে "refund ৭ কার্যদিবসে" খুঁজে পায়। দুর্বলতাও একই জায়গায়। Embedding model পুরো chunk-কে একটা ঠিকানায় চেপে ধরে। ঠিকানা বলে লেখাটা কী নিয়ে। লেখায় ঠিক কোন অক্ষরগুলো আছে, তা বলে না।</p>
+<p>তিন রকম শব্দ এতে সবচেয়ে বেশি হারায়। <strong>Code আর part number:</strong> আপনার দোকানের code model তার training-এ দেখেনি বললেই চলে, tokenizer এগুলোকে ছোট টুকরোয় ভাঙে (L07), আর টুকরোগুলোর নিজের কোনো অর্থ নেই। <strong>নাম:</strong> model বোঝে এটা একটা supplier-এর নাম, কিন্তু কোন supplier, তা ঠিকানায় প্রায় ধরা পড়ে না। <strong>সংখ্যা:</strong> ১২ mm আর ১৪ mm, অথবা দুটো invoice নম্বর, অর্থে প্রায় এক, অথচ কাজে পুরো আলাদা।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p><p>পুরনো দোকানের একজন কর্মচারী, যিনি জিনিস চেনেন ধরন দিয়ে। "Blender-এর warranty-র কাগজ" চাইলে তিনি সোজা ঠিক তাকের সামনে নিয়ে যান, কাগজটা যে নামেই রাখা থাকুক। কিন্তু ওই তাকে পাশাপাশি তিনটা প্রায় একই file। কোনটা BL-350-এর, তা জানতে গায়ের label পড়তে হয়। তিনি label পড়েন না, হাতের কাছের দুটো তুলে দেন।</p></div>
+<figure class="visual">
+<p class="visual-title">Vector-এর মানচিত্রে চারটা প্রশ্ন। একটা বাছুন, আর দেখুন প্রশ্নের বিন্দু কতটা সরে।</p>
+<div class="btn-row" id="vm-asks">
+<button class="btn" type="button" data-q="refund" aria-pressed="false">টাকা ফেরত কীভাবে পাব?</button><button class="btn" type="button" data-q="b300" aria-pressed="false">BL-300-এর warranty কত মাস?</button><button class="btn" type="button" data-q="b350" aria-pressed="true">BL-350-এর warranty কত মাস?</button><button class="btn" type="button" data-q="b500" aria-pressed="false">BL-500-এর warranty কত মাস?</button>
+</div>
+<svg class="diagram vmap" viewBox="0 0 380 290" role="img" aria-label="Vector-এর মানচিত্র। তিনটা blender-এর warranty-র chunk এক জায়গায় গা ঘেঁষে আছে; delivery আর ফেরতের chunk দূরে। প্রশ্নের কাছের chunk-গুলো নিচের তালিকায় লেখা।">
+<g aria-hidden="true"><text class="soft-text small" x="196" y="97">warranty-র শর্ত</text><text class="soft-text small" x="20" y="270">ফেরত</text><text class="soft-text small" x="20" y="26">delivery</text></g>
+<circle class="pt" data-id="del" data-name="Delivery charge-এর নিয়ম" cx="60" cy="55" r="7"/><text x="74" y="60">Delivery charge</text>
+<circle class="pt" data-id="ret" data-name="ফেরতের নিয়ম" cx="70" cy="235" r="7"/><text x="84" y="240">ফেরতের নিয়ম</text>
+<circle class="pt" data-id="rc" data-name="RC-18-এর warranty" cx="310" cy="70" r="7"/><text x="322" y="75">RC-18</text>
+<circle class="pt is-near" data-id="b300" data-name="BL-300-এর warranty" cx="250" cy="120" r="7"/><text x="262" y="118">BL-300</text>
+<circle class="pt is-right" data-id="b350" data-name="BL-350-এর warranty" cx="272" cy="140" r="7"/><text x="286" y="145">BL-350</text>
+<circle class="pt is-near" data-id="b500" data-name="BL-500-এর warranty" cx="256" cy="162" r="7"/><text x="268" y="174">BL-500</text>
+<g class="ask" id="vm-ask" style="transform: translate(231px, 141px)"><rect x="-6" y="-6" width="12" height="12" transform="rotate(45)"/><text class="small" x="-48" y="5">প্রশ্ন</text></g>
+</svg>
+<ol class="near-list" id="vm-list"><li>BL-300-এর warranty <small>মিল ০.৭১</small> → model-এর কাছে যায়</li><li>BL-500-এর warranty <small>মিল ০.৭০</small> → model-এর কাছে যায়</li><li>BL-350-এর warranty <small>মিল ০.৬৮</small> <span class="verdict--good">✓ ঠিক chunk</span></li></ol>
+<p id="vm-status" aria-live="polite">ঠিক chunk ৩ নম্বরে, সেরা ২-এর বাইরে। Model সেটা দেখবেই না। উপরের তিনটার মিল প্রায় সমান: code বদলালে প্রশ্নের বিন্দু চুল পরিমাণ সরে।</p>
+<p class="sim-note">বিন্দুর জায়গা আর মিলের সংখ্যা বোঝানোর জন্য বসানো, কোনো model থেকে মাপা নয়। আসল ঠিকানায় ১,০২৪টা সংখ্যা থাকে; এখানে দুই মাত্রায় আঁকা। নিজের chunk-এ আসল ফল দেখবেন lab-এ।</p>
+<figcaption>কালো চৌকো বিন্দুটা প্রশ্ন। ভরাট দুটো গোল বিন্দু সেরা ২, যা model-এর কাছে যায়। সবুজ ঘের দেওয়া বিন্দুটা ঠিক chunk। প্রথম প্রশ্নে অর্থ আলাদা, তাই বিন্দু চলে যায় মানচিত্রের আরেক কোণে। পরের তিনটায় শুধু code আলাদা, আর বিন্দু প্রায় একই জায়গায় থাকে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p><p>তিন জগতেই এমন প্রশ্ন রোজ আসে। প্রতিটায় একটা শব্দ আছে, যা হুবহু না মিললে উত্তর আসে ভুল chunk থেকে:</p>
+<div class="sheet-wrap"><table class="sheet" style="min-width: 32rem"><thead><tr><th>কী হারায়</th><th>দোকান</th><th>কারখানা</th><th>Workshop</th></tr></thead><tbody>
+<tr><th>Code, part number</th><td>"BL-350-এর জার আলাদা পাওয়া যায়?"</td><td>"IM-07-এ E-41 দেখাচ্ছে"</td><td>"OF-125 stock-এ আছে?"</td></tr>
+<tr><th>নাম</th><td>একটা brand বা seller-এর নাম</td><td>একটা supplier বা কাঁচামালের grade-এর নাম</td><td>একজন customer বা গাড়ির model-এর নাম</td></tr>
+<tr><th>সংখ্যা</th><td>Order নম্বর, দাম</td><td>Lot নম্বর, "১২ mm নাকি ১৪ mm bolt"</td><td>Invoice নম্বর, তারিখ</td></tr>
+</tbody></table></div>
+<p>বাংলা লেখার ভেতরে ইংরেজি code থাকলে সমস্যা আরও বাড়ে। "BL-350 এর জার ভেঙে গেছে" বাক্যে model ধরে "একটা জার ভেঙেছে"। Code-টা ঠিকানায় প্রায় কোনো ছাপ ফেলে না। আপনার document-এ এটা কতটা হয়, তা আন্দাজে বলা যায় না; নিজের প্রশ্নে মাপতে হয়।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p><p>RAG বানাতে বললে Claude Code সাধারণত শুধু vector search বসায়, তারপর "return policy কী?" ধরনের অর্থের প্রশ্ন দিয়ে পরীক্ষা করে বলে কাজ করছে। ওই পরীক্ষায় vector search পাস করবেই। Brief-এ লিখুন: "পরীক্ষার প্রশ্নের অন্তত তিন ভাগের এক ভাগে code, নাম বা সংখ্যা থাকবে। প্রশ্নগুলো আমি দেব। প্রতিটায় দেখাও ঠিক chunk কত নম্বরে এল।"</p></div>
+</section>
+
+<section>
+<h2>Keyword search: অক্ষর ধরে মেলানো (BM25)</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p><p>একটা workshop-এর parts-এর তালিকায় লেখা: "Oil filter OF-125: দাম ৪২০ টাকা"। মিস্ত্রি খুঁজল তিন ভাবে। (ক) "OF-125 এর দাম কত?" (খ) "OF-১২৫ এর দাম কত?" (গ) "তেলের ছাঁকনির দাম কত?" যে search শুধু শব্দ মেলায়, সে কোনটায় ঠিক লাইন পাবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="(ক)? (খ)? (গ)?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(ক)-তে নিশ্চিত পাবে। (খ)-তে পাবে শুধু তখন, যদি code খোঁজার আগে বাংলা সংখ্যাকে ইংরেজি সংখ্যায় বদলে নেয়: computer-এর কাছে ১২৫ আর 125 আলাদা অক্ষর। (গ)-তে পাবে না: "ছাঁকনি" আর "filter" অর্থে এক, অক্ষরে আলাদা। (গ) হলো vector search-এর কাজ। দুই খোঁজার জোর দুই জায়গায়।</p></details></div>
+<p><strong>Keyword search</strong> অর্থ বোঝার চেষ্টাই করে না। সে দেখে প্রশ্নের শব্দগুলো কোন কোন chunk-এ হুবহু আছে, তারপর প্রতিটা chunk-কে একটা score দিয়ে সাজায়। সবচেয়ে চালু score-এর নাম <strong>BM25</strong>। Search engine আর database-এর full-text search বহু বছর ধরে এ ধরনের নিয়মেই চলে। সূত্র লাগবে না; সে তিনটা জিনিস দেখে:</p>
+<ul>
+<li>শব্দটা chunk-এ আছে কি না, আর কয় বার। বারবার থাকলে score একটু বাড়ে, কিন্তু বাড়তি লাভ দ্রুত কমে আসে।</li>
+<li>শব্দটা কত দুর্লভ। "দাম" অনেক chunk-এ আছে, তাই তার ওজন কম। "OF-125" আছে দুটো chunk-এ, তাই তার ওজন বেশি।</li>
+<li>Chunk কত লম্বা। লম্বা chunk-এ শব্দ এমনিই বেশি মেলে, তাই তার score একটু কমিয়ে ধরা হয়।</li>
+</ul>
+<p>খোঁজার আগে লেখাকে শব্দে ভাঙতে হয়। এই ভাঙা L07-এর tokenizer নয়; এটা সাধারণ code: ফাঁকা জায়গায় কাটা, যতিচিহ্ন বাদ, ইংরেজি অক্ষর ছোট হাতের। বাংলা আর মিশ্র লেখায় keyword search ঠিক হয় বা নষ্ট হয় এই ধাপেই।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p><p>বইয়ের শেষের সূচি। "OF-125" খুঁজলে সে সোজা পাতার নম্বর বলে দেয়, এক পলকে আর নির্ভুল। কিন্তু সূচিতে "ছাঁকনি" খুঁজে "filter"-এর পাতা পাবেন না। সূচি শব্দ চেনে, অর্থ চেনে না। আগের উপমার কর্মচারী ঠিক এর উল্টো: অর্থ চেনেন, label পড়েন না।</p></div>
+<figure class="visual">
+<p class="visual-title">ছয়টা chunk-এ শব্দ মিলিয়ে খোঁজা। প্রশ্ন বদলান, তারপর tick-টা তুলে দেখুন।</p>
+<div class="btn-row" id="kw-asks">
+<button class="btn" type="button" data-q="0" aria-pressed="true">OF-125 এর দাম কত?</button><button class="btn" type="button" data-q="1" aria-pressed="false">OF-১২৫ এর দাম কত?</button><button class="btn" type="button" data-q="2" aria-pressed="false">OF125 er dam koto?</button><button class="btn" type="button" data-q="3" aria-pressed="false">তেলের ছাঁকনির দাম কত?</button>
+</div>
+<label class="kw-opt"><input type="checkbox" id="kw-same" checked> বাংলা সংখ্যাকে ইংরেজি সংখ্যা ধরা (১২৫ = 125)</label>
+<p class="track-label">প্রশ্ন ভেঙে যে শব্দ হলো, আর প্রতিটা কয়টা chunk-এ আছে</p>
+<p class="tokens" id="kw-words"><span class="tok">of-125 <small>৬টার ২টায়</small></span><span class="tok is-zero">এর <small>কোথাও নেই</small></span><span class="tok">দাম <small>৬টার ৩টায়</small></span><span class="tok is-zero">কত <small>কোথাও নেই</small></span></p>
+<div class="sheet-wrap"><table class="sheet"><thead><tr><th>স্থান</th><th>Chunk</th><th>Score</th></tr></thead><tbody id="kw-rows"><tr><th>১</th><td>Oil filter <span class="kw-hit">OF-125:</span> <span class="kw-hit">দাম</span> ৪২০ টাকা। ১২৫ cc engine-এর জন্য। <span class="verdict--good">✓ ঠিক chunk</span></td><td>১.৭৭</td></tr><tr><th>২</th><td>Service note: <span class="kw-hit">OF-125</span> লাগানোর পর oil চুঁইয়ে পড়লে O-ring ঠিকমতো বসেছে কি না দেখুন।</td><td>০.৯০</td></tr><tr><th>৩</th><td>Oil filter OF-110: <span class="kw-hit">দাম</span> ৩৫০ টাকা। ১১০ cc engine-এর জন্য।</td><td>০.৭১</td></tr><tr><th>৪</th><td>Brake shoe BS-22: <span class="kw-hit">দাম</span> ৪৮০ টাকা। লাগানোর মজুরি ১০০ টাকা।</td><td>০.৭১</td></tr><tr class="is-zero"><th>৫</th><td>Engine oil বদলের মজুরি ১৫০ টাকা। সাথে oil filter বদলালে আরও ৫০ টাকা।</td><td>মেলেনি</td></tr><tr class="is-zero"><th>৬</th><td>ইঞ্জিনের তেল প্রতি ২০০০ কিলোমিটারে পাল্টানো ভালো।</td><td>মেলেনি</td></tr></tbody></table></div>
+<p id="kw-status" aria-live="polite">ঠিক chunk ১ নম্বরে, আর তার score দ্বিতীয়র প্রায় দ্বিগুণ। কারণ of-125 শব্দটা দুর্লভ: মাত্র দুটো chunk-এ আছে।</p>
+<p class="sim-note">ছয়টা chunk বানানো। Score কিন্তু এই পাতাতেই হিসাব হচ্ছে, BM25 যে নিয়মে করে সেই নিয়মে; তাই প্রশ্ন বা tick বদলালে যা দেখেন তা সত্যি হিসাব। আসল library-র সংখ্যা একটু আলাদা হতে পারে।</p>
+<figcaption>দাগ দেওয়া শব্দগুলো প্রশ্নের সাথে হুবহু মিলেছে। দ্বিতীয় প্রশ্নে tick তুললে code আর মেলে না। তৃতীয় প্রশ্নে hyphen নেই আর বানান ইংরেজি হরফে, তাই কিছুই মেলে না। চতুর্থ প্রশ্নে "ছাঁকনি" আর "filter" অর্থে এক, অক্ষরে নয়; "তেলের" আর "তেল"-ও এই search-এর কাছে দুটো আলাদা শব্দ।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p><p>Keyword search-এর সবচেয়ে চুপচাপ ভুলটা হয় শব্দ ভাঙায়। Python-এ শব্দ ভাঙার সবচেয়ে চেনা নিয়ম <code>\w+</code>। ওটা দিয়ে বাংলা আর code ভাঙলে যা আসে (Python 3.12-তে চালিয়ে দেখা):</p>
+<pre class="codeblock codeblock--wrap"><code>re.findall(r"\w+", "মেশিনের তাপমাত্রা")   →  ['ম', 'শ', 'ন', 'র', 'ত', 'পম', 'ত', 'র']
+re.findall(r"\w+", "BL-350 এর warranty")  →  ['BL', '350', 'এর', 'warranty']</code></pre>
+<p>Python-এর <code>re</code> কার আর হসন্তকে অক্ষর ধরে না, তাই শব্দ ভাঙে ঠিক ওই জায়গাগুলোতে। এই টুকরো দিয়ে index বানালে কোনো error আসে না, খোঁজাও চলে, শুধু মেলে আবর্জনা। আর code-টা ভেঙে হয় "BL" আর "350", যা আরও অনেক chunk-এ আছে। সারকথা: keyword search জেতে code, নাম, নম্বর আর দুর্লভ পরিভাষায়। হারে, যখন একই কথা অন্য শব্দে, অন্য ভাষায় বা অন্য হরফে লেখা, যখন বিভক্তি আলাদা, আর যখন বানান ভুল।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p><p>Keyword search চাইলে Claude Code সাধারণত একটা library বসায় আর তার নিজের শব্দ-ভাঙার নিয়ম রেখে দেয়, যা ইংরেজির জন্য বানানো। Brief-এ চারটা লাইন দিন: শব্দ ভাঙার function তুমি নিজে লিখবে; chunk আর প্রশ্ন দুটোতেই ওই একই function চলবে; বাংলা সংখ্যা ইংরেজি সংখ্যা হবে; hyphen সহ code আস্ত থাকবে। তারপর নিজের একটা বাংলা বাক্য আর code সহ একটা বাক্য ভাঙিয়ে print করান, আর টুকরোগুলো নিজে পড়ুন। Diff-এ <code>\w</code> দেখলে প্রশ্ন করুন।</p></div>
+</section>
+
+<section>
+<h2>দুই তালিকা এক করা: hybrid search</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p><p>একই প্রশ্নে vector search তার সেরা chunk-কে দিল ০.৬২। Keyword search তার সেরা chunk-কে দিল ১৪.৩; সেটা অন্য একটা chunk। দুই score যোগ করে, বা যার score বড় তাকে আগে রেখে, কি এক তালিকা বানানো যায়?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="যায়? নাকি যায় না? সমস্যা কোথায়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>সরাসরি যায় না, কারণ দুই score দুই মাপের। Cosine similarity ১-এর উপরে যায় না। BM25-এর score-এর বাঁধা কোনো সীমা নেই: প্রশ্নে শব্দ বাড়লে score-ও বাড়ে। যোগ করলে বা বড়টা নিলে প্রায় সব সময় keyword-এর chunk জিতবে। তাই score সরিয়ে রেখে দেখা হয় শুধু স্থান: কে কোন তালিকায় কত নম্বরে।</p></details></div>
+<p><strong>Hybrid search</strong> মানে একই প্রশ্নে দুই খোঁজাই চালানো, তারপর দুই তালিকা এক করা। এক করার সবচেয়ে চালু নিয়মের নাম <strong>Reciprocal Rank Fusion</strong>, ছোট করে RRF। নিয়মটা এক লাইনের। একটা chunk কোনো তালিকায় যত নম্বরে আছে, সেখান থেকে সে পায় ১ ÷ (৬০ + স্থান) point। যে তালিকায় সে নেই, সেখান থেকে শূন্য। দুই তালিকার point যোগ হয়, আর যোগফল দিয়ে নতুন তালিকা সাজে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p><p>দুজন কর্মচারীকে আলাদা করে একই জিনিস খুঁজতে পাঠালেন। একজন ধরন বোঝেন, আরেকজন label পড়েন। দুজনেই কয়েকটা file এনে নিজের পছন্দের ক্রমে সাজালেন। একজন নম্বর দেন ১০-এর মধ্যে, আরেকজন ১০০-র মধ্যে, তাই নম্বর যোগ করে লাভ নেই। আপনি দেখেন কে কোনটাকে কত নম্বরে রেখেছেন। যে file দুজনের তালিকাতেই আছে, সেটা আগে খোলেন।</p></div>
+<figure class="visual">
+<p class="visual-title">একটা chunk-কে দুই তালিকায় উপরে-নিচে সরান, আর দেখুন তার point কত হয়।</p>
+<label class="control"><span>Vector তালিকায় স্থান</span><input type="range" id="rf-v" min="1" max="21" step="1" value="3"><output id="rf-v-out">৩</output></label>
+<label class="control"><span>Keyword তালিকায় স্থান</span><input type="range" id="rf-k" min="1" max="21" step="1" value="3"><output id="rf-k-out">৩</output></label>
+<p class="track-label">আপনার chunk, আর তুলনার জন্য তিনটা বাঁধা chunk। দুই সংখ্যা মানে vector আর keyword তালিকায় স্থান।</p>
+<ul class="hbars" id="rf-bars">
+<li><span class="hbar-label">আপনার chunk</span><span class="hbar-track"><span class="hbar-fill" style="--v: 96.8"></span></span><span class="hbar-value">০.০৩১৭</span></li>
+<li><span class="hbar-label">ক: ১ আর নেই</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 50.0"></span></span><span class="hbar-value">০.০১৬৪</span></li>
+<li><span class="hbar-label">খ: ৫ আর ৫</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 93.8"></span></span><span class="hbar-value">০.০৩০৮</span></li>
+<li><span class="hbar-label">গ: ২ আর ২০</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 87.3"></span></span><span class="hbar-value">০.০২৮৬</span></li>
+</ul>
+<p id="rf-status" aria-live="polite">হিসাব: ১ ÷ ৬৩ + ১ ÷ ৬৩ = ০.০৩১৭। চারটা chunk-এর মধ্যে আপনারটা ১ নম্বরে।</p>
+<figcaption>Slider একদম ডানে নিলে "নেই": chunk-টা ওই তালিকায় আসেইনি। তিনটা পরীক্ষা করুন। এক, vector ১ আর keyword "নেই" দিন: point হয় ০.০১৬৪, দুই তালিকাতেই ৫ নম্বরে থাকা খ-এর প্রায় অর্ধেক। দুই, দুটোই ১০ করুন: তবুও ক-এর চেয়ে অনেক বেশি। দুই তালিকাতেই মাঝামাঝি থাকা, এক তালিকায় প্রথম হওয়ার চেয়ে দামি। তিন, দুটোই ১ করুন: এটাই সর্বোচ্চ, ০.০৩২৮। এখানে সব হিসাব সত্যি; বানানো কিছু নেই।</figcaption>
+</figure>
+<p>৬০ সংখ্যাটা একটা ধ্রুবক। এটা ছোট হলে ১ নম্বরের দাম বাকিদের চেয়ে অনেক বেশি হয়; বড় হলে উপরের দিকের সবাই কাছাকাছি point পায়। ধ্রুবক আর স্থান গোনার নিয়ম tool ভেদে আলাদা (docs ডিসেম্বর ২০২৬-এ পড়া): <a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion">Elasticsearch-এ</a> default ৬০, স্থান গোনা ১ থেকে; <a href="https://qdrant.tech/documentation/concepts/hybrid-queries/">Qdrant-এ</a> default ২, স্থান গোনা শূন্য থেকে। তাই তৈরি hybrid search ব্যবহারের আগে docs-এ দুটোই দেখে নিন। Lab-এর Chroma-য় তৈরি hybrid search আছে শুধু তার cloud সংস্করণে (<a href="https://docs.trychroma.com/cloud/search-api/overview">Search API-র পাতা</a>); নিজের folder-এ চলা Chroma-য় এখনো নেই। তাই lab-এ নিজে বানাবেন, আর তাতে লাভও আছে: কয়েক লাইনের এই হিসাব একবার নিজের চোখে দেখলে তৈরি feature-এর ফলও পড়তে পারবেন।</p>
+<div class="block"><p class="block-label">আসল উদাহরণ</p><p>Workshop-এর সেই প্রশ্ন: "OF-125 এর দাম কত?" দুই খোঁজার সেরা তিন, আর RRF-এর হিসাব:</p>
+<div class="sheet-wrap"><table class="sheet" style="min-width: 34rem"><thead><tr><th>Chunk</th><th>Vector-এ</th><th>Keyword-এ</th><th>হিসাব</th><th>Hybrid-এ</th></tr></thead><tbody>
+<tr><th>OF-125-এর দাম</th><td>২</td><td>১</td><td>১ ÷ ৬২ + ১ ÷ ৬১ = ০.০৩২৫</td><td class="verdict--good">১ ✓</td></tr>
+<tr><th>OF-110-এর দাম</th><td>১</td><td>৩</td><td>১ ÷ ৬১ + ১ ÷ ৬৩ = ০.০৩২৩</td><td>২</td></tr>
+<tr><th>Service note: OF-125</th><td>নেই</td><td>২</td><td>১ ÷ ৬২ = ০.০১৬১</td><td>৩</td></tr>
+<tr><th>Oil বদলের মজুরি</th><td>৩</td><td>নেই</td><td>১ ÷ ৬৩ = ০.০১৫৯</td><td>৪</td></tr>
+</tbody></table></div>
+<p class="sim-note">Keyword-এর স্থান উপরের visual-এর হিসাব থেকে নেওয়া। Vector-এর স্থান বোঝানোর জন্য বসানো। RRF-এর হিসাব সত্যি।</p>
+<p>Vector একা থাকলে ১ নম্বরে থাকত ভুল filter-এর দাম। Hybrid-এ ঠিকটা উপরে এসেছে। কিন্তু ফারাক দেখুন: ০.০৩২৫ আর ০.০৩২৩। RRF মোটা দাগে সাজায়। সূক্ষ্ম বাছাই তার কাজ নয়; সেটা পরের ধাপের।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p><p>Hybrid চাইলে AI-র লেখা code-এ প্রায়ই দেখা যায় <code>0.5 * vector_score + 0.5 * bm25_score</code>: দুই মাপের দুই সংখ্যা সরাসরি যোগ। আরেকটা চেনা ভুল: দুই index-এ একই chunk-এর id আলাদা, তাই এক করা তালিকায় একই লেখা দুই বার আসে। Brief-এ লিখুন: "এক করবে স্থান দিয়ে (RRF), score দিয়ে নয়। ধ্রুবকটা ফাইলের উপরে একটা constant-এ থাকবে। দুই তালিকায় একই chunk চেনা হবে একই id দিয়ে।" Diff-এ খুঁজুন কোথাও দুই score যোগ হচ্ছে কি না।</p></div>
+</section>
+
+<section>
+<h2>Reranker: প্রশ্ন আর chunk একসাথে পড়া</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p><p>Hybrid search ৫০টা chunk আনল। ঠিক chunk তার মধ্যে আছে, কিন্তু ৯ নম্বরে। Model-এর কাছে যাবে সেরা ৫। Embedding model না বদলে আর index নতুন করে না বানিয়ে, ঠিক chunk-টাকে উপরে তোলার কোনো উপায় ভাবতে পারেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কী করা যায়?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>ওই ৫০টাকে আরেকটা model দিয়ে নতুন করে সাজানো যায়। সে প্রশ্ন আর একটা chunk একসাথে পড়ে বলে দুটো কতটা মেলে। কাজটা ধীর, তাই চলে শুধু ৫০টার উপর, পুরো index-এ নয়। এই model-এর নাম reranker।</p></details></div>
+<p>Embedding model প্রশ্ন আর chunk আলাদা করে পড়ে। Chunk-এর ঠিকানা বানানো হয়েছিল index বানানোর দিন, কোন প্রশ্ন আসবে তা না জেনে। <strong>Reranker</strong> আরেক ধরনের model। তাকে দেওয়া হয় একটা জোড়া: প্রশ্ন আর একটা chunk, একসাথে। সে ফেরত দেয় একটাই সংখ্যা: এই chunk এই প্রশ্নের সাথে কতটা মেলে। একসাথে পড়ে বলে প্রশ্নের প্রতিটা token chunk-এর প্রতিটা token-এর দিকে তাকাতে পারে (L09-এর attention)। তাই সে ধরতে পারে chunk-এ "E-41" আছে নাকি "E-14", আর "কত সময়" প্রশ্নের জবাবে সময়ের কথা আছে কি না। এ ধরনের model-কে cross-encoder-ও বলে; নামটা code আর docs-এ দেখবেন।</p>
+<p>এর দাম সময়। প্রতিটা জোড়ার জন্য model একবার পুরো চলে, আর আগে থেকে কিছুই বানিয়ে রাখা যায় না, কারণ প্রশ্নটা আগে জানা নেই। ২,০০০ chunk-এর index-এ প্রতিটা প্রশ্নে ২,০০০ বার model চালানো চলে না। তাই কাজ হয় দুই ধাপে। আগে দ্রুত খোঁজা দিয়ে অল্প কিছু <strong>candidate</strong> আনা হয়, মানে যাদের মধ্য থেকে শেষ বাছাই হবে। তারপর শুধু সেগুলোর উপর reranker চলে। সে নতুন কিছু খোঁজে না; যা হাতে পায়, তা-ই নতুন করে সাজায়।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p><p>Garments কারখানায় operator নেওয়ার দিন। গেটে ৫০০ জনের লাইন। প্রথমে একজন দ্রুত কাগজ দেখে ৫০ জনকে ভেতরে ডাকেন: দ্রুত, কিন্তু ভাসা ভাসা। তারপর supervisor ওই ৫০ জনের প্রত্যেককে machine-এ বসিয়ে কাজ দেখেন: ধীর, কিন্তু যে কাজের জন্য নেওয়া হচ্ছে ঠিক সেটা মিলিয়ে। ৫০০ জনকে machine-এ বসানোর সময় নেই। আবার শুধু কাগজ দেখে চূড়ান্ত বাছাইও ঠিক হয় না।</p></div>
+<figure class="visual">
+<p class="visual-title">একটা প্রশ্ন, চার তালিকা পাশাপাশি। প্রশ্ন বদলান, আর যেকোনো chunk-এ click করে তার পথ দেখুন।</p>
+<div class="btn-row" id="rr-asks">
+<button class="btn" type="button" data-q="0" aria-pressed="true">IM-07-এ E-41 দেখাচ্ছে, কী করব?</button><button class="btn" type="button" data-q="1" aria-pressed="false">মেশিন অতিরিক্ত গরম হয়ে থেমে গেলে কী করতে হবে?</button><button class="btn" type="button" data-q="2" aria-pressed="false">HB-220 band বদলাতে কত সময় লাগে?</button>
+</div>
+<div class="lists" id="rr-lists">
+<div><p class="compare-head">Vector</p><ol id="rr-vector"><li><button type="button" class="rk" data-c="C">১. E-14 alarm-এর করণীয়</button></li><li><button type="button" class="rk" data-c="B">২. Alarm-এর সাধারণ নিয়ম</button></li><li class="is-cut"><button type="button" class="rk" data-c="H">৩. IM-07 দৈনিক পরীক্ষা</button></li><li><button type="button" class="rk is-right is-picked" data-c="A">৪. E-41 alarm-এর করণীয়</button></li><li><button type="button" class="rk" data-c="D">৫. Barrel বেশি গরম হলে</button></li></ol><p class="list-note" id="rr-vector-note"><span class="verdict--bad">✗ ঠিক chunk ৪ নম্বরে</span></p></div>
+<div><p class="compare-head">Keyword</p><ol id="rr-keyword"><li><button type="button" class="rk is-right is-picked" data-c="A">১. E-41 alarm-এর করণীয়</button></li><li><button type="button" class="rk" data-c="J">২. Log: HB-220 বদল, মার্চ</button></li><li class="is-cut"><button type="button" class="rk" data-c="H">৩. IM-07 দৈনিক পরীক্ষা</button></li><li><button type="button" class="rk" data-c="C">৪. E-14 alarm-এর করণীয়</button></li></ol><p class="list-note" id="rr-keyword-note"><span class="verdict--good">✓ ঠিক chunk ১ নম্বরে</span></p></div>
+<div><p class="compare-head">Hybrid (RRF)</p><ol id="rr-hybrid"><li><button type="button" class="rk" data-c="C">১. E-14 alarm-এর করণীয় <small>V১ K৪</small></button></li><li><button type="button" class="rk is-right is-picked" data-c="A">২. E-41 alarm-এর করণীয় <small>V৪ K১</small></button></li><li class="is-cut"><button type="button" class="rk" data-c="H">৩. IM-07 দৈনিক পরীক্ষা <small>V৩ K৩</small></button></li><li><button type="button" class="rk" data-c="B">৪. Alarm-এর সাধারণ নিয়ম <small>V২ K–</small></button></li><li><button type="button" class="rk" data-c="J">৫. Log: HB-220 বদল, মার্চ <small>V– K২</small></button></li></ol><p class="list-note" id="rr-hybrid-note"><span class="verdict--good">✓ ঠিক chunk ২ নম্বরে</span></p></div>
+<div><p class="compare-head compare-head--accent">Rerank-এর পরে</p><ol id="rr-rerank"><li><button type="button" class="rk is-right is-picked" data-c="A">১. E-41 alarm-এর করণীয় <small>▲১</small></button></li><li><button type="button" class="rk" data-c="C">২. E-14 alarm-এর করণীয় <small>▼১</small></button></li><li class="is-cut"><button type="button" class="rk" data-c="B">৩. Alarm-এর সাধারণ নিয়ম <small>▲১</small></button></li><li><button type="button" class="rk" data-c="H">৪. IM-07 দৈনিক পরীক্ষা <small>▼১</small></button></li><li><button type="button" class="rk" data-c="J">৫. Log: HB-220 বদল, মার্চ <small>=</small></button></li></ol><p class="list-note" id="rr-rerank-note"><span class="verdict--good">✓ ঠিক chunk ১ নম্বরে</span></p></div>
+</div>
+<div class="out" id="rr-detail"><p class="out-label">E-41 alarm-এর করণীয়</p><p>Alarm E-41 (IM-07): heater band-এর সংযোগ খোলা। Machine বন্ধ করে HB-220 band-এর তার পরীক্ষা করুন।</p><p>Vector তালিকায় ৪ নম্বরে, keyword তালিকায় ১ নম্বরে। RRF: ১ ÷ ৬৪ + ১ ÷ ৬১ = ০.০৩২০, তাই hybrid-এ ২ নম্বরে। Rerank-এর পরে ১ নম্বরে।</p></div>
+<p id="rr-note" aria-live="polite">Code-এর প্রশ্ন। Vector-এর কাছে E-41 আর E-14-এর chunk প্রায় একই লেখা, আর সে ভুলটাকে ১ নম্বরে রেখেছে। ঠিক chunk ৪ নম্বরে; model তা পেত না। Keyword-এ e-41 শব্দটা মাত্র একটা chunk-এ আছে, তাই সে ১ নম্বরে। Hybrid-এ দুটো chunk হুবহু সমান point পেয়েছে: দুজনেই এক তালিকায় ১ নম্বরে, অন্যটায় ৪ নম্বরে। RRF এদের আলাদা করতে পারে না। Reranker প্রশ্নের সাথে মিলিয়ে পড়ে E-41-কে উপরে তুলেছে। এই প্রশ্নে জয়ী keyword।</p>
+<p class="sim-note">একটা plastic কারখানার দশটা chunk আর তিনটা প্রশ্ন, সব বানানো। Keyword তালিকা এই পাতাতেই BM25-এর নিয়মে হিসাব করা, আর hybrid তালিকা RRF দিয়ে: ওই দুটো সত্যি হিসাব। Vector আর reranker-এর ক্রম বোঝানোর জন্য বসানো, কোনো model থেকে মাপা নয়। আসল চার তালিকা দেখবেন lab-এ, নিজের chunk-এ।</p>
+<figcaption>প্রতিটা তালিকার সেরা ৫ দেখানো। ভাঙা দাগের উপরের দুটো model-এর কাছে যায়। সবুজ ঘরটা ঠিক chunk। Hybrid-এর ঘরে V আর K বলে chunk-টা vector আর keyword তালিকায় কত নম্বরে ছিল। Rerank-এর ঘরে ▲ আর ▼ বলে hybrid-এর তুলনায় সে কত ঘর উঠল বা নামল। তিন প্রশ্নে তিন রকম জয়ী: কোনো একটা পদ্ধতি সব প্রশ্নে জেতে না।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p><p>Lab-এ যে reranker চালাবেন তার নাম <code>BAAI/bge-reranker-v2-m3</code>। তার <a href="https://huggingface.co/BAAI/bge-reranker-v2-m3">model card</a> থেকে নেওয়া (ডিসেম্বর ২০২৬-এ পড়া):</p>
+<div class="sheet-wrap"><table class="sheet"><thead><tr><th>কী দেখবেন</th><th>Card-এ যা লেখা</th></tr></thead><tbody>
+<tr><th>কিসের উপর বানানো</th><td><code>bge-m3</code>, অর্থাৎ lab-এর embedding model-এর একই পরিবার</td></tr>
+<tr><th>ভাষা</th><td>বহু ভাষার (multilingual)</td></tr>
+<tr><th>আকার</th><td>০.৬ billion parameter</td></tr>
+<tr><th>কী নেয়, কী দেয়</th><td>প্রশ্ন আর document একসাথে নেয়; embedding নয়, সরাসরি একটা score দেয়</td></tr>
+<tr><th>Score</th><td>Card-এর উদাহরণে কাঁচা score শূন্যের নিচেও আছে। চাইলে তাকে ০ থেকে ১-এর মধ্যে আনা যায়; ক্রম তাতে বদলায় না।</td></tr>
+<tr><th>Licence</th><td>Apache 2.0</td></tr>
+</tbody></table></div>
+<p>Score নিয়ে দুটো সাবধানতা। এক, ০.৯ মানে "৯০% নিশ্চিত" নয়; এটা সাজানোর সংখ্যা। দুই, এই score-কে vector-এর similarity বা BM25-এর score-এর সাথে মেলানো যায় না; তিনটা তিন মাপের। আরেকটা কাজের কথা: reranker embedding model-এর সাথে বাঁধা নয়। সে vector পড়ে না, লেখা পড়ে। তাই embedding model বদলালেও reranker একই থাকতে পারে, আর reranker বদলালে index নতুন করে বানাতে হয় না।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p><p>Diff-এ চারটা জিনিস খুঁজুন। এক, reranker কি একবার load হচ্ছে, নাকি প্রতিটা প্রশ্নে নতুন করে? দুই, জোড়ায় কি আগে প্রশ্ন, পরে chunk-এর পুরো লেখা যাচ্ছে, নাকি শুধু শিরোনাম বা id? তিন, reranker-এরও সর্বোচ্চ input আছে; প্রশ্ন আর chunk মিলে তার বেশি হলে শেষটা চুপচাপ কাটা পড়ে। Card-এর উদাহরণ code-এ সীমাটা ৫১২ token বসানো; আপনার chunk তার চেয়ে লম্বা হলে code-এ কত বসানো তা দেখুন। চার, সাজানোর পরে কি সত্যিই নতুন ক্রমের সেরা k যাচ্ছে, নাকি পুরনো তালিকাই?</p></div>
+</section>
+
+<section>
+<h2>দুটো k: কয়টা candidate, আর model-এর কাছে কয়টা</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p><p>Reranker বসানোর পরেও একটা প্রশ্নে ঠিক chunk model-এর কাছে গেল না। খুঁজে দেখলেন, vector তালিকায় সেটা ছিল ৩৪ নম্বরে, আর keyword তালিকায় ছিলই না। আপনি প্রতি তালিকা থেকে নিচ্ছিলেন সেরা ২০। দোষ কার: reranker-এর, নাকি অন্য কিছুর?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="দোষ কার? কী বদলাবেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>Reranker-এর নয়। সে chunk-টা দেখেইনি, কারণ প্রথম ধাপ মাত্র ২০টা করে এনেছিল। বদলাতে হবে প্রথম ধাপের সংখ্যা। Reranker শুধু সাজায়; যে chunk তার হাতে আসেনি, তাকে সে তুলতে পারে না।</p></details></div>
+<p>এখন খোঁজার পথে k দুটো, আর দুটোর কাজ উল্টো। <strong>প্রথম ধাপের k</strong> ঠিক করে প্রতি পদ্ধতি থেকে কয়টা candidate আসবে। এটা চওড়া রাখুন: লক্ষ্য একটাই, ঠিক chunk যেন বাদ না পড়ে। এর দাম reranker-এর সময়, কারণ প্রতিটা candidate সে একবার করে পড়ে। <strong>শেষ ধাপের k</strong> ঠিক করে model-এর কাছে কয়টা chunk যাবে। এটা সরু রাখুন: প্রতিটা বাড়তি chunk প্রতিটা প্রশ্নে input token বাড়ায় (L18), আর অদরকারি লেখা বেশি গেলে উত্তরে ভুল chunk-এর তথ্য মেশার ঝুঁকি বাড়ে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p><p>পুকুরে জাল ফেলা। জাল ছোট হলে বড় মাছটা জালের বাইরেই থেকে যায়; পরে যত যত্নেই বাছুন, লাভ নেই। জাল বড় হলে বাছতে সময় বেশি লাগে। আর বাড়ি নিয়ে যান কয়েকটাই, কারণ হাঁড়িতে জায়গা কম। প্রথম k হলো জালের মাপ, দ্বিতীয় k হলো হাঁড়ির মাপ।</p></div>
+<figure class="visual">
+<p class="visual-title">দুই ধাপের ছাঁকনি। দুটো slider নাড়ুন, আর দেখুন ঠিক chunk শেষ পর্যন্ত পৌঁছায় কি না।</p>
+<label class="control"><span>প্রতি পদ্ধতি থেকে</span><input type="range" id="fn-each" min="5" max="100" step="5" value="20"><output id="fn-each-out">২০</output></label>
+<label class="control"><span>Model-এর কাছে</span><input type="range" id="fn-send" min="1" max="20" step="1" value="5"><output id="fn-send-out">৫</output></label>
+<label class="control"><span>এক জোড়ায় সময়</span><input type="number" id="fn-ms" min="1" max="500" value="10"><output>millisecond</output></label>
+<label class="control"><span>এক chunk-এর মাপ</span><input type="number" id="fn-size" min="50" max="2000" step="50" value="300"><output>token</output></label>
+<div class="funnel">
+<span class="funnel-bar" style="--w: 100"></span><p>Index-এ মোট ২,০০০ chunk</p>
+<span class="funnel-bar funnel-bar--mid" id="fn-mid" style="--w: 32"></span><p id="fn-mid-text">Vector-এর সেরা ২০ আর keyword-এর সেরা ২০। কিছু chunk দুই তালিকাতেই আছে, তাই আলাদা candidate প্রায় ৩৪টা। Reranker পড়ে ৩৪টা জোড়া: প্রায় ৩৪০ millisecond।</p>
+<span class="funnel-bar funnel-bar--end" id="fn-end" style="--w: 8"></span><p id="fn-end-text">Model-এর কাছে যায় সেরা ৫টা: প্রতিটা প্রশ্নে প্রায় ১,৫০০ input token।</p>
+</div>
+<p id="fn-status" aria-live="polite"><span class="verdict--bad">✗ ঠিক chunk হারিয়েছে প্রথম ধাপেই।</span> Vector তালিকায় সে ছিল ৩৪ নম্বরে, আপনি নিয়েছেন সেরা ২০। Reranker তাকে দেখেইনি।</p>
+<p class="sim-note">সব সংখ্যা বোঝানোর জন্য: মোট chunk, ঠিক chunk-এর স্থান (vector তালিকায় ৩৪, keyword তালিকায় নেই, rerank-এর পরে ২), আর দুই তালিকার কতটা মেলে। এক জোড়ায় সময় আর chunk-এর মাপ আপনি বদলাতে পারেন; lab-এ নিজের মেশিনে মাপা সংখ্যা এনে এখানে বসান।</p>
+<figcaption>উপরের slider ৩৫-এ তুলুন: ঠিক chunk এবার candidate-এর মধ্যে, আর reranker তাকে ২ নম্বরে তোলে। তারপর নিচের slider ১-এ নামান: সে আবার বাদ। দুটো k দুই রকম ভুল ঠেকায়। আর খেয়াল করুন, উপরের slider বাড়ালে বাড়ে সময়, নিচেরটা বাড়ালে বাড়ে token।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p><p>শুরু করার মতো একটা জোড়া: প্রতি পদ্ধতি থেকে ৫০, শেষে ৫। এটা আন্দাজ, মাপা ফল নয়। প্রকাশিত একটা উদাহরণ: Anthropic তাদের একটা পরীক্ষার বর্ণনায় লিখেছে, তারা প্রথম ধাপে ১৫০টা chunk এনে rerank-এর পর সেরা ২০টা model-কে দিয়েছে, আর ৫ বা ১০-এর চেয়ে ২০-এ ভালো ফল পেয়েছে (<a href="https://www.anthropic.com/news/contextual-retrieval">সূত্র</a>)। ওটা তাদের data, তাদের chunk আর তাদের model-এ। আপনার সংখ্যা ঠিক হবে নিজের প্রশ্নে: আজ lab-এ চোখে দেখে, L25-এ গুনে।</p>
+<p>বদলানোর নিয়ম তিনটা। ঠিক chunk candidate-এর মধ্যেই না থাকলে প্রথম ধাপের k বাড়ান; তাতেও না এলে দোষ chunking বা parsing-এর (L21)। Candidate-এ থেকেও model-এর কাছে না গেলে শেষ ধাপের k একটু বাড়ান, আর chunk-টা পড়ে দেখুন reranker কেন তাকে নিচে রাখল। উত্তর দেরিতে এলে আর সময়ের বড় ভাগ reranker-এ গেলে প্রথম ধাপের k কমান, যতক্ষণ না ঠিক chunk বাদ পড়তে শুরু করে।</p></div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p><p>Claude Code প্রায়ই একটাই <code>top_k = 5</code> লিখে সেটা সব জায়গায় চালায়: খোঁজায় ৫, rerank-এ ৫, model-এ ৫। তখন reranker-এর হাতে সাজানোর মতো কিছু থাকে না। Brief-এ দুটো আলাদা নাম চান, দুটোই command line থেকে বদলানো যাবে। আর চান প্রতিটা ধাপের সময় আলাদা করে print হোক: vector খোঁজা, keyword খোঁজা, এক করা, rerank। "ধীর লাগছে" বললে এই চার সংখ্যা ছাড়া কিছুই ঠিক করা যায় না।</p></div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। প্রায় কোনোটাতেই error আসে না; শুধু ভুল chunk আসে।</p>
+<div class="sheet-wrap"><table class="sheet"><thead><tr><th>ভুল</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead><tbody>
+<tr><td>শুধু অর্থের প্রশ্ন দিয়ে খোঁজা পরীক্ষা করা।</td><td>Vector search পাস করে। Code, নাম আর সংখ্যার প্রশ্নের ব্যর্থতা ধরা পড়ে client-এর হাতে।</td><td>পরীক্ষার প্রশ্নের অন্তত তিন ভাগের এক ভাগে code, নাম বা সংখ্যা রাখুন।</td></tr>
+<tr><td>বাংলা লেখা <code>\w+</code> বা library-র নিজের নিয়মে ভাঙা।</td><td>শব্দ ভাঙে কার আর হসন্তে। Keyword search চলে, মেলায় আবর্জনা।</td><td>শব্দ ভাঙার function নিজের। ভাঙা শব্দ print করে পড়ুন।</td></tr>
+<tr><td>বাংলা আর ইংরেজি সংখ্যা আলাদা রাখা; hyphen-এ code ভেঙে ফেলা।</td><td>"OF-১২৫" আর "OF-125" মেলে না। "BL-350" ভেঙে হয় দুটো সাধারণ টুকরো।</td><td>সংখ্যা এক রকম করুন, code আস্ত রাখুন। Chunk আর প্রশ্নে একই function চালান।</td></tr>
+<tr><td>Vector-এর score আর BM25-এর score সরাসরি যোগ করা।</td><td>দুই মাপের সংখ্যা; প্রায় সব সময় keyword-এর chunk জেতে।</td><td>স্থান দিয়ে এক করুন (RRF)।</td></tr>
+<tr><td>Keyword index আর vector index আলাদা সময়ের chunk থেকে বানানো।</td><td>Id মেলে না। একই chunk দুই বার আসে, অথবা মুছে ফেলা chunk ফিরে আসে।</td><td>দুটোই একই chunk থেকে, একই id-তে। শুরুতে সংখ্যা মিলিয়ে নিন।</td></tr>
+<tr><td>Metadata filter (L22) শুধু vector search-এ দেওয়া।</td><td>Keyword-এর দিক দিয়ে অন্য plant বা অন্য বছরের chunk hybrid তালিকায় ঢোকে।</td><td>একই filter দুই খোঁজাতেই দিন।</td></tr>
+<tr><td>প্রথম ধাপে মাত্র ৫টা এনে rerank করা।</td><td>Reranker-এর সাজানোর মতো কিছু থাকে না। যে chunk আসেনি, তাকে সে তুলতে পারে না।</td><td>প্রথম ধাপে ৫০ দিয়ে শুরু করুন।</td></tr>
+<tr><td>Reranker প্রতিটা প্রশ্নে নতুন করে load করা, বা লম্বা chunk-এর শেষটা কাটা পড়তে দেওয়া।</td><td>প্রতিটা প্রশ্নে বাড়তি অপেক্ষা; আর chunk-এর শেষ অংশ reranker পড়েই না।</td><td>Model একবার load। সর্বোচ্চ input কত বসানো, code-এ দেখুন।</td></tr>
+<tr><td>"Reranker বসালেই ফল ভালো" ধরে নেওয়া।</td><td>সময় বাড়ে নিশ্চিত। লাভ নির্ভর করে আপনার document আর প্রশ্নের উপর; কিছু প্রশ্নে ক্রম খারাপও হয়।</td><td>একই প্রশ্নে rerank-এর আগে আর পরে পাশাপাশি দেখুন, তারপর রাখুন বা বাদ দিন।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> L22-এর index-এর পাশে keyword search বসাবেন, দুই তালিকা এক করবেন, তারপর reranker চালাবেন। শেষে নিজের দশটা প্রশ্নে এক ছকে দেখবেন, কোন পদ্ধতিতে ঠিক chunk কত নম্বরে এল।</p>
+<p><a href="L23-hybrid-search-and-reranking-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function list(nodes) { return Array.prototype.slice.call(nodes); }
+  function spot(place, missing) { return place ? bn(place) + " নম্বরে" : missing; }
+  /* A row of buttons where one is pressed at a time. */
+  function onPick(boxId, handler) {
+    var buttons = list(byId(boxId).querySelectorAll("button"));
+    buttons.forEach(function (button) { button.addEventListener("click", function () { buttons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); }); handler(button.dataset.q); }); });
+  }
+  /* Widget 1: the question point on the vector map, its nearest chunks and where the right chunk lands. Places are made up. */
+  var VM_ASKS = { refund: [100, 205, "ret"], b300: [226, 132, "b300"], b350: [231, 141, "b350"], b500: [228, 148, "b500"] };
+  var vmPoints = list(document.querySelectorAll(".vmap .pt"));
+  function vmShow(key) {
+    var ask = VM_ASKS[key];
+    var near = vmPoints.map(function (pt) { return { pt: pt, right: pt.dataset.id === ask[2], sim: 0.78 - Math.hypot(pt.cx.baseVal.value - ask[0], pt.cy.baseVal.value - ask[1]) / 400 }; }).sort(function (a, b) { return b.sim - a.sim; });
+    var place = near.findIndex(function (item) { return item.right; }) + 1, gap = near[0].sim - near[1].sim;
+    byId("vm-ask").style.transform = "translate(" + ask[0] + "px, " + ask[1] + "px)";
+    near.forEach(function (item, index) { item.pt.setAttribute("class", "pt" + (index < 2 ? " is-near" : "") + (item.right ? " is-right" : "")); });
+    byId("vm-list").innerHTML = near.slice(0, 3).map(function (item, index) { return "<li>" + item.pt.dataset.name + " <small>মিল " + bn(item.sim.toFixed(2)) + "</small>" + (index < 2 ? " → model-এর কাছে যায়" : "") + (item.right ? ' <span class="verdict--good">✓ ঠিক chunk</span>' : "") + "</li>"; }).join("");
+    byId("vm-status").textContent = place > 2 ? "ঠিক chunk " + bn(place) + " নম্বরে, সেরা ২-এর বাইরে। Model সেটা দেখবেই না। উপরের তিনটার মিল প্রায় সমান: code বদলালে প্রশ্নের বিন্দু চুল পরিমাণ সরে।"
+      : gap >= 0.2 ? "ঠিক chunk ১ নম্বরে, দ্বিতীয়র চেয়ে " + bn(gap.toFixed(2)) + " এগিয়ে। প্রশ্নের অর্থ বদলালে বিন্দু মানচিত্রের আরেক কোণে চলে যায়। Vector search-এর জোর এখানেই।"
+      : "ঠিক chunk " + bn(place) + " নম্বরে, কিন্তু প্রথম দুটোর ফারাক মাত্র " + bn(gap.toFixed(2)) + "। এ বার মিলেছে কপালে: পাশের code-এর প্রশ্নে প্রায় একই জায়গা থেকে ভুল chunk ওঠে।";
+  }
+  onPick("vm-asks", vmShow);
+  /* Shared by widgets 2 and 4: cut text into words, and score chunks with the BM25 rule (k1 1.5, b 0.75). */
+  function words(text, sameDigits) {
+    return text.toLowerCase().replace(/[।:?,()]/g, " ").split(/\s+/).filter(Boolean).map(function (word) {
+      word = word.replace(/^([a-z0-9-]+)-(এর|র|এ)$/, "$1");
+      return sameDigits ? word.replace(/[০-৯]/g, function (digit) { return BN_DIGITS.indexOf(digit); }) : word;
+    });
+  }
+  function holders(word, docs) { return docs.filter(function (doc) { return doc.indexOf(word) >= 0; }).length; }
+  function bm25(ask, docs) {
+    var count = docs.length, average = docs.reduce(function (total, doc) { return total + doc.length; }, 0) / count;
+    var unique = ask.filter(function (word, index) { return ask.indexOf(word) === index; });
+    return docs.map(function (doc) {
+      return unique.reduce(function (score, word) {
+        var inDocs = holders(word, docs), times = doc.filter(function (other) { return other === word; }).length;
+        return times ? score + Math.log(1 + (count - inDocs + 0.5) / (inDocs + 0.5)) * times * 2.5 / (times + 1.5 * (0.25 + 0.75 * doc.length / average)) : score;
+      }, 0);
+    });
+  }
+  /* Widget 2: keyword search over six workshop chunks. The right chunk is the second one. */
+  var KW_DOCS = ["Oil filter OF-110: দাম ৩৫০ টাকা। ১১০ cc engine-এর জন্য।", "Oil filter OF-125: দাম ৪২০ টাকা। ১২৫ cc engine-এর জন্য।", "Engine oil বদলের মজুরি ১৫০ টাকা। সাথে oil filter বদলালে আরও ৫০ টাকা।", "Brake shoe BS-22: দাম ৪৮০ টাকা। লাগানোর মজুরি ১০০ টাকা।", "Service note: OF-125 লাগানোর পর oil চুঁইয়ে পড়লে O-ring ঠিকমতো বসেছে কি না দেখুন।", "ইঞ্জিনের তেল প্রতি ২০০০ কিলোমিটারে পাল্টানো ভালো।"];
+  var KW_ASKS = ["OF-125 এর দাম কত?", "OF-১২৫ এর দাম কত?", "OF125 er dam koto?", "তেলের ছাঁকনির দাম কত?"];
+  var KW_RIGHT = 1, kwAsk = 0;
+  function kwRender() {
+    var same = byId("kw-same").checked, ask = words(KW_ASKS[kwAsk], same);
+    var docs = KW_DOCS.map(function (doc) { return words(doc, same); }), scores = bm25(ask, docs);
+    var order = docs.map(function (doc, index) { return index; }).sort(function (a, b) { return scores[b] - scores[a] || a - b; });
+    var mine = scores[KW_RIGHT], tied = scores.filter(function (score) { return score === mine; }).length;
+    byId("kw-words").innerHTML = ask.map(function (word) { var inDocs = holders(word, docs); return '<span class="tok' + (inDocs ? "" : " is-zero") + '">' + word + " <small>" + (inDocs ? "৬টার " + bn(inDocs) + "টায়" : "কোথাও নেই") + "</small></span>"; }).join("");
+    byId("kw-rows").innerHTML = order.map(function (index, place) {
+      var text = KW_DOCS[index].split(" ").map(function (raw) { var word = words(raw, same)[0]; return word && ask.indexOf(word) >= 0 ? '<span class="kw-hit">' + raw + "</span>" : raw; }).join(" ");
+      return "<tr" + (scores[index] ? "" : ' class="is-zero"') + "><th>" + bn(place + 1) + "</th><td>" + text + (index === KW_RIGHT ? ' <span class="verdict--good">✓ ঠিক chunk</span>' : "") + "</td><td>" + (scores[index] ? bn(scores[index].toFixed(2)) : "মেলেনি") + "</td></tr>";
+    }).join("");
+    byId("kw-status").textContent = !mine && !scores[order[0]] ? "একটা শব্দও কোনো chunk-এ মেলেনি, তাই keyword তালিকা খালি। নিচের ক্রমটা শুধু ফাইলের ক্রম।"
+      : tied > 1 ? "ঠিক chunk আর আরও " + bn(tied - 1) + "টা chunk একই score পেয়েছে। মিলেছে শুধু \"দাম\", যা তিনটা chunk-এ আছে। কোনটা উপরে থাকবে, তা কপাল।"
+      : "ঠিক chunk ১ নম্বরে, আর তার score দ্বিতীয়র প্রায় দ্বিগুণ। কারণ of-125 শব্দটা দুর্লভ: মাত্র দুটো chunk-এ আছে।";
+  }
+  onPick("kw-asks", function (key) { kwAsk = Number(key); kwRender(); });
+  byId("kw-same").addEventListener("change", kwRender);
+  kwRender();
+  /* Widget 3: RRF points for one chunk from its place in two lists, beside three fixed chunks. Place 0 means "not in the list". */
+  var RRF_K = 60, RF_OUT = 21, RF_FIXED = [null, [1, 0], [5, 5], [2, 20]];
+  function rrf(places) { return places.reduce(function (total, place) { return total + (place ? 1 / (RRF_K + place) : 0); }, 0); }
+  function rrfSum(places) { return places.map(function (place) { return place ? "১ ÷ " + bn(RRF_K + place) : "০"; }).join(" + ") + " = " + bn(rrf(places).toFixed(4)); }
+  var rfRows = list(byId("rf-bars").children), rfSliders = [byId("rf-v"), byId("rf-k")];
+  function rfRender() {
+    var mine = rfSliders.map(function (slider) { var place = Number(slider.value); byId(slider.id + "-out").textContent = place === RF_OUT ? "নেই" : bn(place); return place === RF_OUT ? 0 : place; });
+    var points = RF_FIXED.map(function (fixed) { return rrf(fixed || mine); });
+    rfRows.forEach(function (row, index) { row.querySelector(".hbar-fill").style.setProperty("--v", (points[index] / rrf([1, 1]) * 100).toFixed(1)); row.querySelector(".hbar-value").textContent = bn(points[index].toFixed(4)); });
+    byId("rf-status").textContent = "হিসাব: " + rrfSum(mine) + "। চারটা chunk-এর মধ্যে আপনারটা " + bn(points.filter(function (point) { return point > points[0]; }).length + 1) + " নম্বরে।";
+  }
+  rfSliders.forEach(function (slider) { slider.addEventListener("input", rfRender); });
+  /* Widget 4: four ranked lists for one question. Keyword is real BM25 over these ten chunks and hybrid is real RRF; the vector and reranker orders are made up. */
+  var RR_CHUNKS = {
+    A: ["E-41 alarm-এর করণীয়", "Alarm E-41 (IM-07): heater band-এর সংযোগ খোলা। Machine বন্ধ করে HB-220 band-এর তার পরীক্ষা করুন।"], B: ["Alarm-এর সাধারণ নিয়ম", "কোনো alarm দেখালে আগে emergency stop চাপুন, তারপর supervisor-কে জানান।"],
+    C: ["E-14 alarm-এর করণীয়", "Alarm E-14 (IM-07): hydraulic oil-এর তাপমাত্রা বেশি। Cooling water-এর valve খোলা আছে কি না দেখুন।"], D: ["Barrel বেশি গরম হলে", "Barrel-এর তাপমাত্রা সীমা ছাড়ালে heater নিজে বন্ধ হয়। ২০ মিনিট ঠান্ডা হতে দিন, তারপর আবার চালু করুন।"],
+    E: ["HB-220 বদলের ধাপ", "HB-220 heater band বদল: বিদ্যুৎ বন্ধ, পুরনো band খোলা, নতুন band বসানো, তাপমাত্রা পরীক্ষা। প্রায় ৪০ মিনিটের কাজ।"], F: ["HB-180 বদলের ধাপ", "HB-180 heater band বদল: একই ধাপ, ছোট band। প্রায় ২৫ মিনিটের কাজ।"],
+    G: ["Parts তালিকা: HB-220", "Spare parts: HB-220 heater band, stock ৪টা, দাম ২৮০০ টাকা।"], H: ["IM-07 দৈনিক পরীক্ষা", "IM-07-এর দৈনিক পরীক্ষা shift শুরুর আগে করতে হবে: তেলের মাত্রা, nozzle, safety door।"],
+    I: ["Mould বদলের সাবধানতা", "Mould বদলের সময় গরম mould খালি হাতে ধরবেন না।"], J: ["Log: HB-220 বদল, মার্চ", "Maintenance log, মার্চ: IM-07-এ HB-220 বদলানো হয়েছে।"]
+  };
+  var RR_ASKS = [
+    { ask: "IM-07-এ E-41 দেখাচ্ছে, কী করব?", right: "A", vector: "CBHAD", rerank: "ACBHJ", note: "Code-এর প্রশ্ন। Vector-এর কাছে E-41 আর E-14-এর chunk প্রায় একই লেখা, আর সে ভুলটাকে ১ নম্বরে রেখেছে। ঠিক chunk ৪ নম্বরে; model তা পেত না। Keyword-এ e-41 শব্দটা মাত্র একটা chunk-এ আছে, তাই সে ১ নম্বরে। Hybrid-এ দুটো chunk হুবহু সমান point পেয়েছে: দুজনেই এক তালিকায় ১ নম্বরে, অন্যটায় ৪ নম্বরে। RRF এদের আলাদা করতে পারে না। Reranker প্রশ্নের সাথে মিলিয়ে পড়ে E-41-কে উপরে তুলেছে। এই প্রশ্নে জয়ী keyword।" },
+    { ask: "মেশিন অতিরিক্ত গরম হয়ে থেমে গেলে কী করতে হবে?", right: "D", vector: "CDBAH", rerank: "DCBAH", note: "অর্থের প্রশ্ন। ঠিক chunk-এ প্রশ্নের একটা শব্দও নেই: প্রশ্নে \"মেশিন\", \"গরম\", \"থেমে\"; chunk-এ \"heater\", \"তাপমাত্রা\", \"বন্ধ\"। তাই keyword তালিকায় সে নেই, আর সেখানে এসেছে \"গরম\" আর \"করতে হবে\" মেলানো দুটো অদরকারি chunk। Hybrid-এ ঠিক chunk নেমে গেছে ৩ নম্বরে, তবে candidate-এর মধ্যে আছে। Reranker প্রশ্ন আর chunk একসাথে পড়ে তাকে ১ নম্বরে তুলেছে। এই প্রশ্নে জয়ী vector, আর উদ্ধার করেছে reranker।" },
+    { ask: "HB-220 band বদলাতে কত সময় লাগে?", right: "E", vector: "FEJDG", rerank: "EFGJA", note: "মিশ্র প্রশ্ন: code আছে, আবার \"কত সময়\" কথাটার অর্থও বুঝতে হয়। Vector ১ নম্বরে রেখেছে HB-180-র প্রায় একই chunk। Keyword ১ নম্বরে রেখেছে mould-এর সাবধানতা, কারণ সেখানে \"সময়\" শব্দটা আছে, অন্য অর্থে। দুজনেই ঠিক chunk-কে রেখেছে ২ নম্বরে। Hybrid-এ সে ১ নম্বরে: দুই তালিকার সম্মতি। এই প্রশ্নে জয়ী hybrid।" }
+  ];
+  var RR_SHOW = 5, RR_SEND = 2, RR_NAMES = ["vector", "keyword", "hybrid", "rerank"], rrNow, rrOrders;
+  function rrBuild(item) {
+    var ids = Object.keys(RR_CHUNKS), scores = bm25(words(item.ask, true), ids.map(function (id) { return words(RR_CHUNKS[id][1], true); }));
+    var keyword = ids.filter(function (id, index) { return scores[index] > 0; }).sort(function (a, b) { return scores[ids.indexOf(b)] - scores[ids.indexOf(a)]; }).slice(0, RR_SHOW);
+    var vector = item.vector.split(""), points = {};
+    vector.concat(keyword).forEach(function (id) { points[id] = rrf([vector.indexOf(id) + 1, keyword.indexOf(id) + 1]); });
+    return { vector: vector, keyword: keyword, hybrid: Object.keys(points).sort(function (a, b) { return points[b] - points[a]; }), rerank: item.rerank.split("") };
+  }
+  function rrPick(id) {
+    var places = RR_NAMES.map(function (name) { return rrOrders[name].indexOf(id) + 1; });
+    list(byId("rr-lists").querySelectorAll(".rk")).forEach(function (button) { button.classList.toggle("is-picked", button.dataset.c === id); });
+    byId("rr-detail").innerHTML = '<p class="out-label">' + RR_CHUNKS[id][0] + "</p><p>" + RR_CHUNKS[id][1] + "</p><p>Vector তালিকায় " + spot(places[0], "নেই") + ", keyword তালিকায় " + spot(places[1], "নেই") + "। RRF: " + rrfSum(places.slice(0, 2)) + ", তাই hybrid-এ " + spot(places[2], "নেই") + "। Rerank-এর পরে " + spot(places[3], "সেরা ৫-এর বাইরে") + "।</p>";
+  }
+  function rrShow(key) {
+    rrNow = RR_ASKS[Number(key)]; rrOrders = rrBuild(rrNow);
+    RR_NAMES.forEach(function (name) {
+      var order = rrOrders[name], place = order.indexOf(rrNow.right) + 1;
+      byId("rr-" + name).innerHTML = order.slice(0, RR_SHOW).map(function (id, index) {
+        var moved = rrOrders.hybrid.indexOf(id) - index, v = rrOrders.vector.indexOf(id) + 1, k = rrOrders.keyword.indexOf(id) + 1;
+        var extra = name === "hybrid" ? "V" + (v ? bn(v) : "–") + " K" + (k ? bn(k) : "–") : name === "rerank" ? (moved > 0 ? "▲" + bn(moved) : moved < 0 ? "▼" + bn(-moved) : "=") : "";
+        return "<li" + (index === RR_SEND ? ' class="is-cut"' : "") + '><button type="button" class="rk' + (id === rrNow.right ? " is-right" : "") + '" data-c="' + id + '">' + bn(index + 1) + ". " + RR_CHUNKS[id][0] + (extra ? " <small>" + extra + "</small>" : "") + "</button></li>";
+      }).join("");
+      byId("rr-" + name + "-note").innerHTML = place && place <= RR_SEND ? '<span class="verdict--good">✓ ঠিক chunk ' + bn(place) + " নম্বরে</span>" : '<span class="verdict--bad">✗ ঠিক chunk ' + spot(place, "তালিকায় নেই") + "</span>";
+    });
+    byId("rr-note").textContent = rrNow.note;
+    rrPick(rrNow.right);
+  }
+  byId("rr-lists").addEventListener("click", function (event) { var button = event.target.closest(".rk"); if (button) rrPick(button.dataset.c); });
+  onPick("rr-asks", rrShow);
+  rrShow(0);
+  /* Widget 5: the two k values. The right chunk is at place 34 in the vector list, absent from the keyword list, and at place 2 after reranking. */
+  var FN_AT = 34, FN_AFTER = 2, FN_SHARED = 0.3;
+  function fnNumber(id) { return Math.max(0, Number(byId(id).value) || 0); }
+  function fnRender() {
+    var each = fnNumber("fn-each"), send = fnNumber("fn-send"), pairs = Math.round(each * (2 - FN_SHARED));
+    byId("fn-each-out").textContent = bn(each); byId("fn-send-out").textContent = bn(send);
+    byId("fn-mid").style.setProperty("--w", Math.round(20 + 60 * pairs / 170)); byId("fn-end").style.setProperty("--w", Math.round(4 + 16 * send / 20));
+    byId("fn-mid-text").textContent = "Vector-এর সেরা " + bn(each) + " আর keyword-এর সেরা " + bn(each) + "। কিছু chunk দুই তালিকাতেই আছে, তাই আলাদা candidate প্রায় " + bn(pairs) + "টা। Reranker পড়ে " + bn(pairs) + "টা জোড়া: প্রায় " + bn(Math.round(pairs * fnNumber("fn-ms")).toLocaleString("en-US")) + " millisecond।";
+    byId("fn-end-text").textContent = "Model-এর কাছে যায় সেরা " + bn(send) + "টা: প্রতিটা প্রশ্নে প্রায় " + bn(Math.round(send * fnNumber("fn-size")).toLocaleString("en-US")) + " input token।";
+    byId("fn-status").innerHTML = each < FN_AT ? '<span class="verdict--bad">✗ ঠিক chunk হারিয়েছে প্রথম ধাপেই।</span> Vector তালিকায় সে ছিল ' + bn(FN_AT) + " নম্বরে, আপনি নিয়েছেন সেরা " + bn(each) + "। Reranker তাকে দেখেইনি।"
+      : send < FN_AFTER ? '<span class="verdict--bad">✗ ঠিক chunk হারিয়েছে শেষ ধাপে।</span> Reranker তাকে ' + bn(FN_AFTER) + " নম্বরে তুলেছিল, কিন্তু model-এর কাছে যাচ্ছে মাত্র " + bn(send) + "টা।"
+      : '<span class="verdict--good">✓ ঠিক chunk model-এর কাছে গেছে।</span> সে candidate-এর মধ্যে ছিল, reranker তাকে ' + bn(FN_AFTER) + " নম্বরে তুলেছে। সাথে গেছে আরও " + bn(send - 1) + "টা chunk, যা এই প্রশ্নে লাগেনি।";
+  }
+  ["fn-each", "fn-send", "fn-ms", "fn-size"].forEach(function (id) { byId(id).addEventListener("input", fnRender); });
+})();
+</script>
+</body>
+</html>
