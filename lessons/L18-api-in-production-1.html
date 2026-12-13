@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L18: Production-এ API: খরচ, গতি, ভরসা</title>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/lesson.css">
+<link rel="stylesheet" href="assets/visuals.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<style>
+/* L18 only: narrow number fields in the calculator, a select on its own row, a checkbox label, bar labels of one width, and small segments that stay readable on the two timelines. */
+.calc .field { width: 6.5rem; }
+.control select { grid-column: 1 / -1; width: 100%; }
+.check { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.8rem; font-size: 0.95rem; font-weight: 600; } .check input { width: 1.1rem; height: 1.1rem; accent-color: var(--next); }
+#bc-bars .hbar-label { min-width: 7.6rem; } #bc-bars .hbar-value { min-width: 4.2rem; }
+#rt-line .meter-seg, #tl-server .meter-seg { min-width: 1.5rem; } #bc-split .meter-seg { min-width: 2.4rem; }
+</style>
+</head>
+<body>
+<main class="lesson">
+
+<header class="lesson-head">
+<a class="lesson-back" href="../tracker.html">সব ধাপের তালিকা</a>
+<h1>Production-এ API: খরচ, গতি, ভরসা</h1>
+<p class="lesson-meta"><span>L18</span><span class="chip chip--deep">গভীর</span><span>সপ্তাহ ৫</span><span>দুই ভাগের প্রথম ভাগ: ধারণা আর visual</span></p>
+</header>
+
+<section>
+<h2>এক নজরে</h2>
+<dl class="glance">
+<dt>কী শিখবেন</dt><dd>একটা call চালানো আর দিনে হাজারটা call ভরসার সাথে চালানো এক কাজ নয়। শিখবেন পুরো bill-এর হিসাব (input, output, cache), অনেক call-এ prompt caching কাজে লাগানো, batch API কখন নেবেন, একটা request-এর সময় কোথায় যায়, rate limit-এ ধাক্কা খেলে retry আর backoff কীভাবে কাজ করে, timeout, আর মূল model না পারলে fallback।</dd>
+<dt>কেন দরকার</dt><dd>Client প্রথম দিনেই তিনটা প্রশ্ন করে: মাসে কত খরচ, উত্তর কত সেকেন্ডে, আর ব্যস্ত দিনে বন্ধ হয়ে যাবে না তো? এই ধাপের পর তিনটারই উত্তর আপনি মেপে দিতে পারবেন।</dd>
+<dt>কোথায় লাগে</dt><dd>Online দোকানে sale-এর দিনে প্রশ্ন হঠাৎ কয়েক গুণ হয়; তখন rate limit আর fallback-এর নকশা কাজে লাগে। Garments কারখানায় রাতে জমা হাজারটা inspection report-এর সারাংশ সকালের আগে চাই, কিন্তু সাথে সাথে নয়; সেটা batch-এ অর্ধেক দামে হয়।</dd>
+<dt>সময়</dt><dd>এই ভাগ পড়তে আর widget নাড়তে ৩০–৪০ মিনিট। পরের ভাগে lab ৬০–৯০ মিনিট।</dd>
+<dt>Lab-এর খরচ</dt><dd>প্রায় ৩০০টা ছোট call, ছোট model-এ। খরচ সামান্য থাকার কথা: script চালানোর আগে আন্দাজ দেখাবে, শেষে আসল token দেখাবে। Rate limit-এর error আসবে নিজের মেশিনের একটা নকল server থেকে, তাই তাতে কোনো খরচ নেই।</dd>
+</dl>
+</section>
+
+<section>
+<h2>ফিরে দেখা</h2>
+<p>নতুন কিছুর আগে পুরনো তিনটা প্রশ্ন। আগে নিজে উত্তর ভাবুন, তারপর খুলে দেখুন।</p>
+<details class="ask"><summary>L17 থেকে: Model-এর JSON আপনার schema-তে মিলল না। Code তখন কী করে, আর কত বার?</summary><p>যাচাইয়ের ধাপ ভুলটা ধরে। Code ভুলের বর্ণনা সহ আবার চায়, কিন্তু গোনা কয়েক বার। তারপরও না মিললে input-টা মানুষের দেখার তালিকায় যায়। আজ আরেক রকম retry দেখবেন: সেখানে উত্তর ভুল নয়, উত্তর আসেইনি।</p></details>
+<details class="ask"><summary>L14 থেকে: Streaming চালু করলে কি পুরো উত্তর আগে শেষ হয়?</summary><p>না। মোট সময় প্রায় একই থাকে; শুধু প্রথম লেখা আগে দেখা যায়। আজ এই দুই সময়কে আলাদা নামে মাপবেন, আর দেখবেন কোনটা কীসে কমে।</p></details>
+<details class="ask"><summary>L10 থেকে: একটা call-এর <code>usage</code>-এ এল <code>input_tokens</code> ৬০, <code>cache_creation_input_tokens</code> ০, <code>cache_read_input_tokens</code> ৩০,০০০। মোট input কত, আর পুরো দামে গেছে কত token?</summary><p>মোট ৩০,০৬০ token। পুরো দামে গেছে শুধু ৬০। বাকি ৩০,০০০ cache থেকে পড়া, অনেক কম দামে। আজকের calculator এই তিন ঘরের উপরেই দাঁড়িয়ে।</p></details>
+</section>
+
+<section>
+<h2>খরচের পুরো হিসাব: input, output আর cache</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার দোকানের order-প্রশ্নের bot দিনে ৪,০০০ call করে। প্রতি call-এ একই ৩,০০০ token-এর নিয়ম যায়, তাই caching চালু করলেন। পরে usage দেখে বুঝলেন, মাত্র ২০% call cache থেকে পড়ছে। Bill কি কমল, একই রইল, নাকি বাড়ল?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="কমল, একই, নাকি বাড়ল? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>একটু বাড়ল। Cache-এ লেখার দাম সাধারণ input-এর চেয়ে বেশি (L10)। ৮০% call প্রতি বার নতুন করে লিখলে সেই বাড়তি দাম ২০% hit-এর লাভকে খেয়ে ফেলে। নিচের calculator-এ hit ২০% করে দেখুন: দিনের $১৫.৮০ হয়ে যায় $১৬.০৪। Caching চালু করাটা যথেষ্ট নয়; কত শতাংশ call hit পায়, সেটাই আসল সংখ্যা।</p></details>
+</div>
+<p>L07-এ এক call-এর খরচ বের করেছেন দুই রকম token দিয়ে: input আর output। L10-এ input-এর ভেতরে আরও দুই রকম পেয়েছেন: cache-এ লেখা আর cache থেকে পড়া। Production-এর bill এই চার রকম token-এর যোগফল, প্রতিটার দর আলাদা। Call যখন হাজার হাজার, তখন একটা নতুন সংখ্যা bill ঠিক করে: <strong>hit rate</strong>। মানে, যত call-এ একই শুরু যায়, তার কত শতাংশ সেটা cache থেকে পড়তে পারে।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>মোবাইলের মাসের bill ভাবুন: কথা, data আর SMS আলাদা দরে। কোন ভাগটা বড় তা না দেখে খরচ কমাতে গেলে ভুল জায়গায় হাত পড়ে। আর caching অনেকটা বাসের মাসিক pass-এর মতো: রোজ চড়লে লাভ, মাসে তিন দিন চড়লে টিকিট কাটাই সস্তা ছিল।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">পুরো bill-এর calculator। যেকোনো সংখ্যা বদলে দেখুন।</p>
+<div class="sheet-wrap"><table class="sheet calc"><tbody>
+<tr><th><label for="bc-req">দিনে request</label></th><td><input class="field" type="number" id="bc-req" min="0" step="500" value="4000"> টা</td></tr>
+<tr><th><label for="bc-same">প্রতি request-এ একই শুরু</label></th><td><input class="field" type="number" id="bc-same" min="0" step="500" value="3000"> token</td></tr>
+<tr><th><label for="bc-new">প্রতি request-এ নতুন অংশ</label></th><td><input class="field" type="number" id="bc-new" min="0" step="50" value="200"> token</td></tr>
+<tr><th><label for="bc-out">প্রতি request-এ output</label></th><td><input class="field" type="number" id="bc-out" min="0" step="50" value="150"> token</td></tr>
+<tr><th><label for="bc-pin">Input-এর দর</label></th><td><input class="field" type="number" id="bc-pin" min="0" step="0.05" value="1"> $&nbsp;/&nbsp;১০&nbsp;লাখ&nbsp;token</td></tr>
+<tr><th><label for="bc-pout">Output-এর দর</label></th><td><input class="field" type="number" id="bc-pout" min="0" step="0.05" value="5"> $&nbsp;/&nbsp;১০&nbsp;লাখ&nbsp;token</td></tr>
+<tr><th><label for="bc-write">Cache-এ লেখার গুণক (× input-এর দর)</label></th><td><input class="field" type="number" id="bc-write" min="0" step="0.05" value="1.25"> গুণ</td></tr>
+<tr><th><label for="bc-read">Cache থেকে পড়ার গুণক (× input-এর দর)</label></th><td><input class="field" type="number" id="bc-read" min="0" step="0.005" value="0.1"> গুণ</td></tr>
+<tr><th><label for="bc-batch">Batch-এর ছাড়</label></th><td><input class="field" type="number" id="bc-batch" min="0" max="100" step="5" value="50"> %</td></tr>
+</tbody></table></div>
+<label class="control"><span>Cache hit</span><input type="range" id="bc-hit" min="0" max="100" step="5" value="90"><output id="bc-hit-out">৯০%</output></label>
+<p class="track-label">দিনের খরচ, চার ভাবে চালালে</p>
+<ul class="hbars" id="bc-bars">
+<li><span class="hbar-label">সাধারণ call</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 100"></span></span><span class="hbar-value">$১৫.৮০</span></li>
+<li><span class="hbar-label">Caching সহ</span><span class="hbar-track"><span class="hbar-fill" style="--v: 40.4"></span></span><span class="hbar-value">$৬.৩৮</span></li>
+<li><span class="hbar-label">Batch-এ</span><span class="hbar-track"><span class="hbar-fill hbar-fill--muted" style="--v: 50"></span></span><span class="hbar-value">$৭.৯০</span></li>
+<li><span class="hbar-label">Batch আর caching</span><span class="hbar-track"><span class="hbar-fill hbar-fill--done" style="--v: 20.2"></span></span><span class="hbar-value">$৩.১৯</span></li>
+</ul>
+<p class="track-label">Caching চালু থাকলে এক request-এর টাকা কোথায় যায়। বাঁ থেকে: একই শুরু, নতুন অংশ, output।</p>
+<div class="meter" id="bc-split"><span class="meter-seg meter-seg--accent" style="--v: 40">৪০%</span><span class="meter-seg" style="--v: 13">১৩%</span><span class="meter-seg meter-seg--done" style="--v: 47">৪৭%</span></div>
+<div class="out" aria-live="polite"><p class="out-label">হিসাব</p><p id="bc-say">দিনে ৪,০০০ request। সাধারণ call-এ $১৫.৮০, ৯০% hit-এ $৬.৩৮: ৬০% কম। মাসে (৩০ দিন) $৪৭৪.০০ বনাম $১৯১.৪০। Caching-এর পর bill-এর ৪৭% output।</p></div>
+<p class="sim-note">দুই দর (১০ লাখ token-এ $১ আর $৫) উদাহরণ, কোনো model-এর আজকের দর নয়। দুই গুণক আর batch-এর ৫০% ছাড় এই lesson লেখার দিন (ডিসেম্বর ২০২৬) Anthropic-এর <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing পাতায়</a> ছিল; কিছু নতুন model-এ পড়ার গুণক আরও কম। Request আর token-এর সংখ্যা ধরে নেওয়া। নিজের model-এর আজকের দর বসান; নিজের আসল token আর hit rate পাবেন lab-এ।</p>
+<figcaption>Hit ২০%-এ নামান: caching-এর bar সাধারণ call-কে ছাড়িয়ে যায়। Batch-এর ভেতরে cache hit নিশ্চিত নয়, তাই শেষ bar-টা সবচেয়ে ভালো অবস্থার হিসাব।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Calculator-এর শুরুর সংখ্যা হাতে মেলান, সব কিছু input token-এর দরে গুনে। একই শুরু ৩,০০০ token। ৯০% call সেটা cache থেকে পড়ে (০.১ গুণ দামে), বাকি ১০% নতুন করে লেখে (১.২৫ গুণ দামে)। গড়ে দাম পড়ে ৩,০০০ × (০.৯ × ০.১ + ০.১ × ১.২৫) = ৬৪৫ token-এর সমান। সাথে নতুন অংশের ২০০, আর output-এর ১৫০ × ৫ = ৭৫০। মোট ১,৫৯৫, যেখানে caching ছাড়া লাগত ৩,৯৫০। আর এখন bill-এর প্রায় অর্ধেক output। তাই পরের লাভ আসবে উত্তর ছোট করলে, input আরও কাটলে নয়।</p>
+<p>Hit rate ঠিক হয় চারটা জিনিসে:</p>
+<ul>
+<li><strong>শুরুটা হুবহু এক থাকে কি না।</strong> নিয়ম আর তালিকা আগে, প্রশ্ন আর order-এর তথ্য শেষে (L10)।</li>
+<li><strong>Call-গুলোর মাঝের ফাঁক।</strong> Default cache ৫ মিনিট থাকে, আর প্রতিটা hit-এ সেই ৫ মিনিট নতুন করে শুরু হয়। রাতে প্রশ্ন কমে ফাঁক ৫ মিনিট পেরোলে প্রায় প্রতিটা call miss। ফাঁক ৫ থেকে ৬০ মিনিটের মধ্যে হলে ১ ঘণ্টার cache ভাবুন; তার লেখার দাম আরও বেশি, ২ গুণ।</li>
+<li><strong>একসাথে ছোড়া call।</strong> প্রথম call-এর উত্তর আসা শুরু না হলে cache পড়া যায় না। ১০০টা call একই মুহূর্তে পাঠালে ১০০টাই লেখার দাম দেয়। আগে একটা পাঠান, উত্তর শুরু হলে বাকিগুলো ছাড়ুন।</li>
+<li><strong>Prompt-এর বদল।</strong> নিয়মের এক লাইন বদলালে পুরনো cache আর মেলে না। এটা স্বাভাবিক; শুধু জেনে রাখুন, বদলের পর প্রথম call-গুলো miss হবে।</li>
+</ul>
+<p>Hit rate আন্দাজের জিনিস নয়। প্রতিটা response-এর <code>usage</code> থেকে মাপুন: <code>cache_read_input_tokens</code> শূন্যের বেশি মানে ওই call hit পেয়েছে।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Brief-এ তিনটা লাইন রাখুন। প্রতিটা call-এর usage-এর চার ঘর (input, cache-এ লেখা, cache থেকে পড়া, output) log হবে। দিনে একবার hit rate আর মোট খরচ বের হবে। দাম থাকবে config-এ, উৎস আর তারিখ সহ (L07)। Claude Code-এর লেখা code-এ দুটো জিনিস খুঁজুন: system prompt-এর শুরুতে সময়, তারিখ বা customer-এর নাম বসানো, আর সব call একসাথে ছুড়ে দেওয়া। দুই ক্ষেত্রেই caching চালু থাকে অথচ hit আসে না, আর কোনো error-ও আসে না।</p>
+</div>
+</section>
+
+<section>
+<h2>Batch API: কেউ অপেক্ষা না করলে অর্ধেক দাম</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একটা কারখানার তিন line-এর supervisor রাত ১০টায় দিনের production report জমা দেন। ম্যানেজার সারাংশ পড়েন সকাল ৮টায়। রাতে ৩০০টা report-এর সারাংশ বানাতে হবে। এগুলো একটা একটা করে সাধারণ call-এ পাঠানোর চেয়ে সস্তা কোনো পথ থাকতে পারে কি? থাকলে তার বদলে কী ছাড়তে হবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="সস্তা পথ আছে? বদলে কী ছাড়তে হবে?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>আছে: batch। দাম অর্ধেক। বদলে ছাড়তে হয় "এখনই উত্তর": ফল আসে পরে, সাধারণত এক ঘণ্টার মধ্যে, কখনো আরও দেরিতে। মাঝের দশ ঘণ্টায় কেউ অপেক্ষা করছে না, তাই এখানে ছাড়ার মতো কিছু নেই।</p></details>
+</div>
+<p><strong>Batch API</strong> (docs-এ নাম Message Batches API) মানে: অনেকগুলো request একসাথে জমা দেওয়া, আর উত্তর পরে নেওয়া। আপনি অপেক্ষা করতে রাজি, তাই input আর output দুটোতেই ৫০% ছাড়। <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Docs</a> অনুযায়ী (ডিসেম্বর ২০২৬) বেশির ভাগ batch এক ঘণ্টার মধ্যে শেষ হয়। ২৪ ঘণ্টায় শেষ না হলে বাকি request-গুলোর মেয়াদ ফুরিয়ে যায়, আর সেগুলোর দাম লাগে না। এক batch-এ সর্বোচ্চ ১ লাখ request বা ২৫৬ MB, আর ফল থাকে ২৯ দিন।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ছাপাখানায় দাঁড়িয়ে থেকে এখনই ১০ কপি নিলে পুরো দর। ৫,০০০ কপির order রাতে দিয়ে সকালে নিলে দর কম, কারণ ছাপাখানা নিজের সুবিধার সময়ে ছাপে। দুই ক্ষেত্রেই ছাপার মান এক। বদলায় শুধু কখন হাতে পাবেন।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা batch-এর চার ধাপ, আর কোন কাজ কোন পথে যায়</p>
+<ol class="flow">
+<li>১. তালিকা বানান<span class="flow-who">প্রতিটা request-এর নিজের <code>custom_id</code>, যেমন <code>report-0412</code>।</span></li>
+<li>২. জমা দিন<span class="flow-who">ফেরত আসে একটা batch id। উত্তর এখনো নেই।</span></li>
+<li>৩. খোঁজ নিন<span class="flow-who">মিনিটে একবার। অবস্থা <code>in_progress</code> থেকে <code>ended</code> হয়।</span></li>
+<li>৪. ফল মেলান<span class="flow-who"><code>custom_id</code> ধরে। ক্রম বদলাতে পারে, আর প্রতিটার নিজের ফল।</span></li>
+</ol>
+<p class="track-label">একটা কাজ বাছুন</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="l18-job" id="job-order" checked><label for="job-order">"আমার order কোথায়?"</label>
+<div class="picker-panel"><p><strong>সাধারণ call, stream সহ।</strong> Customer chat-এ বসে আছে। এক ঘণ্টা পরের উত্তর তার কাছে কোনো উত্তরই নয়।</p></div>
+<input type="radio" name="l18-job" id="job-report"><label for="job-report">রাতের ৩০০ report</label>
+<div class="picker-panel"><p><strong>Batch।</strong> Report জমা পড়ে রাত ১০টায়, সারাংশ লাগে সকাল ৮টায়। মাঝের সময়ে কেউ অপেক্ষা করছে না।</p><p>একটা ধাপ রাখুন: সকাল ৭টায় কোন report-এর ফল আসেনি বা ব্যর্থ হয়েছে, তা দেখা।</p></div>
+<input type="radio" name="l18-job" id="job-old"><label for="job-old">৮০০ পুরনো quotation</label>
+<div class="picker-panel"><p><strong>Batch।</strong> Workshop-এর পুরনো quotation থেকে পণ্য, মাপ আর দাম তুলে ছকে বসানো। একবারের কাজ, কাল পেলেও চলে।</p></div>
+<input type="radio" name="l18-job" id="job-counter"><label for="job-counter">Counter-এর quotation</label>
+<div class="picker-panel"><p><strong>সাধারণ call।</strong> Customer counter-এ দাঁড়িয়ে। খসড়া চাই আধ মিনিটের মধ্যে।</p></div>
+<input type="radio" name="l18-job" id="job-desc"><label for="job-desc">২০,০০০ পণ্যের বর্ণনা</label>
+<div class="picker-panel"><p><strong>Batch, সাথে caching।</strong> সব request-এ একই লম্বা নির্দেশ যায়, তাই সেটা cache করুন। Batch চলতে ৫ মিনিটের বেশি লাগতে পারে, তাই docs এখানে ১ ঘণ্টার cache নিতে বলে। Batch-এর ভেতরে hit নিশ্চিত নয়; যা মেলে তা বাড়তি লাভ।</p></div>
+</div>
+<figcaption>পাঁচটা কাজের তিনটায় কেউ অপেক্ষা করছে না। ওই তিনটা সাধারণ call-এ চালালে কাজ হবে ঠিকই, কিন্তু দ্বিগুণ দামে।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>সিদ্ধান্তের প্রশ্ন একটাই: <strong>এই উত্তরের জন্য এই মুহূর্তে কেউ কি অপেক্ষা করছে?</strong> করলে সাধারণ call। না করলে, আর ফল কয়েক ঘণ্টা পরে পেলেও চললে, batch। Batch-এর তিনটা স্বভাব জেনে রাখুন। এক, stream হয় না। দুই, ফল যে ক্রমে পাঠিয়েছেন সে ক্রমে না-ও আসতে পারে, তাই <code>custom_id</code> ছাড়া মেলানোর উপায় নেই। তিন, প্রতিটা request-এর ফল আলাদা: <code>succeeded</code>, <code>errored</code>, <code>canceled</code> বা <code>expired</code>। তাই "batch শেষ" মানে "সব সফল" নয়। ৩০০টার ২৯৬টা সফল হলে বাকি ৪টা খুঁজে আবার পাঠানোর দায়িত্ব আপনার code-এর।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Brief-এ লিখুন কাজটার জন্য কেউ অপেক্ষা করছে কি না, আর ফল কখন লাগবে। না লিখলে Claude Code সাধারণত একটা loop-এ একটার পর একটা call বসায়: কাজ হয়, কিন্তু পুরো দামে। Batch-এর code-এ চারটা জিনিস দেখুন। ফল <code>custom_id</code> ধরে মেলানো হচ্ছে, ক্রম ধরে নয়। চার রকম ফলই সামলানো হচ্ছে। অবস্থা জানতে সেকেন্ডে সেকেন্ডে নয়, মিনিটে একবার খোঁজ নেওয়া হচ্ছে। আর batch id কোথাও লেখা থাকছে, যাতে script বন্ধ হয়ে গেলেও পরে ফল নামানো যায়।</p>
+</div>
+</section>
+
+<section>
+<h2>সময় কোথায় যায়: প্রথম token বনাম পুরো উত্তর</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>একই model-এ দুটো call। (ক) input ৩০০ token, output ৬০০ token। (খ) input ৬,০০০ token, output ৬০ token। কোনটা আগে শেষ হবে বলে মনে হয়, আর কেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="(ক) নাকি (খ)? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>সাধারণত (খ), যদিও তার input ২০ গুণ বড়। Model input পড়ে একবারে আর দ্রুত। কিন্তু output লেখে একটা একটা token করে (L06), তাই লম্বা উত্তরে সময়ের বড় ভাগ যায় লেখায়। নিজের model-এ সত্যিই তা-ই হয় কি না, lab-এ মেপে দেখবেন।</p></details>
+</div>
+<p>একটা request-এর সময়কে দুটো সংখ্যায় মাপা হয়। <strong>প্রথম token পর্যন্ত সময়</strong> (time to first token, ছোট করে TTFT): request পাঠানো থেকে উত্তরের প্রথম টুকরো আসা পর্যন্ত। <strong>মোট সময়</strong>: শেষ token আসা পর্যন্ত। মাঝে আরেকটা সময় আছে, যেটা user টের পায়: <strong>প্রথম লেখা দেখা পর্যন্ত সময়</strong>। Model আগে ভাবলে (L16) প্রথম token হয় ভাবনার, আর লেখা আসে তার পরে। L14-এর lab-এর ছকে দেখেছেন এই প্রথম লেখার সময় আর মোট সময়; আজ তিনটাই আলাদা করে দেখবেন।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>একটা packing line ভাবুন। কাঁচামাল line-এ তোলা হয় এক ধাক্কায়, কিন্তু প্যাকেট বের হয় একটা একটা করে। প্রথম প্যাকেট কখন বের হল আর শেষ প্যাকেট কখন, দুটো আলাদা প্রশ্ন। Order যত বড়, শেষ প্যাকেট তত দেরিতে, কাঁচামাল তুলতে যত কম সময়ই লাগুক।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা request-এর সময়ের timeline। তিনটা জিনিস নেড়ে দেখুন।</p>
+<label class="control"><span>Output token</span><input type="range" id="tl-out" min="20" max="800" step="20" value="160"><output id="tl-out-out">১৬০</output></label>
+<label class="control"><span>একই শুরুর মাপ (token)</span><input type="range" id="tl-same" min="1000" max="40000" step="1000" value="3000"><output id="tl-same-out">৩,০০০</output></label>
+<label class="control"><span>উত্তরের আগে model কতটা ভাবে</span><select id="tl-think"><option value="0">ভাবে না</option><option value="120" selected>অল্প ভাবে</option><option value="600">অনেক ভাবে</option></select></label>
+<label class="check"><input type="checkbox" id="tl-cache"> একই শুরুটা cache থেকে পড়া হচ্ছে</label>
+<p class="track-label">Server-এর দিকে: অপেক্ষা, input পড়া, ভাবা, লেখা</p>
+<div class="meter" id="tl-server"><span class="meter-seg meter-seg--empty" style="--v: 0.5">অপেক্ষা</span><span class="meter-seg" style="--v: 0.192">পড়া</span><span class="meter-seg meter-seg--accent" style="--v: 1.5">ভাবা</span><span class="meter-seg meter-seg--done" style="--v: 2">লেখা</span></div>
+<p class="track-label">User-এর পর্দা, stream চালু</p>
+<div class="meter" id="tl-stream"><span class="meter-seg meter-seg--empty" style="--v: 2.192">ফাঁকা পর্দা</span><span class="meter-seg meter-seg--done" style="--v: 2">লেখা আসছে</span></div>
+<p class="track-label">User-এর পর্দা, stream বন্ধ</p>
+<div class="meter"><span class="meter-seg meter-seg--empty" style="--v: 96">ফাঁকা পর্দা</span><span class="meter-seg meter-seg--done" style="--v: 4">✓</span></div>
+<div class="out" aria-live="polite"><p class="out-label">তিনটা সময়</p><p id="tl-say">প্রথম token: ০.৭ সেকেন্ড। প্রথম লেখা: ২.২ সেকেন্ড। পুরো উত্তর: ৪.২ সেকেন্ড। মোট সময়ের ৪৮% গেছে লেখায়, ৩৬% ভাবায়।</p></div>
+<p class="sim-note">গতির সব সংখ্যা বোঝানোর জন্য বানানো, কোনো model থেকে মাপা নয়: সেকেন্ডে ৮০ token লেখা, অপেক্ষা ০.৫ সেকেন্ড, আর প্রতি ১,০০০ token পড়তে ০.০৬ সেকেন্ড (cache থেকে হলে তার দশ ভাগের এক ভাগ)। নতুন অংশ ধরা ২০০ token। আসল model-এর সংখ্যা মাপবেন lab-এ।</p>
+<figcaption>তিনটা দাগ একই মাপে আঁকা: পুরো চওড়াটা মোট সময়। প্রথম token আসে "পড়া" শেষ হলে, প্রথম লেখা আসে "ভাবা" শেষ হলে। Stream বন্ধ থাকলে user শেষ মুহূর্ত পর্যন্ত কিছুই দেখে না।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ: তিনটা পরীক্ষা</p>
+<ol>
+<li>Output ১৬০ থেকে ৬৪০ করুন। প্রথম token একই থাকে, কিন্তু মোট সময় ৪.২ থেকে হয় ১০.২ সেকেন্ড। মোট সময়ের সবচেয়ে বড় চাবি উত্তরের দৈর্ঘ্য।</li>
+<li>Output ফিরিয়ে এনে শুরুর মাপ ৩০,০০০ করুন: প্রথম token ০.৭ থেকে হয় ২.৩ সেকেন্ড। এবার cache-এর ঘরে টিক দিন: আবার ০.৭। ৩,০০০ token-এ ফিরে একই টিক দিলে লাভ মাত্র ০.২ সেকেন্ড। ছোট prompt-এ caching খরচ কমায়, সময় তেমন নয়।</li>
+<li>ভাবা "অনেক" করুন। Stream চালু থাকলেও পর্দা ৮ সেকেন্ডের বেশি ফাঁকা। তাই সহজ কাজে কম effort (model কতটা ভাববে তার setting, L16) গতিরও চাবি।</li>
+</ol>
+<p>মোট সময় কমানোর পথ তাহলে চারটা: উত্তর ছোট চাওয়া, কাজ বুঝে কম effort, ছোট model (L13), আর বড় একই শুরু cache করা। Stream এই তালিকায় নেই: ওটা মোট সময় কমায় না, অপেক্ষাটা সহনীয় করে। আর একটা call মেপে সিদ্ধান্ত নেবেন না। কয়েক ডজন call-এর মাঝের মান (median) আর সবচেয়ে ধীর কয়েকটা দেখুন, কারণ user মনে রাখে ধীর call-টাই।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>গতির অভিযোগ এলে Claude Code-কে আগে মাপতে বলুন, বদলাতে নয়: প্রতি call-এ প্রথম token পর্যন্ত সময়, মোট সময়, input আর output token, সব এক ছকে। কোন ভাগটা বড় তা দেখে একটা জিনিস বদলান। আগে আর পরের মাপ নিন একই input-এ, একই দফায়, কারণ server-এর গতি ঘণ্টায় ঘণ্টায় বদলায়। না মেপে Claude Code প্রায়ই সবচেয়ে চেনা সমাধানটা বসায়, যেমন "streaming চালু করলাম", অথচ সমস্যা হয়তো ৬০০ token-এর উত্তরে।</p>
+</div>
+</section>
+
+<section>
+<h2>Rate limit, retry আর backoff</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>আপনার script একসাথে ২০০টা call ছুড়ল। ৩০টা ফিরল <code>429</code> নিয়ে। তিনটা পথ: (ক) ৩০টাই সাথে সাথে আবার পাঠানো; (খ) ১ সেকেন্ড থেমে ৩০টাই একসাথে আবার পাঠানো; (গ) প্রতিটা একটু থেমে পাঠানো, আর আবার ব্যর্থ হলে থামার সময় বাড়ানো। কোনটা ঠিক, কেন?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="(ক), (খ) নাকি (গ)? কেন?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>(গ)। (ক) আর (খ)-তে ৩০টা call আবার একই মুহূর্তে পৌঁছায় আর আবার ধাক্কা খায়। থামার সময় বাড়ালে চাপ ছড়িয়ে যায়। আরও ভালো: response নিজেই যদি বলে কত সেকেন্ড পরে আসতে (<code>retry-after</code>), ঠিক ততক্ষণ থামা। সুখবর, এই কাজটা SDK নিজেই করে।</p></details>
+</div>
+<p><strong>Rate limit</strong> হলো এক মিনিটে আপনি কতটা ব্যবহার করতে পারবেন তার সীমা। Claude API তিনটা জিনিস মাপে: মিনিটে request (RPM), মিনিটে input token (ITPM) আর মিনিটে output token (OTPM)। যেকোনো একটা পেরোলে <code>429</code> আসে (L02)। সীমা কত, তা ঠিক হয় আপনার হিসাবের tier দিয়ে (ব্যবহারের ইতিহাস অনুযায়ী ধাপ), আর model ভেদে আলাদা। নিজের সীমা দেখা যায় Console-এর Rate limits পাতায়। <a href="https://platform.claude.com/docs/en/api/rate-limits">Docs</a> থেকে তিনটা কথা জেনে রাখুন:</p>
+<ul>
+<li>সীমা মিনিটের, কিন্তু মাপা হয় আরও ছোট সময়ে। মিনিটে ৬০ request মানে সেকেন্ডে ১টা ধরা হতে পারে। তাই এক সেকেন্ডে ৩০টা ছুড়লে ধাক্কা খাবেন, যদিও মিনিটের হিসাবে সীমার নিচে।</li>
+<li>ব্যবহার হঠাৎ লাফ দিলেও <code>429</code> আসে, সীমার নিচে থেকেও। বড় কাজ কম গতিতে শুরু করে সমান তালে পাঠান।</li>
+<li>Cache থেকে পড়া token ITPM-এ গোনা হয় না। মানে caching শুধু bill কমায় না, একই সীমায় বেশি কাজও করতে দেয়।</li>
+</ul>
+<p>ব্যর্থ call আবার পাঠানোকে বলে <strong>retry</strong>। প্রতি ব্যর্থতায় থামার সময় বাড়ানোকে বলে <strong>backoff</strong>; সাধারণত সময়টা দ্বিগুণ হতে থাকে, সাথে একটু এলোমেলো সময় মেশে, যাতে সব call ঠিক একই মুহূর্তে না ফেরে। এটা আপনাকে লিখতে হয় না। SDK default-এ ২ বার আবার চেষ্টা করে, মানে মোট ৩ বার। Response-এ <code>retry-after</code> থাকলে ঠিক ততক্ষণ থামে; না থাকলে ০.৫ সেকেন্ড থেকে শুরু করে ৮ সেকেন্ড পর্যন্ত বাড়ে। সংখ্যাটা বদলায় SDK-র <code>max_retries</code> দিয়ে (<a href="https://platform.claude.com/docs/en/api/errors">docs</a>)।</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>ছাদের পানির ট্যাংকে সরু পাইপ দিয়ে সারাক্ষণ পানি আসে। বালতি বালতি তুললে ট্যাংক খালি হয়, একটু থামলে আবার ভরে। Rate limit সেই ট্যাংক। আর backoff হলো ব্যস্ত ফোন নম্বরে ভদ্র লোকের মতো ফোন করা: line ব্যস্ত পেলে সাথে সাথে redial নয়, একটু পরে; আবার ব্যস্ত পেলে আরও পরে।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">একটা request, তার ব্যর্থ চেষ্টা আর মাঝের থামা</p>
+<label class="control"><span>Error-এর ধরন</span><select id="rt-kind"><option value="529" selected>529: server-এ চাপ, retry-after নেই</option><option value="429">429: rate limit, সাথে retry-after ৩ সেকেন্ড</option><option value="400">400: request-এ ভুল</option></select></label>
+<label class="control"><span>পরপর কয় বার ব্যর্থ হবে</span><input type="range" id="rt-fails" min="0" max="5" step="1" value="2"><output id="rt-fails-out">২</output></label>
+<label class="control"><span><code>max_retries</code></span><input type="range" id="rt-max" min="0" max="5" step="1" value="2"><output id="rt-max-out">২</output></label>
+<p class="track-label">সময়ের দাগ: ✗ ব্যর্থ চেষ্টা, ফাঁকা ঘর থামা, ✓ সফল চেষ্টা</p>
+<div class="meter" id="rt-line"><span class="meter-seg meter-seg--bad" style="--v: 0.3">✗</span><span class="meter-seg meter-seg--empty" style="--v: 0.5">০.৫ সে</span><span class="meter-seg meter-seg--bad" style="--v: 0.3">✗</span><span class="meter-seg meter-seg--empty" style="--v: 1">১ সে</span><span class="meter-seg meter-seg--done" style="--v: 1.5">✓</span></div>
+<div class="out" aria-live="polite"><p class="out-label">কী হল</p><p id="rt-say">৩ বার চেষ্টা। মাঝের থামা: ০.৫ সে, ১ সে। শেষ চেষ্টায় সফল, মোট ৩.৬ সেকেন্ডে। আপনার code কোনো error দেখেনি, শুধু উত্তরটা দেরিতে পেয়েছে।</p></div>
+<p class="sim-note">নিয়মটা SDK-র, docs থেকে নেওয়া: কোন error-এ আবার চেষ্টা, <code>retry-after</code> মানা, আর ০.৫ থেকে ৮ সেকেন্ডের backoff। মাঝের ধাপগুলো এখানে দ্বিগুণ করে ধরা। চেষ্টার দৈর্ঘ্য (ব্যর্থ ০.৩, সফল ১.৫ সেকেন্ড) আর retry-after-এর ৩ সেকেন্ড বানানো। আসল থামা মাপবেন lab-এ।</p>
+<figcaption>তিনটা পরীক্ষা করুন। ব্যর্থতা ৩ করুন: SDK হাল ছাড়ে, error আপনার code-এ পৌঁছায়। এবার ব্যর্থতা আর <code>max_retries</code> দুটোই ৫ করুন: থামা দ্বিগুণ হতে হতে ৮ সেকেন্ডে পৌঁছায় (docs অনুযায়ী এটাই সর্বোচ্চ), আর উত্তর আসতে লাগে ১৮ সেকেন্ডের বেশি। শেষে ধরন 400 করুন: একবারই চেষ্টা হয়।</figcaption>
+</figure>
+<figure class="visual">
+<p class="visual-title">কোন error-এ কে কী করে</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>যা ঘটল</th><th>SDK নিজে আবার চেষ্টা করে?</th><th>আপনার কাজ</th></tr></thead>
+<tbody>
+<tr><th><code>429</code>, rate limit</th><td>হ্যাঁ, <code>retry-after</code> মেনে</td><td>বারবার এলে একসাথে কম call চালান, সমান তালে পাঠান।</td></tr>
+<tr><th><code>429</code>, tier-এর মাসিক খরচের সীমা</th><td>করে, কিন্তু লাভ হয় না</td><td>এতে <code>retry-after</code> থাকে না। Error-এর code দেখে আলাদা করুন; উঁচু tier চান, নয়তো নতুন মাসের অপেক্ষা।</td></tr>
+<tr><th><code>500</code>, <code>529</code></th><td>হ্যাঁ, backoff দিয়ে</td><td>তারপরও এলে fallback, নয়তো পরে চালানোর সারি।</td></tr>
+<tr><th>Timeout, বা connection ছিঁড়ে যাওয়া</th><td>হ্যাঁ</td><td>কতক্ষণ অপেক্ষা করবেন, সেই সীমা নিজে ঠিক করুন।</td></tr>
+<tr><th><code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>413</code></th><td>না</td><td>Request বা key ঠিক করুন। আবার পাঠালে একই ফল।</td></tr>
+<tr><th>Stream-এর মাঝখানে error</th><td>না</td><td>নিজে ধরুন, আধা উত্তর ফেলে দিন, তারপর আবার চান।</td></tr>
+</tbody></table></div>
+<figcaption>ছকটা Claude API-র errors আর rate limits পাতা থেকে নেওয়া (ডিসেম্বর ২০২৬)। Server চাইলে একটা header দিয়ে SDK-কে আলাদা করে বলে দিতে পারে আবার চেষ্টা করবে কি না; SDK তখন সেটাই মানে।</figcaption>
+</figure>
+<p>বাকি থাকে <strong>timeout</strong>: আপনার code একটা উত্তরের জন্য কতক্ষণ অপেক্ষা করবে তার সীমা। Python SDK-তে stream ছাড়া request-এর default ১০ মিনিট, আর timeout-ও retry হয় (<a href="https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python">SDK-র docs</a>, ডিসেম্বর ২০২৬)। তাই default রেখে দিলে একটা আটকে থাকা call তিন চেষ্টায় ৩০ মিনিট পর্যন্ত টানতে পারে। Stream-এর হিসাব আলাদা: শুরু হওয়ার পর ৫ মিনিট কিছু না এলে SDK থেমে error দেয়। Customer অপেক্ষা করলে সীমাটা নিজে বসান, যেমন ২০–৩০ সেকেন্ড। লম্বা উত্তরে stream করুন, নইলে request সময়সীমা পেরোতে পারে (L14)।</p>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>ধরুন কারখানার script রাত ১১টায় ৩০০টা report একসাথে ছুড়ল। ৪০টা <code>429</code> পেল। SDK প্রতিটাকে একটু থেমে আবার পাঠাল; ৩৮টা দ্বিতীয় চেষ্টায় হল, ২টা তিন বারেও হল না, আর script মাঝপথে ভেঙে পড়ল। ঠিক করতে দুটো বদল লাগল। একসাথে চলা call (concurrency) বাঁধা হল ৫টায়, ফলে <code>429</code> প্রায় শূন্য। আর যে call তিন বারেও হয় না, সেটা script ভাঙে না: "পরে চালাও" তালিকায় যায়, বাকিরা চলতে থাকে। নিজের retry loop লেখা হয়নি, একটাও না।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>L02-তে বলা ছিল, SDK-র উপরে নিজের retry loop বাড়তি। এখন কারণটা গুনে দেখুন: SDK-র ৩ চেষ্টার বাইরে আরেকটা ৩ বারের loop মানে একটা request-এ ৯ বার ধাক্কা, ঠিক যখন server চাপে আছে। Diff-এ খুঁজুন: API call ঘিরে <code>for</code> বা <code>while</code>, সাথে <code>sleep</code>; সব error এক <code>except</code>-এ ধরা; আর <code>400</code>-ও retry হচ্ছে কি না। Brief-এ লিখুন: "Retry করবে SDK, <code>max_retries</code> দিয়ে। একসাথে সর্বোচ্চ ৫টা call চলবে। SDK হাল ছাড়লে call-টা ব্যর্থ-তালিকায় যাবে, script থামবে না।"</p>
+</div>
+</section>
+
+<section>
+<h2>Model fallback: মূল model না পারলে</h2>
+<div class="block block--predict"><p class="block-label">আগে অনুমান করুন</p>
+<p>ব্যস্ত দিনে আপনার মূল model তিন চেষ্টার পরও <code>529</code> দিচ্ছে। Customer অপেক্ষা করছে। আপনি ঠিক করলেন, তখন call যাবে অন্য একটা model-এ। এই সিদ্ধান্তের জন্য আগে থেকে কোন দুটো কাজ করে না রাখলে দরকারের দিন বিপদ হবে?</p>
+<input class="predict-input" type="text" aria-label="আপনার অনুমান" placeholder="আগে থেকে কোন দুটো কাজ?">
+<details class="reveal"><summary>উত্তর মিলিয়ে দেখুন</summary><p>এক, বিকল্প model-এ আপনার prompt আগে পরীক্ষা করা: সে একই কাজ চলনসই মানে পারে কি না (L13-এর ২০টা উদাহরণ)। দুই, কোন উত্তর কোন model দিল তা log-এ লেখা। না লিখলে পরে খারাপ উত্তরের কারণ খুঁজে পাবেন না, আর জানবেনও না fallback দিনে কত বার চালু হচ্ছে।</p></details>
+</div>
+<p><strong>Fallback</strong> মানে বিকল্প পথ: মূল model উত্তর দিতে না পারলে আপনার code একই কাজ আরেকটা model-কে দেয়। এটা কাজে লাগে, কারণ বেশির ভাগ model-এর rate limit আলাদা, আর এক model-এ চাপ থাকলে আরেকটায় না-ও থাকতে পারে। এই fallback API নিজে থেকে করে না, লিখতে হয় আপনার code-এ। (API-তে <code>fallbacks</code> নামে একটা beta parameter আছে, কিন্তু সেটা অন্য কাজের: কিছু model কোনো request নিতে অস্বীকার করলে সেটা অন্য model-এ পাঠায়। Rate limit বা চাপের error-এ সেটা কিছুই করে না।)</p>
+<div class="block"><p class="block-label">সহজ উপমা</p>
+<p>কারখানার generator। বিদ্যুৎ গেলে generator চালু হয়, line থামে না। কিন্তু সেটা কাজের হয় তিন শর্তে: আগে চালিয়ে দেখা আছে, তেল ভরা আছে, আর কখন কতক্ষণ চলল তা খাতায় লেখা হয়। যে generator কেউ কখনো চালিয়ে দেখেনি, সে দরকারের দিন চালু হয় না।</p>
+</div>
+<figure class="visual">
+<p class="visual-title">ভরসার চার ধাপ, আর শেষ ধাপ কাজ ভেদে আলাদা</p>
+<ol class="flow">
+<li>১. মূল model-এ call<span class="flow-who">নিজের সময়সীমা সহ।</span></li>
+<li>২. SDK-র retry<span class="flow-who">নিজে থেকে, থেমে থেমে।</span></li>
+<li class="flow-mine">৩. Fallback model<span class="flow-who">আপনার code। একবার চেষ্টা।</span></li>
+<li class="flow-mine">৪. শেষ আশ্রয়<span class="flow-who">সারি, বা মানুষ। আপনার সিদ্ধান্ত।</span></li>
+</ol>
+<p class="track-label">কাজটা কোথাকার?</p>
+<div class="picker" style="--picker-cols: 3">
+<input type="radio" name="l18-fb" id="fb-shop" checked><label for="fb-shop">দোকানের chat</label>
+<div class="picker-panel"><p><strong>Customer অপেক্ষা করছে।</strong> সময়সীমা ছোট, retry কম, তারপর fallback model।</p><p><strong>শেষ আশ্রয়:</strong> সৎ একটা বার্তা ("এই মুহূর্তে উত্তর দিতে পারছি না, আপনার প্রশ্ন জমা রইল") আর support-এর জন্য একটা ticket। বানানো উত্তর নয়।</p></div>
+<input type="radio" name="l18-fb" id="fb-factory"><label for="fb-factory">কারখানার রাতের report</label>
+<div class="picker-panel"><p><strong>কেউ অপেক্ষা করছে না।</strong> এখানে fallback model লাগেই না। ধাপ ৩ বাদ দিন।</p><p><strong>শেষ আশ্রয়:</strong> ব্যর্থ report "পরে চালাও" তালিকায়, ১০ মিনিট পরে আবার। সকাল ৭টাতেও না হলে supervisor-কে জানানো।</p></div>
+<input type="radio" name="l18-fb" id="fb-workshop"><label for="fb-workshop">Workshop-এর quotation</label>
+<div class="picker-panel"><p><strong>Customer counter-এ দাঁড়িয়ে।</strong> Fallback model খসড়া বানায়, আর খসড়ার গায়ে লেখা থাকে কোন model বানাল।</p><p><strong>শেষ আশ্রয়:</strong> ছাপানো form-এ হাতে লেখা quotation। Tool বন্ধ থাকলেও দোকান বন্ধ নয়।</p></div>
+</div>
+<figcaption>দাগ দেওয়া দুই ধাপ আপনাকে নকশা করতে হয়। প্রথম দুটো SDK আর আপনার setting মিলে সামলায়।</figcaption>
+</figure>
+<div class="block"><p class="block-label">আসল উদাহরণ</p>
+<p>Fallback-এর চারটা নিয়ম। এক, শুধু সেই error-এ যেখানে অন্য model সাহায্য করতে পারে: <code>429</code>, <code>529</code>, timeout। <code>400</code>-তে নয়, কারণ ভুল request সব model-এই ভুল। Tier-এর মাসিক খরচের সীমাতেও নয়, কারণ সেটা পুরো হিসাবের। দুই, আগে SDK-র retry শেষ হতে দিন; তবে user অপেক্ষা করলে retry কম রাখুন, নইলে fallback-এ পৌঁছানোর আগেই সে চলে যাবে। তিন, cache model ভেদে আলাদা, তাই fallback-এর প্রথম call-গুলো miss হবে আর দাম বেশি পড়বে। চার, দুই model একই setting না-ও নিতে পারে; মূল model-এর request হুবহু পাঠালে fallback নিজেই <code>400</code> দিতে পারে।</p>
+</div>
+<div class="block block--practice"><p class="block-label">Claude Code দিয়ে কাজ করার সময় এটা কোথায় লাগে</p>
+<p>Claude Code-কে fallback লিখতে বললে সে প্রায়ই সব error-এ fallback বসায়, <code>400</code> সহ, আর fallback-এর পথটা কখনো চালিয়ে দেখে না। Brief-এ তিনটা জিনিস চান: কোন কোন error-এ fallback হবে তার স্পষ্ট তালিকা; প্রতিটা উত্তরের সাথে model-এর নাম আর "fallback হয়েছে কি না" log; আর একটা পরীক্ষা, যেখানে মূল model-কে ইচ্ছা করে ব্যর্থ করানো হয় আর দেখা হয় fallback সত্যিই উত্তর দেয়। Lab-এ ঠিক এই পরীক্ষাটাই করবেন।</p>
+</div>
+</section>
+
+<section>
+<h2>সাধারণ ভুল</h2>
+<p>এই ভুলগুলো মানুষও করে, AI-র লেখা code-ও করে। Diff পড়ার সময় এগুলো খুঁজুন।</p>
+<div class="sheet-wrap"><table class="sheet">
+<thead><tr><th>ভুল ধারণা বা কাজ</th><th>আসলে যা হয়</th><th>কী করবেন</th></tr></thead>
+<tbody>
+<tr><td>"Caching চালু করেছি, তাই bill কমবে।"</td><td>Hit না এলে লেখার বাড়তি দামে bill উল্টো বাড়ে, আর কোনো error আসে না।</td><td>Usage থেকে hit rate মাপুন, আর prompt বদলানোর পর আবার মাপুন।</td></tr>
+<tr><td>১০০টা call একসাথে ছুড়ে cache-এর লাভ আশা করা।</td><td>প্রথম উত্তর শুরু না হলে কেউ cache পড়তে পারে না। সবাই লেখার দাম দেয়।</td><td>আগে একটা call, উত্তর শুরু হলে বাকিগুলো।</td></tr>
+<tr><td>SDK-র উপরে নিজের retry loop।</td><td>৩ × ৩ = ৯ বার চেষ্টা, ঠিক যখন server চাপে।</td><td>Loop বাদ দিন। সংখ্যা বদলান <code>max_retries</code> দিয়ে।</td></tr>
+<tr><td>সব error-এ retry বা fallback, <code>400</code> সহ।</td><td>একই ভুল request বারবার যায়, আর আসল কারণ চাপা পড়ে।</td><td>Error-এর ধরন দেখে ভাগ করুন: কোনটা আবার চেষ্টার, কোনটা ঠিক করার।</td></tr>
+<tr><td>Tier-এর মাসিক খরচের সীমার <code>429</code>-কে rate limit ভাবা।</td><td>যতই retry হোক, উঁচু tier না পাওয়া বা নতুন মাস না আসা পর্যন্ত কাজ হয় না।</td><td>Error-এর code পড়ুন। এই ক্ষেত্রে retry থামান, মানুষকে জানান।</td></tr>
+<tr><td>Customer অপেক্ষা করছে, অথচ timeout default-এ।</td><td>একটা আটকে থাকা call অনেক মিনিট ঝুলে থাকতে পারে।</td><td>কাজ বুঝে সময়সীমা বসান, আর তার পরে কী হবে ঠিক করুন।</td></tr>
+<tr><td>"Streaming করলে উত্তর তাড়াতাড়ি শেষ হয়।"</td><td>মোট সময় একই থাকে; শুধু প্রথম লেখা আগে আসে।</td><td>মোট সময় কমাতে উত্তর ছোট করুন, effort বা model বদলান।</td></tr>
+<tr><td>Batch-এর ফল ক্রম ধরে মেলানো, বা শুধু সফলগুলো ধরা।</td><td>ভুল report-এ ভুল সারাংশ বসে, আর ব্যর্থগুলো চুপচাপ হারায়।</td><td><code>custom_id</code> ধরে মেলান। চার রকম ফলই গুনুন।</td></tr>
+<tr><td>Fallback model কখনো চালিয়ে দেখা হয়নি।</td><td>দরকারের দিন খারাপ উত্তর আসে, বা fallback নিজেই error দেয়।</td><td>নিজের উদাহরণে আগে পরীক্ষা করুন, আর কোন model উত্তর দিল log করুন।</td></tr>
+</tbody></table></div>
+<div class="next-step">
+<p><strong>পরের ভাগ: lab আর যাচাই।</strong> নিজের ১০০টা call-এর খরচ আর সময় মাপবেন, caching যোগ করে আবার মাপবেন, তারপর নিজের মেশিনের নকল server-এ <code>429</code> বানিয়ে retry, backoff আর fallback কাজ করতে দেখবেন।</p>
+<p><a href="L18-api-in-production-2.html">দ্বিতীয় ভাগে যান: lab আর যাচাই</a></p>
+</div>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+  function byId(id) { return document.getElementById(id); }
+  function bn(value) { return String(value).replace(/[0-9]/g, function (digit) { return BN_DIGITS[digit]; }); }
+  function num(id) { return Math.max(0, Number(byId(id).value) || 0); }
+  function grouped(value, digits) { return bn(value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })); }
+  function money(amount) { return "$" + grouped(amount, amount < 1 ? 3 : 2); }
+  function percent(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : 0; }
+  function listen(ids, handler) { ids.forEach(function (id) { byId(id).addEventListener("input", handler); }); }
+
+  /* Widget 1: the whole bill. Prices are dollars per million tokens; the two cache numbers multiply the input price. */
+  function renderBill() {
+    var requests = num("bc-req"), priceIn = num("bc-pin") / 1e6, priceOut = num("bc-pout") / 1e6;
+    var hit = Math.min(100, num("bc-hit")) / 100, afterDiscount = 1 - Math.min(100, num("bc-batch")) / 100;
+    var sameFull = num("bc-same") * priceIn;
+    var sameCached = sameFull * (hit * num("bc-read") + (1 - hit) * num("bc-write"));
+    var fresh = num("bc-new") * priceIn, output = num("bc-out") * priceOut;
+    var plain = (sameFull + fresh + output) * requests, cached = (sameCached + fresh + output) * requests;
+    var costs = [plain, cached, plain * afterDiscount, cached * afterDiscount];
+    var highest = Math.max.apply(null, costs) || 1;
+    var rows = byId("bc-bars").children, segments = byId("bc-split").children;
+    costs.forEach(function (cost, index) {
+      rows[index].querySelector(".hbar-fill").style.setProperty("--v", (cost / highest * 100).toFixed(1));
+      rows[index].querySelector(".hbar-value").textContent = money(cost);
+    });
+    var oneRequest = sameCached + fresh + output;
+    [sameCached, fresh, output].forEach(function (part, index) {
+      var share = percent(part, oneRequest);
+      segments[index].style.setProperty("--v", share);
+      segments[index].textContent = bn(share) + "%";
+    });
+    var saved = plain > 0 ? Math.round((1 - cached / plain) * 100) : 0;
+    var hitText = bn(Math.round(hit * 100)) + "%";
+    byId("bc-hit-out").textContent = hitText;
+    byId("bc-say").textContent = "দিনে " + grouped(requests, 0) + " request। সাধারণ call-এ " + money(plain) + ", " + hitText + " hit-এ " + money(cached) + ": " +
+      (saved >= 0 ? bn(saved) + "% কম" : bn(-saved) + "% বেশি") + "। মাসে (৩০ দিন) " + money(plain * 30) + " বনাম " + money(cached * 30) +
+      "। Caching-এর পর bill-এর " + bn(percent(output, oneRequest)) + "% output।";
+  }
+  listen(["bc-req", "bc-same", "bc-new", "bc-out", "bc-pin", "bc-pout", "bc-write", "bc-read", "bc-batch", "bc-hit"], renderBill); renderBill();
+
+  /* Widget 2: where one request's time goes. Every speed is made up; the page says so. */
+  var WAIT = 0.5, READ_PER_TOKEN = 0.00006, CACHED_READ_PER_TOKEN = 0.000006, TOKENS_PER_SECOND = 80, NEW_INPUT = 200;
+  function setShares(meter, parts) {
+    parts.forEach(function (part, index) {
+      meter.children[index].style.setProperty("--v", part.toFixed(3));
+      meter.children[index].style.display = part > 0 ? "" : "none";
+    });
+  }
+  function renderTime() {
+    var same = num("tl-same"), outTokens = num("tl-out");
+    var read = same * (byId("tl-cache").checked ? CACHED_READ_PER_TOKEN : READ_PER_TOKEN) + NEW_INPUT * READ_PER_TOKEN;
+    var think = Number(byId("tl-think").value) / TOKENS_PER_SECOND, write = outTokens / TOKENS_PER_SECOND;
+    var firstToken = WAIT + read, firstText = firstToken + think, total = firstText + write;
+    setShares(byId("tl-server"), [WAIT, read, think, write]);
+    setShares(byId("tl-stream"), [firstText, write]);
+    byId("tl-out-out").textContent = bn(outTokens);
+    byId("tl-same-out").textContent = grouped(same, 0);
+    byId("tl-say").textContent = "প্রথম token: " + bn(firstToken.toFixed(1)) + " সেকেন্ড। প্রথম লেখা: " + bn(firstText.toFixed(1)) + " সেকেন্ড। পুরো উত্তর: " + bn(total.toFixed(1)) +
+      " সেকেন্ড। মোট সময়ের " + bn(percent(write, total)) + "% গেছে লেখায়" + (think > 0 ? ", " + bn(percent(think, total)) + "% ভাবায়।" : "।");
+  }
+  listen(["tl-out", "tl-same", "tl-think", "tl-cache"], renderTime); renderTime();
+
+  /* Widget 3: one request, its failed attempts and the waits between them. The rule is the SDK's; the durations are made up. */
+  var FAIL_SECONDS = 0.3, SUCCESS_SECONDS = 1.5, RETRY_AFTER = 3, BACKOFF_START = 0.5, BACKOFF_MAX = 8;
+  function segment(kind, seconds, label) { return '<span class="meter-seg meter-seg--' + kind + '" style="--v: ' + seconds + '">' + label + "</span>"; }
+  function renderRetry() {
+    var kind = byId("rt-kind").value, fails = num("rt-fails"), limit = num("rt-max");
+    var retryable = kind !== "400";
+    var attempts = fails > 0 && retryable ? Math.min(fails, limit) + 1 : 1;
+    var succeeded = fails === 0 || (retryable && fails <= limit);
+    var line = "", total = 0, waits = [];
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      var isLast = attempt === attempts - 1, isGood = isLast && succeeded;
+      line += isGood ? segment("done", SUCCESS_SECONDS, "✓") : segment("bad", FAIL_SECONDS, "✗");
+      total += isGood ? SUCCESS_SECONDS : FAIL_SECONDS;
+      if (isLast) break;
+      var wait = kind === "429" ? RETRY_AFTER : Math.min(BACKOFF_MAX, BACKOFF_START * Math.pow(2, attempt));
+      line += segment("empty", wait, bn(wait) + " সে");
+      waits.push(bn(wait) + " সে");
+      total += wait;
+    }
+    var seconds = bn(total.toFixed(1)) + " সেকেন্ড", text;
+    if (fails === 0) text = "প্রথম চেষ্টাতেই উত্তর এসেছে, " + seconds + "ে। Retry-র দরকার পড়েনি।";
+    else if (!retryable) text = "একবারই চেষ্টা। 400 মানে request-এ ভুল; আবার পাঠালে একই ফল আসত। তাই SDK থামে, আর error সরাসরি আপনার code-এ যায়।";
+    else if (succeeded) text = bn(attempts) + " বার চেষ্টা। মাঝের থামা: " + waits.join(", ") + "। শেষ চেষ্টায় সফল, মোট " + seconds + "ে। আপনার code কোনো error দেখেনি, শুধু উত্তরটা দেরিতে পেয়েছে।";
+    else if (limit === 0) text = "max_retries ০, তাই একবারই চেষ্টা। প্রথম error-ই আপনার code-এ পৌঁছেছে।";
+    else text = bn(attempts) + " বার চেষ্টাতেও হয়নি (থামা: " + waits.join(", ") + "), গেছে " + seconds + "। Error এখন আপনার code-এ। Fallback model, পরে চালানোর সারি, না user-কে জানানো: সিদ্ধান্ত আপনার।";
+    byId("rt-line").innerHTML = line;
+    byId("rt-fails-out").textContent = bn(fails);
+    byId("rt-max-out").textContent = bn(limit);
+    byId("rt-say").textContent = text;
+  }
+  listen(["rt-kind", "rt-fails", "rt-max"], renderRetry); renderRetry();
+})();
+</script>
+</body>
+</html>
