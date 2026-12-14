@@ -42,3 +42,7 @@ lab/rag/sync_state.db
 
 # Saved runs of the text-to-SQL lab
 lab/L27-text-to-sql/runs/
+
+# Video scripts for the personal-brand videos stay on this machine
+video-scripts/
+docs/content/
